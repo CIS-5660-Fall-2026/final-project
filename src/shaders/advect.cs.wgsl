@@ -1,16 +1,22 @@
 // One fixed tick of the coarse cloud simulation: semi-Lagrangian advection of the cloud-top
 // height field (km) by the cloud-top wind (Harris 2004), then sources and sinks.
-// Texel: r = cloud-top height (km).
+// Texel: r = cloud-top height of the deck (km), b = convective activity (0..1),
+//        a = overshooting-top height above the deck (km).
 
 @group(0) @binding(0) var<uniform> U: Params;
 @group(0) @binding(1) var srcTex: texture_2d<f32>;
 @group(0) @binding(2) var srcSampler: sampler;
 @group(0) @binding(3) var dstTex: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(4) var<storage, read> bursts: array<Burst, MAX_BURSTS>;
 
 const SIM_SIZE: f32 = 512.0;        // must match SIM_SIZE in main.ts
 const WALL_TAU: f32 = 600.0;        // eyewall fill time (s)
 const BAND_TAU: f32 = 1500.0;       // rainband fill time (s)
 const EYE_TAU: f32 = 600.0;         // eye clearing time (s)
+const BURST_TAU: f32 = 300.0;       // time for an overshooting updraft to lift the cloud top (s)
+const COLLAPSE_TAU: f32 = 2400.0;   // time for an overshoot to sink back onto the deck (s)
+const CONV_RISE: f32 = 900.0;       // time for convective activity to build up to its source's strength (s)
+const CONV_FADE: f32 = 5400.0;      // time for convective cloud to turn stratiform once it leaves its source (s)
 
 // Noise that changes over time: two layers sliding across each other. Roughly in [-1, 1].
 fn evolving(q: vec2f, t: f32) -> f32 {
@@ -33,12 +39,19 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let seedOff = vec2f(U.seed * 7.3, U.seed * -3.9);
 
     // Advection. Trace back along the flow: an exact rotation for the swirl (a straight-line
-    // step would spiral outward near the eye), then a radial step for the outflow.
+    // step would spiral outward near the eye), a radial step for the outflow, then a straight
+    // step for the shear and turbulence.
     let w = windPolar(p);
     let ang = w.x / (max(r, 0.05) * 1000.0) * dt;
     let r0 = max(r - w.y * dt / 1000.0, 0.0);
-    let p0 = rot2(p, -ang) * (r0 / max(r, 1e-3));
-    var h = textureSampleLevel(srcTex, srcSampler, p0 / U.domainKm + 0.5, 0.0).r;
+    let p0 = rot2(p, -ang) * (r0 / max(r, 1e-3)) - extraWind(p, TURB_OCTAVES) * dt / 1000.0;
+    // Under shear, deep convection gathers downshear-left: the eyewall and band sources work
+    // harder there and tower higher, and less on the opposite side.
+    let sw = shearWeight(p);
+    let prev = textureSampleLevel(srcTex, srcSampler, p0 / U.domainKm + 0.5, 0.0);
+    var h = prev.r;
+    var conv = prev.b;
+    var over = prev.a;
 
     // Sink: gradual decay. Thin, low cloud evaporates somewhat faster, so it does not linger
     // as a haze far from the storm.
@@ -47,9 +60,10 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
 
     // Source: eyewall. A ring at Rmax pushes cloud up to the tropopause; the top height varies
     // around the ring and in time, and the outflow winds those variations into spirals.
-    let ring = exp(-pow((r - rmax) / (0.45 * rmax), 2.0));
+    let ring = sw * exp(-pow((r - rmax) / (0.45 * rmax), 2.0));
     let qe = rot2(p, -0.5 * omega(rmax) * U.time) / (0.9 * rmax) + seedOff;
-    let wallTop = min(TROPOPAUSE_KM - 1.5 + 3.0 * evolving(qe, U.time / 5400.0), TROPOPAUSE_KM + 1.0);
+    let wallTop = min(TROPOPAUSE_KM - 1.5 + 3.0 * evolving(qe, U.time / 5400.0) + 1.5 * (sw - 1.0),
+        TROPOPAUSE_KM + 1.0);
     h += (1.0 - exp(-dt / WALL_TAU * ring)) * max(wallTop - h, 0.0);
 
     // Source: rainbands on a logarithmic spiral with pitch angle alpha (Dvorak 1984). The spiral
@@ -65,12 +79,48 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let qc = rot2(p, -omega(6.0 * rmax) * U.time) / 40.0 + seedOff;
     let cells = evolving(qc, U.time / 7200.0);
     let bandTop = 11.5 + 4.5 * cells;
-    let bandSrc = U.bandStrength * band * smoothstep(-0.3, 0.4, cells);
+    let bandSrc = U.bandStrength * sw * band * smoothstep(-0.3, 0.4, cells);
     h += (1.0 - exp(-dt / BAND_TAU * bandSrc)) * max(bandTop - h, 0.0);
 
-    // Sink: eye clearing. Sinking air inside the eyewall evaporates the cloud down to the eye floor.
-    let eye = 1.0 - smoothstep(0.7 * rEye, 1.1 * rEye, r);
-    h = mix(h, min(h, EYE_FLOOR_KM), (1.0 - exp(-dt / EYE_TAU)) * eye);
+    // Overshooting tops (bursts.ts). The overshoot is kept as a height above the deck, not as an
+    // absolute height: the deck sits well below the tropopause away from the eyewall, so a fixed
+    // target would stand there as a cliff kilometres tall. It is carried and sheared by the same
+    // flow as the deck.
+    //  Sink: an overshooting top is colder and heavier than the air around it, so it keeps
+    //  sinking back onto the deck and is gone soon after its updraft stops.
+    over *= exp(-dt / COLLAPSE_TAU);
+    //  Source: while its updraft lasts, each burst pushes the overshoot over it up. Bursts over
+    //  clear air or thin cloud do nothing.
+    let deep = smoothstep(4.0, 10.0, h);
+    var burstSrc = 0.0;
+    for (var i = 0u; i < min(u32(U.burstCount), MAX_BURSTS); i++) {
+        let b = bursts[i];
+        let rb = U.burstSizeKm * b.size;
+        let d = distance(p, b.center);
+        if (b.age >= b.life || d > 2.5 * rb) {
+            continue;
+        }
+        let m = deep * burstEnvelope(b) * exp(-(d * d) / (rb * rb));
+        over += (1.0 - exp(-dt / BURST_TAU * m)) * max(U.overshootKm * b.strength - over, 0.0);
+        burstSrc = max(burstSrc, m);
+    }
 
-    textureStore(dstTex, gid.xy, vec4f(max(h, 0.0), 0.0, 0.0, 1.0));
+    // Convective activity: builds up to the strength of the rainband and burst sources working
+    // right now, moves with the cloud, and fades as the cloud spreads downstream and turns
+    // stratiform (Houze 2010 §8a). The compose pass draws lumpy cells where it is high, so the
+    // bands come out lumpy and the canopy beyond them smooth. The eyewall counts for little:
+    // the dense cloud around the eye is smooth in the reference.
+    conv *= exp(-dt / CONV_FADE);
+    let convSrc = max(max(0.3 * ring, min(bandSrc, 1.0)), burstSrc);
+    conv += (1.0 - exp(-dt / CONV_RISE)) * max(convSrc - conv, 0.0);
+
+    // Sink: eye clearing. Sinking air inside the eyewall evaporates the cloud down to the eye
+    // floor, inside the (possibly polygonal) eye.
+    let eye = 1.0 - smoothstep(-0.3 * rEye, 0.1 * rEye, eyeDistance(p, rEye));
+    let clear = (1.0 - exp(-dt / EYE_TAU)) * eye * U.eyeClear;
+    h = mix(h, min(h, EYE_FLOOR_KM), clear);
+    over *= 1.0 - clear;
+    conv *= 1.0 - clear;
+
+    textureStore(dstTex, gid.xy, vec4f(max(h, 0.0), 0.0, clamp(conv, 0.0, 1.0), max(over, 0.0)));
 }

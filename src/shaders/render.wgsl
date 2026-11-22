@@ -1,5 +1,7 @@
-// Fullscreen pass: cloud-top height -> infrared brightness, lit as relief by a low sun.
-// Also draws the wind-field debug view.
+// Draws the cloud-top height field: infrared brightness, lit as relief by a low sun.
+//  - vs / fs:         top-down fullscreen pass, like a satellite looking straight down; also
+//                     draws the wind-field debug view.
+//  - vsMesh / fsMesh: tilted 3D relief view, a grid mesh displaced by the height field.
 
 @group(0) @binding(0) var<uniform> U: Params;
 @group(0) @binding(1) var heightTex: texture_2d<f32>;
@@ -58,18 +60,15 @@ fn windDebug(pKm: vec2f) -> vec3f {
 }
 
 const OCEAN_COLOR: vec3f = vec3f(0.02, 0.11, 0.26);
+// In infrared the cleared eye is the warmest, darkest spot of the storm (Dvorak's warm eye): its
+// floor of low cloud and sea shows as dark warm grey rather than as open ocean.
+const EYE_COLOR: vec3f = vec3f(0.13, 0.125, 0.115);
 
-@fragment
-fn fs(in: VSOut) -> @location(0) vec4f {
-    // Screen -> km in the storm frame (+y is up on screen).
-    let ndc = in.uv * 2.0 - 1.0;
-    let pKm = vec2f(ndc.x * U.aspect, ndc.y) * U.viewHalfKm;
+// Color of the cloud field at a point of the storm frame (km). Shading is per pixel from the full
+// height texture in both views, so in the tilted view a steep wall takes many pixels on screen
+// while its shading barely changes: the streaked cliffs of the reference.
+fn cloudColor(pKm: vec2f) -> vec3f {
     let uv = pKm / U.domainKm + 0.5;
-
-    if (U.viewMode > 0.5) {
-        return vec4f(windDebug(pKm), 1.0);
-    }
-
     let texelUV = 1.0 / U.texSize;
     let texelKm = U.domainKm / U.texSize;
     let h = heightAt(uv);
@@ -107,8 +106,86 @@ fn fs(in: VSOut) -> @location(0) vec4f {
     let light = mix(1.0, shade * shadow, U.reliefMix);
 
     // The infrared brightness doubles as cloud cover: white lit cloud over a blue ocean, which
-    // shows through where the cloud is low and thin and is darkened by cloud shadows.
-    let ocean = OCEAN_COLOR * mix(1.0, shadow, U.reliefMix);
-    let c = mix(ocean, vec3f(light), ir);
-    return vec4f(clamp(c, vec3f(0.0), vec3f(1.0)), 1.0);
+    // shows through where the cloud is low and thin and is darkened by cloud shadows. Inside
+    // the eye (g = eyewall mask from the compose pass) the floor is warm grey instead.
+    let wall = textureSampleLevel(heightTex, heightSampler, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0).g;
+    let floorColor = mix(OCEAN_COLOR, EYE_COLOR, (1.0 - wall) * U.eyeClear);
+    let surface = floorColor * mix(1.0, shadow, U.reliefMix);
+    var c = mix(surface, vec3f(light), ir);
+
+    // Convective activity debug view: orange where the coarse field drives the cell texture.
+    if (U.viewMode > 1.5) {
+        let act = textureSampleLevel(heightTex, heightSampler, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0).b;
+        c = mix(c, vec3f(1.0, 0.45, 0.1), 0.75 * act);
+    }
+    return clamp(c, vec3f(0.0), vec3f(1.0));
+}
+
+@fragment
+fn fs(in: VSOut) -> @location(0) vec4f {
+    // Screen -> km in the storm frame (+y is up on screen).
+    let ndc = in.uv * 2.0 - 1.0;
+    let pKm = vec2f(ndc.x * U.aspect, ndc.y) * U.viewHalfKm;
+    if (U.viewMode > 0.5 && U.viewMode < 1.5) {
+        return vec4f(windDebug(pKm), 1.0);
+    }
+    return vec4f(cloudColor(pKm), 1.0);
+}
+
+// ---------------------------------------------------------------- tilted 3D relief view
+
+const FOV_DEG: f32 = 30.0;      // vertical field of view
+const LOOK_AT_KM: f32 = 12.0;   // the camera aims at this cloud-top height above the storm center
+
+struct MeshOut {
+    @builtin(position) pos: vec4f,
+    @location(0) pKm: vec2f,
+};
+
+// Perspective camera orbiting the storm center. It looks toward U.viewHeadingDeg (clockwise from
+// screen-up, i.e. the top of the screen in the top-down view), tilted U.tiltDeg away from straight
+// down, and sits far enough away that the view is U.viewHalfKm tall at the aim point, like the
+// top-down view. World frame: x, y in km as in the storm frame, z = height x exaggeration (km).
+fn projectToClip(world: vec3f) -> vec4f {
+    let tilt = radians(U.tiltDeg);
+    let heading = radians(U.viewHeadingDeg);
+    let ahead = vec2f(sin(heading), cos(heading));
+    let right = vec3f(cos(heading), -sin(heading), 0.0);
+    let fwd = vec3f(sin(tilt) * ahead, -cos(tilt));
+    let up = vec3f(cos(tilt) * ahead, sin(tilt));
+    let tanHalf = tan(radians(0.5 * FOV_DEG));
+    let dist = U.viewHalfKm / tanHalf;
+    let eye = vec3f(0.0, 0.0, LOOK_AT_KM * U.exaggeration) - dist * fwd;
+
+    let rel = world - eye;
+    let depth = dot(rel, fwd);
+    let near = 0.05 * dist;
+    let far = 3.0 * dist + 2.0 * U.domainKm;
+    return vec4f(
+        dot(rel, right) / (tanHalf * U.aspect),
+        dot(rel, up) / tanHalf,
+        (depth - near) * far / (far - near),
+        depth);
+}
+
+// A grid of U.meshSize^2 vertices over the whole simulated domain, two triangles per cell, made
+// from the vertex index alone (no vertex buffers), and displaced by the height field.
+@vertex
+fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
+    let n = u32(U.meshSize);
+    let cell = vi / 6u;
+    var corners = array<vec2u, 6>(vec2u(0u, 0u), vec2u(1u, 0u), vec2u(0u, 1u),
+                                  vec2u(0u, 1u), vec2u(1u, 0u), vec2u(1u, 1u));
+    let ij = vec2u(cell % (n - 1u), cell / (n - 1u)) + corners[vi % 6u];
+    let uv = vec2f(ij) / f32(n - 1u);
+    let pKm = (uv - 0.5) * U.domainKm;
+    var o: MeshOut;
+    o.pos = projectToClip(vec3f(pKm, heightAt(uv) * U.exaggeration));
+    o.pKm = pKm;
+    return o;
+}
+
+@fragment
+fn fsMesh(in: MeshOut) -> @location(0) vec4f {
+    return vec4f(cloudColor(in.pKm), 1.0);
 }

@@ -1,7 +1,9 @@
 import GUI from 'lil-gui';
+import { BURST_FLOATS, BurstField, MAX_BURSTS } from './bursts';
 import { checkShader, initWebGPU, showError } from './gpu';
 import {
-    defaultParams, hollandFromPhysics, hollandV, packUniforms, SIM_DT, SIM_SIZE, UNIFORM_FLOATS, type Params,
+    applyPreset, defaultParams, hollandFromPhysics, hollandV, meshSize, packUniforms, PRESETS, SIM_DT, SIM_SIZE,
+    UNIFORM_FLOATS, type Params,
 } from './params';
 import { advectWGSL, heightfieldWGSL, renderWGSL } from './shaders/shaders';
 
@@ -15,14 +17,15 @@ async function main() {
     const { canvas, device, context, format } = await initWebGPU();
     const params = defaultParams();
 
-    // Optional URL overrides for any numeric setting, e.g. ?texSize=512 on slow GPUs or
-    // ?viewMode=1&viewHalfKm=300 to link straight to a particular view.
-    const numeric = params as unknown as Record<string, unknown>;
+    // Optional URL overrides for any numeric or on/off setting, e.g. ?texSize=1024 on slow GPUs or
+    // ?viewMode=1&viewHalfKm=300 to link straight to a particular view, ?relief3d=0 for top-down.
+    const settings = params as unknown as Record<string, unknown>;
     for (const [key, value] of new URLSearchParams(location.search)) {
         const n = Number(value);
-        if (typeof numeric[key] === 'number' && value !== '' && Number.isFinite(n)) numeric[key] = n;
+        if (typeof settings[key] === 'number' && value !== '' && Number.isFinite(n)) settings[key] = n;
+        if (typeof settings[key] === 'boolean') settings[key] = value === '1' || value === 'true';
     }
-    if (![256, 512, 1024, 2048].includes(params.texSize)) params.texSize = 1024;
+    if (![256, 512, 1024, 2048].includes(params.texSize)) params.texSize = 2048;
 
     // ------------------------------------------------------------ pipelines
 
@@ -56,6 +59,17 @@ async function main() {
         fragment: { module: renderModule, entryPoint: 'fs', targets: [{ format }] },
         primitive: { topology: 'triangle-list' },
     });
+    // Tilted 3D relief view: a grid mesh displaced by the height field, with a depth buffer.
+    const DEPTH_FORMAT: GPUTextureFormat = 'depth24plus';
+    const meshPipeline = device.createRenderPipeline({
+        label: 'relief mesh',
+        layout: 'auto',
+        vertex: { module: renderModule, entryPoint: 'vsMesh' },
+        fragment: { module: renderModule, entryPoint: 'fsMesh', targets: [{ format }] },
+        primitive: { topology: 'triangle-list', cullMode: 'none' },
+        depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
+    });
+    let depthTex: GPUTexture | null = null;
 
     const uniformData = new Float32Array(UNIFORM_FLOATS);
     const uniformBuffer = device.createBuffer({
@@ -70,6 +84,21 @@ async function main() {
         addressModeV: 'clamp-to-edge',
     });
 
+    // Overshooting tops: an event list on the CPU, uploaded before every simulation tick and frame.
+    const bursts = new BurstField();
+    const burstBuffer = device.createBuffer({
+        label: 'bursts',
+        size: MAX_BURSTS * BURST_FLOATS * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    // Uploads the bursts and uniforms as seen at storm time t.
+    function writeFrameData(t: number, aspect: number) {
+        const n = bursts.pack(params, t);
+        packUniforms(uniformData, params, t, aspect, n);
+        device.queue.writeBuffer(uniformBuffer, 0, uniformData);
+        if (n > 0) device.queue.writeBuffer(burstBuffer, 0, bursts.data, 0, n * BURST_FLOATS);
+    }
+
     // Coarse cloud field: two textures, swapped after every simulation tick.
     let simTex: GPUTexture[] = [];
     let advectBindGroups: GPUBindGroup[] = [];
@@ -79,6 +108,7 @@ async function main() {
     let heightTex: GPUTexture | null = null;
     let composeBindGroups: GPUBindGroup[] = [];
     let renderBindGroup: GPUBindGroup;
+    let meshBindGroup: GPUBindGroup;
 
     function createHeightResources(size: number) {
         heightTex?.destroy();
@@ -96,16 +126,18 @@ async function main() {
                 { binding: 1, resource: tex.createView() },
                 { binding: 2, resource: sampler },
                 { binding: 3, resource: view },
+                { binding: 4, resource: { buffer: burstBuffer } },
             ],
         }));
-        renderBindGroup = device.createBindGroup({
-            layout: renderPipeline.getBindGroupLayout(0),
+        // 'auto' layouts cannot be shared between pipelines, so each render pipeline gets its own.
+        [renderBindGroup, meshBindGroup] = [renderPipeline, meshPipeline].map((pipeline) => device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
             entries: [
                 { binding: 0, resource: { buffer: uniformBuffer } },
                 { binding: 1, resource: view },
                 { binding: 2, resource: sampler },
             ],
-        });
+        }));
     }
 
     // Starts the simulation from a clear sky (new textures are zero-filled) and spins it up.
@@ -124,8 +156,10 @@ async function main() {
                 { binding: 1, resource: simTex[i].createView() },
                 { binding: 2, resource: sampler },
                 { binding: 3, resource: simTex[1 - i].createView() },
+                { binding: 4, resource: { buffer: burstBuffer } },
             ],
         }));
+        bursts.reset(params.seed);
         simFront = 0;
         warmupSteps = Math.round(WARMUP_HOURS * 3600 / SIM_DT);
         createHeightResources(params.texSize);
@@ -137,6 +171,20 @@ async function main() {
     let dirty = true;
     const markDirty = () => { dirty = true; };
     const gui = new GUI({ title: 'TyphoonMaster' });
+
+    // One button per preset. A preset resets the storm settings (not the view, lighting or
+    // simulation settings) and restarts the storm from a clear sky; reloading the page brings
+    // back the defaults.
+    for (const name of Object.keys(PRESETS)) {
+        const apply = () => {
+            applyPreset(params, name);
+            applyPhysics();
+            gui.controllersRecursive().forEach((c) => c.updateDisplay());
+            resetSimulation();
+            dirty = true;
+        };
+        gui.add({ apply }, 'apply').name(`Preset: ${name}`);
+    }
 
     const storm = gui.addFolder('Storm');
     storm.add(params, 'deltaPhPa', 5, 110, 1).name('Pressure drop (hPa)').onChange(() => applyPhysics());
@@ -159,6 +207,8 @@ async function main() {
     storm.add(params, 'eyeRatio', 0.2, 0.9, 0.01).name('Eye radius / Rmax').onChange(markDirty);
     storm.add(params, 'outflowTurn', 0, 1, 0.01).name('Outflow turning').onChange(markDirty);
     storm.add(params, 'outflowSpeed', 0, 20, 0.1).name('Outflow speed (m/s)').onChange(markDirty);
+    storm.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').onChange(markDirty);
+    storm.add(params, 'shearDirDeg', 0, 360, 1).name('Shear heading (°)').onChange(markDirty);
     applyPhysics();
 
     const structure = gui.addFolder('Structure');
@@ -167,22 +217,47 @@ async function main() {
     structure.add(params, 'bandStrength', 0, 1.5, 0.01).name('Band strength').onChange(markDirty);
     structure.add(params, 'cdoRadiusKm', 150, 700, 5).name('Cloud shield radius (km)').onChange(markDirty);
     structure.add(params, 'cloudLifeH', 5, 120, 1).name('Cloud lifetime (h)').onChange(markDirty);
+    structure.add(params, 'eyeClear', 0, 1, 0.01).name('Eye clearing').onChange(markDirty);
+
+    // Rate and lifetime only affect bursts that start later; the rest apply at once.
+    const convection = gui.addFolder('Convection');
+    convection.add(params, 'burstRate', 0, 30, 0.5).name('Bursts per hour');
+    convection.add(params, 'burstLifeMin', 10, 90, 1).name('Burst lifetime (min)');
+    convection.add(params, 'burstSizeKm', 4, 30, 0.5).name('Burst radius (km)').onChange(markDirty);
+    convection.add(params, 'overshootKm', 0, 4, 0.1).name('Overshoot (km)').onChange(markDirty);
+    convection.add(params, 'ringAmpKm', 0, 1, 0.01).name('Wave amplitude (km)').onChange(markDirty);
+    convection.add(params, 'ringWavelengthKm', 10, 80, 1).name('Wavelength (km)').onChange(markDirty);
+    convection.add(params, 'ringSpeed', 10, 100, 1).name('Wave speed (m/s)').onChange(markDirty);
+
+    const innerCore = gui.addFolder('Inner core');
+    innerCore.add(params, 'eyeSides', 3, 8, 1).name('Eye corners (mesovortices)').onChange(markDirty);
+    innerCore.add(params, 'eyePolygon', 0, 1, 0.01).name('Polygonal eye').onChange(markDirty);
+    innerCore.add(params, 'mesoVortexMs', 0, 30, 0.5).name('Mesovortex wind (m/s)').onChange(markDirty);
 
     const detail = gui.addFolder('Detail');
     detail.add(params, 'detailScaleKm', 4, 60, 0.5).name('Streak width (km)').onChange(markDirty);
     detail.add(params, 'detailStrength', 0, 4, 0.05).name('Strength (km)').onChange(markDirty);
     detail.add(params, 'streak', 1, 12, 0.1).name('Streakiness (length/width)').onChange(markDirty);
     detail.add(params, 'terrace', 0, 1, 0.01).name('Terracing').onChange(markDirty);
+    detail.add(params, 'turbMs', 0, 15, 0.1).name('Turbulence (m/s)').onChange(markDirty);
+    detail.add(params, 'turbScaleKm', 30, 400, 5).name('Eddy size (km)').onChange(markDirty);
+    detail.add(params, 'cellSizeKm', 3, 30, 0.5).name('Cell size (km)').onChange(markDirty);
+    detail.add(params, 'cellStrengthKm', 0, 3, 0.05).name('Cell strength (km)').onChange(markDirty);
+    detail.add(params, 'cirrusAmpKm', 0, 2, 0.05).name('Cirrus bands (km)').onChange(markDirty);
+    detail.add(params, 'cirrusWavelengthKm', 8, 80, 1).name('Cirrus band spacing (km)').onChange(markDirty);
     detail.add(params, 'seed', 0, 100, 1).name('Seed').onChange(markDirty);
 
     const lighting = gui.addFolder('Lighting & view');
-    lighting.add(params, 'viewMode', { 'Clouds': 0, 'Wind field (debug)': 1 }).name('View').onChange(markDirty);
+    lighting.add(params, 'viewMode', { 'Clouds': 0, 'Wind field (debug)': 1, 'Convective activity (debug)': 2 }).name('View').onChange(markDirty);
     lighting.add(params, 'sunElevDeg', 2, 89, 0.5).name('Sun elevation (°)').onChange(markDirty);
     lighting.add(params, 'sunAzimDeg', 0, 360, 1).name('Sun azimuth (°)').onChange(markDirty);
     lighting.add(params, 'exaggeration', 0.5, 20, 0.1).name('Relief exaggeration').onChange(markDirty);
     lighting.add(params, 'reliefMix', 0, 1, 0.01).name('Relief mix').onChange(markDirty);
     lighting.add(params, 'shadows').name('Shadows').onChange(markDirty);
     lighting.add(params, 'viewHalfKm', 100, 800, 5).name('View half-width (km)').onChange(markDirty);
+    lighting.add(params, 'relief3d').name('3D relief view').onChange(markDirty);
+    lighting.add(params, 'tiltDeg', 0, 70, 1).name('Tilt (°)').onChange(markDirty);
+    lighting.add(params, 'viewHeadingDeg', 0, 360, 1).name('View heading (°)').onChange(markDirty);
 
     const sim = gui.addFolder('Simulation');
     sim.add(params, 'timeScale', 0, 14400, 60).name('Time scale (×)');
@@ -209,9 +284,16 @@ async function main() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
         const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
-        if (canvas.width === w && canvas.height === h) return false;
+        if (canvas.width === w && canvas.height === h && depthTex) return false;
         canvas.width = w;
         canvas.height = h;
+        depthTex?.destroy();
+        depthTex = device.createTexture({
+            label: 'relief depth',
+            size: [w, h],
+            format: DEPTH_FORMAT,
+            usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
         return true;
     }
 
@@ -224,6 +306,7 @@ async function main() {
         hud.textContent =
             `storm time  day ${day} ${hh}:${mm}\n` +
             `Vmax ${vmax.toFixed(0)} m/s   Δp ${p.deltaPhPa} hPa   Rmax ${p.rmaxKm.toFixed(0)} km\n` +
+            `overshooting tops ${bursts.activeTops(stormTime)}\n` +
             `${fps.toFixed(0)} fps` + (warmupSteps > 0 ? '   spinning up…' : '');
     }
 
@@ -256,8 +339,8 @@ async function main() {
             for (let i = 0; i < steps; i++) {
                 // Each tick needs its own time in the uniforms, so each is submitted separately.
                 simTime += SIM_DT;
-                packUniforms(uniformData, params, simTime, aspect);
-                device.queue.writeBuffer(uniformBuffer, 0, uniformData);
+                bursts.step(params, simTime, SIM_DT);
+                writeFrameData(simTime, aspect);
                 const enc = device.createCommandEncoder();
                 const apass = enc.beginComputePass({ label: 'advect' });
                 apass.setPipeline(advectPipeline);
@@ -268,8 +351,7 @@ async function main() {
                 simFront = 1 - simFront;
             }
 
-            packUniforms(uniformData, params, stormTime, aspect);
-            device.queue.writeBuffer(uniformBuffer, 0, uniformData);
+            writeFrameData(stormTime, aspect);
 
             const encoder = device.createCommandEncoder();
             const pass = encoder.beginComputePass({ label: 'heightfield' });
@@ -278,18 +360,34 @@ async function main() {
             const groups = Math.ceil(params.texSize / 8);
             pass.dispatchWorkgroups(groups, groups);
             pass.end();
+            // The wind debug view is always top-down. Beyond the mesh's edge the 3D view shows
+            // the same ocean color as the open ocean inside it.
+            const relief = params.relief3d && params.viewMode !== 1 && depthTex !== null;
             const rpass = encoder.beginRenderPass({
-                label: 'render',
+                label: relief ? 'relief mesh' : 'top-down',
                 colorAttachments: [{
                     view: context.getCurrentTexture().createView(),
                     loadOp: 'clear',
                     storeOp: 'store',
-                    clearValue: { r: 0, g: 0, b: 0, a: 1 },
+                    clearValue: relief ? { r: 0.02, g: 0.11, b: 0.26, a: 1 } : { r: 0, g: 0, b: 0, a: 1 },
                 }],
+                depthStencilAttachment: relief ? {
+                    view: depthTex!.createView(),
+                    depthClearValue: 1,
+                    depthLoadOp: 'clear',
+                    depthStoreOp: 'discard',
+                } : undefined,
             });
-            rpass.setPipeline(renderPipeline);
-            rpass.setBindGroup(0, renderBindGroup);
-            rpass.draw(3);
+            if (relief) {
+                const n = meshSize(params);
+                rpass.setPipeline(meshPipeline);
+                rpass.setBindGroup(0, meshBindGroup);
+                rpass.draw((n - 1) * (n - 1) * 6);
+            } else {
+                rpass.setPipeline(renderPipeline);
+                rpass.setBindGroup(0, renderBindGroup);
+                rpass.draw(3);
+            }
             rpass.end();
             device.queue.submit([encoder.finish()]);
             dirty = false;

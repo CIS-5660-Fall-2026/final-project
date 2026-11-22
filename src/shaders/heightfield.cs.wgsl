@@ -1,11 +1,12 @@
 // Composes the cloud-top height field H(x, y) in km: the coarse simulated field, upsampled, plus
 // fine detail that moves with the flow.
-// Output texel: r = height (km), g = eyewall mask.
+// Output texel: r = height (km), g = eyewall mask, b = convective activity (debug view).
 
 @group(0) @binding(0) var<uniform> U: Params;
 @group(0) @binding(1) var simTex: texture_2d<f32>;
 @group(0) @binding(2) var simSampler: sampler;
 @group(0) @binding(3) var outTex: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(4) var<storage, read> bursts: array<Burst, MAX_BURSTS>;
 
 // Longest flow-map reset period (storm s), used where the flow barely shears.
 const FLOW_PERIOD_MAX: f32 = 10800.0;
@@ -14,6 +15,9 @@ const FLOW_LEVELS_MAX: f32 = 7.0;
 const FLOW_SHEAR_MAX: f32 = 1.5;
 // Inward spiral of the streaks: tangent of their crossing angle with circles around the eye.
 const STREAK_PITCH: f32 = 0.3;
+// Swirl speed (m/s) below which the streaks stop following the turbulent streamlines; keeps the
+// shift finite where the outflow turns from cyclonic to anticyclonic and the swirl passes zero.
+const STREAM_V0: f32 = 4.0;
 
 // Cloud texture streaked along the flow, roughly in [-1, 1].
 //
@@ -60,22 +64,26 @@ fn streakPattern(angleTurns: f32, rKm: f32, offset: vec2f) -> f32 {
 }
 
 // Detail that moves with the flow.
-//  - Two-phase flow map along the analytic rotation (Vlachos 2010): each layer is rotated by the
-//    local angular velocity times its time since reset, and the layers are cross-faded so a reset
-//    is never visible. A noise phase offset hides the global pulse.
-//  - The reset period halves wherever the shear doubles (Neyret 2003), so the motion never
-//    smears the pattern, from the eyewall to the calm outer shield.
-fn advectedDetail(p: vec2f, rKm: f32) -> f32 {
-    let r = max(rKm, U.rmaxKm * U.eyeRatio);
+//  - Two-phase flow map (Vlachos 2010): each layer is rotated by the local angular velocity and
+//    shifted by the shear and turbulence wind `extra` (m/s), times its time since reset, and the
+//    layers are cross-faded so a reset is never visible. A noise phase offset hides the global pulse.
+//  - The reset period halves wherever the rotational shear doubles (Neyret 2003), so the motion
+//    never smears the pattern, from the eyewall to the calm outer shield.
+//  - The streaks follow the streamlines of the whole flow instead of circles. The radius the
+//    pattern is built on is shifted by the turbulent stream function `psiTurb` over the swirl
+//    speed, which to first order is constant along the level sets of psi_vortex + psi_turbulence.
+fn advectedDetail(p: vec2f, rKm: f32, extra: vec2f, psiTurb: f32) -> f32 {
+    let rEye = U.rmaxKm * U.eyeRatio;
+    let r = max(rKm, rEye);
     let om = omega(r);
+    let vSwirl = hemi() * cloudTopV(r);
+    let dr = clamp(psiTurb * vSwirl / (vSwirl * vSwirl + STREAM_V0 * STREAM_V0), -0.35 * r, 0.35 * r);
     let shearRate = abs(r * (omega(r + 2.0) - omega(r - 2.0)) / 4.0);
     let period = min(FLOW_SHEAR_MAX / max(shearRate, 1e-9), FLOW_PERIOD_MAX);
     let level = clamp(log2(FLOW_PERIOD_MAX / period), 0.0, FLOW_LEVELS_MAX);
     let level0 = floor(level);
     let levelMix = level - level0;
 
-    // Streaks trail the rotation on a log spiral, like the rainbands.
-    let angle = atan2(p.y, p.x) + hemi() * STREAK_PITCH * log(r / U.rmaxKm);
     let phaseJitter = 0.35 * fbm(p / 350.0 + vec2f(U.seed), 2);
     var acc = 0.0;
     var norm = 0.0;
@@ -87,16 +95,153 @@ fn advectedDetail(p: vec2f, rKm: f32) -> f32 {
             let ph = U.time / per + 0.5 * f32(k) + phaseJitter;
             let cycle = floor(ph);
             let fr = ph - cycle;
-            let a = angle - om * (fr - 0.5) * per;
+            let tau = (fr - 0.5) * per;
+            let q = p - extra * 0.001 * tau;
+            let rq = max(length(q) + dr, rEye);
+            // Streaks trail the rotation on a log spiral, like the rainbands.
+            let a = atan2(q.y, q.x) + hemi() * STREAK_PITCH * log(rq / U.rmaxKm) - om * tau;
             let offset = hash22(vec2i(i32(cycle), k + 2 * i32(lv) + 64 * i32(U.seed))) * 64.0;
             let w = wLevel * (1.0 - abs(2.0 * fr - 1.0));
-            acc += w * streakPattern(a / (2.0 * PI), r, offset);
+            acc += w * streakPattern(a / (2.0 * PI), rq, offset);
             norm += w * w;
         }
     }
     // Dividing by the root of the summed squared weights keeps the contrast steady through the
     // cross-fade (a plain weighted average of unrelated layers would pulse).
     return acc / sqrt(max(norm, 1e-4));
+}
+
+// Overshooting tops and the gravity waves they launch, as cloud-top height (km).
+//  x: the dome of each top while its updraft lasts. The coarse field already holds the broad
+//     lift (advect.cs.wgsl, alpha channel), which is too blurred at ~3 km per texel to show the
+//     lumpy "cauliflower" surface of the dome; that surface is added here and turns with the flow.
+//  y: concentric rings spreading out from each top at U.ringSpeed (Nyassor et al. 2022). Rings are
+//     emitted for as long as the updraft lasts, so each burst sends out a packet of about
+//     life * speed / wavelength crests whose amplitude falls off like a cylindrical wave.
+fn burstDetail(p: vec2f) -> vec2f {
+    var dome = 0.0;
+    var rings = 0.0;
+    let lam = U.ringLambdaKm;
+    let kmPerS = U.ringSpeed * 0.001;
+    for (var i = 0u; i < min(u32(U.burstCount), MAX_BURSTS); i++) {
+        let b = bursts[i];
+        let rel = p - b.center;
+        let d = length(rel);
+
+        let rb = U.burstSizeKm * b.size;
+        let env = burstEnvelope(b);
+        if (env > 0.0 && d < rb) {
+            let q = rot2(rel, -b.spin) / (0.3 * rb) + vec2f(b.seed, 0.37 * b.seed);
+            let lumps = 0.65 * (1.0 - worley(q)) + 0.35 * (1.0 - worley(2.3 * q + vec2f(7.1, 3.3)));
+            let s = 1.0 - (d * d) / (rb * rb);
+            dome += env * b.strength * s * s * (0.35 + 0.65 * lumps);
+        }
+
+        let front = kmPerS * b.age;
+        let tail = kmPerS * max(b.age - b.life, 0.0);
+        if (d < front && d > tail && d < RING_RANGE_KM) {
+            let packet = smoothstep(0.0, 0.5 * lam, front - d) * smoothstep(0.0, 0.5 * lam, d - tail);
+            let fade = (1.0 - smoothstep(0.5 * RING_RANGE_KM, RING_RANGE_KM, d)) * inverseSqrt(1.0 + d / lam);
+            rings += b.strength * packet * fade * sin(2.0 * PI * (d - front) / lam);
+        }
+    }
+    return vec2f(dome, rings);
+}
+
+// Life of one phase of the convective cell texture (storm s), about the life of a convective cell.
+const CELL_PERIOD: f32 = 2400.0;
+
+// Convective "cauliflower" cells, roughly in [-0.6, 0.6], carried around the storm by a
+// two-phase flow map (Vlachos 2010) like the streaks. One phase lasts about a cell's lifetime:
+// long enough for the fast inner flow to shear the cells into short arcs, too short to smear them.
+fn convectiveCells(p: vec2f, rKm: f32, extra: vec2f) -> f32 {
+    let om = omega(max(rKm, U.rmaxKm * U.eyeRatio));
+    let phaseJitter = 0.35 * fbm(p / 350.0 + vec2f(U.seed, 4.1), 2);
+    var acc = 0.0;
+    var norm = 0.0;
+    for (var k = 0; k < 2; k++) {
+        let ph = U.time / CELL_PERIOD + 0.5 * f32(k) + phaseJitter;
+        let cycle = floor(ph);
+        let fr = ph - cycle;
+        let offset = hash22(vec2i(i32(cycle), k + 7 + 64 * i32(U.seed))) * 97.0;
+        let tau = (fr - 0.5) * CELL_PERIOD;
+        let q = rot2(p - extra * 0.001 * tau, -om * tau) / U.cellSizeKm + offset;
+        let w = 1.0 - abs(2.0 * fr - 1.0);
+        acc += w * (cauliflower(q) - 0.4);
+        norm += w * w;
+    }
+    return acc / sqrt(max(norm, 1e-4));
+}
+
+// Transverse cirrus bands (Knox et al. 2010), roughly in [-1, 1]: ripples in the outer canopy
+// whose crests lie across the upper-level outflow. Built as a sparse convolution of short wave
+// trains (Gabor style): every cell of a jittered grid holds a train with crests perpendicular to
+// the wind at that cell, travelling downstream at the wind speed there. The ripples therefore
+// drift with the outflow without ever smearing, and their crests turn as the outflow turns.
+fn transverseBands(p: vec2f) -> f32 {
+    let lam = U.cirrusLambdaKm;
+    let cell = 2.5 * lam;
+    let i = vec2i(floor(p / cell));
+    var acc = 0.0;
+    var norm = 0.0;
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            let id = i + vec2i(x, y);
+            let rnd = hash22(id + vec2i(131 * i32(U.seed), 977));
+            let c = (vec2f(id) + 0.2 + 0.6 * rnd) * cell;
+            let rc = max(length(c), 1e-3);
+            let er = c / rc;
+            // Wind at the cell center: the mean shield radius instead of the noisy one, and only
+            // the largest turbulent eddies, to keep this cheap.
+            let wind = hemi() * cloudTopV(rc) * vec2f(-er.y, er.x) + radialVR(rc, U.cdoRadiusKm) * er
+                + extraWind(c, 1);
+            let speed = length(wind);
+            // Each train gets its own wavelength and a slightly different crest angle, so the
+            // bands do not line up like the teeth of a comb.
+            let dir = rot2(select(er, wind / speed, speed > 1e-3), 0.5 * (rnd.x - 0.5));
+            let lamCell = lam * (0.7 + 0.6 * rnd.x);
+            let rel = p - c;
+            let along = dot(rel, dir) / cell;
+            let across = dot(rel, vec2f(-dir.y, dir.x)) / cell;
+            // Windows are longer across the flow than along it, so the crests read as lines.
+            let w = exp(-3.0 * along * along - 1.4 * across * across);
+            let drift = fract(speed * 0.001 * U.time / lamCell);
+            acc += w * sin(2.0 * PI * (dot(rel, dir) / lamCell - drift + rnd.y));
+            norm += w * w;
+        }
+    }
+    return acc / sqrt(max(norm, 1e-4));
+}
+
+// Low cloud on the eye floor swirling around each mesovortex (km): two-armed spirals, like the
+// swirls seen inside the eye of Hurricane Isabel (2003). Zero away from the vortices.
+fn mesovortexSwirls(p: vec2f, rEye: f32) -> f32 {
+    if (U.eyePolygon <= 0.0 || U.mesoVortexMs <= 0.0) {
+        return 0.0;
+    }
+    let rc = mesovortexCore();
+    let spin = 3.0 * eyeTurn();
+    var top = 0.0;
+    for (var k = 0; k < i32(eyeCorners()); k++) {
+        let d = p - mesovortexCenter(k, rEye);
+        let dist = max(length(d), 1e-3);
+        let arms = 0.5 + 0.5 * cos(2.0 * (atan2(d.y, d.x) - spin) - hemi() * 2.5 * log(dist / rc));
+        top = max(top, arms * exp(-(dist * dist) / (3.2 * rc * rc)));
+    }
+    return (EYE_FLOOR_KM + 1.6 * U.eyePolygon) * top;
+}
+
+// The simulated square ends at +-domainKm/2 and the views show open ocean beyond it, which a wide
+// window or a zoomed-out view can reach. The cloud fades out before that edge, along a rounded
+// square with a ragged border, so the field never ends in a straight cut.
+fn domainFade(p: vec2f) -> f32 {
+    let q = abs(p) / (0.5 * U.domainKm);
+    let d = sqrt(sqrt(q.x * q.x * q.x * q.x + q.y * q.y * q.y * q.y));   // 1 on the domain edge
+    if (d < 0.6) {
+        return 1.0;
+    }
+    let ragged = 0.06 * fbm(p / 150.0 + vec2f(U.seed * 2.1, 7.7), 3);
+    return 1.0 - smoothstep(0.72, 0.95, d + ragged);
 }
 
 // Flattens x into steps of the given height with short ramps between them: flat plates of cloud
@@ -120,21 +265,39 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let theta = atan2(p.y, p.x);
     let rmax = U.rmaxKm;
 
-    let base = 0.45 * advectedDetail(p, r);
+    // Shear and turbulence carry the detail along with the cloud.
+    let turb = turbulence(p, TURB_OCTAVES);
+    let extra = shearWind(r) + turb.yz;
+    let base = 0.45 * advectedDetail(p, r, extra, turb.x);
 
     // Eye and eyewall: the cloud top climbs from the eye floor to the tropopause at ~45 degrees
     // (the "stadium" in Houze 2010). A little angular noise keeps the eye from being a perfect circle.
     let wobble = 1.0 + 0.06 * gnoise(vec2f(cos(theta), sin(theta)) * 2.0 + vec2f(U.time * 2e-4, U.seed));
     let rEye = rmax * U.eyeRatio * wobble;
-    let wall = smoothstep(rEye, rEye + 14.0, r);
+    // Distance outside the eye, which may be a polygon with a mesovortex at each corner.
+    let dEye = eyeDistance(p, rEye);
+    let wall = smoothstep(0.0, 14.0, dEye);
 
-    // Coarse simulated cloud field. The eye is re-cut here so its edge stays sharper than the
-    // simulation grid.
-    // Coarse simulated cloud field. Toward the outside the cloud gets thinner and is broken up
-    // gradually by the streaked detail, so the shield feathers away with no outline.
-    let hRaw = textureSampleLevel(simTex, simSampler, uv, 0.0).r;
-    let hSim = hRaw * smoothstep(1.0, 9.0, hRaw + 5.0 * base);
-    let hCore = mix(min(hSim, EYE_FLOOR_KM), hSim, wall);
+    // Coarse simulated cloud field: r = deck height, b = convective activity, a = overshoot.
+    let sim = textureSampleLevel(simTex, simSampler, uv, 0.0);
+    let hRaw = sim.r;
+    let convAct = sim.b;
+
+    // Transverse cirrus bands, in patches across the outer canopy where the outflow has spread
+    // the cloud out.
+    let outer = smoothstep(0.3 * U.cdoRadiusKm, 0.65 * U.cdoRadiusKm, r);
+    var cirrus = 0.0;
+    if (outer > 0.0 && U.cirrusAmpKm > 0.0 && hRaw > 0.5) {
+        let patches = smoothstep(0.0, 0.4, gnoise(p / 200.0 + vec2f(2.7, U.seed * 3.3)));
+        cirrus = outer * patches * transverseBands(p);
+    }
+
+    // Toward the outside the cloud gets thinner and is broken up gradually by the streaked detail
+    // and the transverse bands, so the shield feathers away with no outline. The eye is re-cut
+    // here so its edge stays sharper than the simulation grid.
+    let hSim = hRaw * smoothstep(1.0, 9.0, hRaw + 5.0 * base + 4.0 * U.cirrusAmpKm * cirrus);
+    let eyeFloor = max(min(hSim, EYE_FLOOR_KM), mesovortexSwirls(p, rmax * U.eyeRatio));
+    let hCore = mix(mix(hSim, eyeFloor, U.eyeClear), hSim, wall);
 
     // Low cloud over the ocean, shaped by the storm: it uses the same wind-carried, streaked
     // pattern as the cloud deck, gathered into broad spiral lines that wind in toward the eye
@@ -145,11 +308,32 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let hLow = 3.2 * smoothstep(0.0, 0.5, 1.3 * base + 0.3 * lowArms - 0.05);
     var h = max(hCore, hLow);
 
-    // Texture on the cloud deck, kept out of the eye.
-    let highMask = smoothstep(2.5, 7.0, h) * smoothstep(rEye, rEye + 20.0, r);
-    let bump = clamp(2.2 * base, -1.2, 1.2);
-    h += U.detailStrength * highMask * mix(bump, terraced(bump, 0.45), U.terrace);
-    h = max(h, 0.0);
+    // Everything below is texture on the high cloud, kept out of the eye.
+    let highMask = smoothstep(2.5, 7.0, h) * mix(1.0, smoothstep(0.0, 20.0, dEye), U.eyeClear);
 
-    textureStore(outTex, gid.xy, vec4f(h, wall, 0.0, 1.0));
+    // Overshooting tops: the smooth, flow-carried lift from the coarse field plus a lumpy dome.
+    let burst = burstDetail(p);
+
+    // Convective cells where the coarse field says convection is active: along the rainbands,
+    // in the eyewall and under bursts.
+    let cellMask = highMask * smoothstep(0.3, 0.8, convAct);
+    var cells = 0.0;
+    if (cellMask > 0.0 && U.cellStrengthKm > 0.0) {
+        cells = convectiveCells(p, r, extra);
+    }
+
+    // Streaks on the deck. Convective cloud is lumpy rather than streaked, and an active top
+    // stands clear of the deck, so the streaks fade out over both.
+    let underDeck = (1.0 - 0.85 * clamp(2.0 * burst.x, 0.0, 1.0)) * (1.0 - 0.6 * cellMask);
+    let bump = clamp(2.2 * base, -1.2, 1.2);
+    h += U.detailStrength * highMask * underDeck * mix(bump, terraced(bump, 0.45), U.terrace);
+
+    h += U.cellStrengthKm * cellMask * cells;
+    h += highMask * U.cirrusAmpKm * cirrus;
+    // The tops, and the gravity waves they launch rippling across the deck.
+    h += highMask * (sim.a + 0.4 * U.overshootKm * burst.x + U.ringAmpKm * burst.y);
+    h = max(h, 0.0) * domainFade(p);
+
+    // b carries the convective activity on to the debug view.
+    textureStore(outTex, gid.xy, vec4f(h, wall, convAct, 1.0));
 }
