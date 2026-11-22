@@ -6,6 +6,64 @@ Zhuoyang Pan
 
 *The target: looking west from Wuzhu Youju across the central pond of Zhuozhengyuan (Humble Administrator's Garden), with the Beisi Pagoda behind the garden wall. Photo: Zhangzhugang, [Commons](https://commons.wikimedia.org/wiki/File:Suzhou_Zhuozheng_Yuan_2015.04.23_08-13-49.jpg), CC BY-SA 4.0*
 
+# Milestone #2
+
+Same hip, `zhuozhengyuan.hipnc`. Three new HDAs this week (`pagoda`, `garden_wall`, `garden_tree`), round openings in the `pavilion`, and the whole view is filled in with real pieces instead of boxes.
+
+![photo vs render](img/m2/west_view_compare.jpg)
+*left: photo, right: my scene from the matched camera*
+
+![west view](img/m2/west_view.jpg)
+
+## Framed view
+
+![framed view](img/m2/framed_view.jpg)
+*from inside Wuzhu Youju, looking west through its round opening (planned for the last week, but it was easy once the walls worked)*
+
+## pagoda
+
+![pagodas](img/m2/pagodas.jpg)
+*5 storeys hexagonal, the Beisi default (9 storeys, octagonal, ~79 m), 13 storeys square*
+
+- storeys stack and taper: radius lerps from base to top, height shrinks by a decay factor each storey
+- each storey: wall prism, columns, doors on every other face, bracket sets, an eave ring, a balcony with railings for the next one
+- eave ring uses the same concave curve and corner lift as the pavilion roof; the top storey gets the full juzhe roof
+- spire: drum, seven rings, two pearls
+
+## garden_wall + Wuzhu Youju
+
+![walls](img/m2/walls.jpg)
+
+- a wall panel with a hole is built straight as a ring mesh: sample angles around the hole (plus the panel and hole corners), connect the hole edge to the panel edge. No booleans
+- holes: circle, octagon, rectangle, plus a moon gate panel; each window gets a stone jamb and a `lattice_window` inside it
+- top can be straight or a wavy "cloud wall", the tile cap follows it
+- `pavilion` reuses the same panel code: walls on all sides or just the back, with round / octagon / rectangle openings
+
+## garden_tree
+
+![trees](img/m2/trees.jpg)
+*willow, two broadleaf seeds, shrub*
+
+- branches grow from a stack (VEX has no recursion): each branch bends with noise, droops a bit, and spawns 0-2 children along the way
+- trunk and branches: a cylinder copied onto every segment
+- willow: strands hang off every branch and curve down under gravity; they're thin curves with a `width` attribute, which Karma renders directly
+- broadleaf / shrub: leaf cards in clusters around the outer branches
+
+## Scene
+
+- trees, shrubs, the willow, both pavilions, wall, bridge and pagoda all placed against the photo
+- stone zigzag bridge from a polyline: slabs, piers, posts and rails
+- lotus pads in clumps on the water, small ripples on the water so the reflections wobble
+- background tree line and side banks only show in the wide shot; they're kept out of the main camera
+- materials: water, foliage, ground, and point color for the rest; haze is still baked into the color by distance
+
+## Progress
+
+- everything on the plan is in, plus the framed view and the water ripples
+- cut: wind on the willow and the season switch, I'd rather spend the last week on the look
+- trouble: copies of points with no `orient` or `scale` set end up at zero size, which is why my lattice windows didn't show up in the wall at first
+- next: lighting and haze (the photo is much softer), smaller leaves, a camera move, final renders
+
 # Milestone #1
 
 Everything is in `zhuozhengyuan.hipnc` (Houdini 22, Apprentice, hence the watermark). The three tools so far are HDAs embedded in the hip: `lattice_window`, `taihu_rock`, `pavilion`. Renders are Karma.
