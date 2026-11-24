@@ -29,5 +29,19 @@ Thus I actually did not end up getting as much done this week as I would have li
 
 Once this is in place, then I can see both visually where I should be going in order to mimic the Decima engine's terrain generation, and hopefully my GPU will be pushed to its limits as well, which will guide me in the direction of optimization. This week was more of a proof of concept that my engine is flexible enough to allow for terrain generation within its resource management model, but next week is where the work really begins.
 
+# Milestone 2
 
-This project invovled creating a custom procedural building creator tool using Houdini. The tool allows users to specify the number and dimensions of the floors of their building, and these segments will automatically be popoulated with assets and additional procedural geometry. Much of the implementation followed this excellent tutorial by [Simon Houdini](https://youtu.be/uIe97023sDk?si=znT3d5FOex_nmTrb).
+![](images/erosion2.png)
+![](images/erosion.png)
+
+This week I added:
+- GPU-Side Terrain Generation
+- Erosion Simulation
+
+In the previous milestone I had used CPU based Perlin noise FBM generation which was extremely slow, limiting the number of triangles that I could realistically simulate at once without generation times taking forever. This week I moved the computations to the GPU using Vulkan compute shaders, effectively performing heightfield calculations for each vertex in parallel rather than serially, drastically improving generation times and allowing for the screenshots you see below: rendering about 128 million triangles at around 80 fps on my machine.
+
+![](images/erosion3.png)
+
+In addition I added erosion simulation following the great [Sebastian Lague Coding Adventure](https://youtu.be/eaXk97ujbPQ?si=O6kJt-ZCSEeukJyR), where we essentially simulate a bunch of water droplets in parallel which move along the slopes of the FBM terrain, carry sediment and deposit them, forming a more realistic landscape. Tunable parameters were how far droplets would travel before dying, how many droplets were in each cell, and how many vertices get affected when a droplet deposits.
+
+I feel good about the progress I have made this week, and while I am not going to be able to get the full Death Stranding feel that I wanted, I hope to liven up the environment by figuring out how to do procedural asset generation and placement for things like rocks which should hopefully get me some of the way there to mimicking the scene from the intro to Death Stranding 2.
