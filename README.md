@@ -1,11 +1,25 @@
 Charlie Wang Final Project 
+#### Milestone 2
+
+Implemented rock formation generation that combines multiple rocks. 
+A Box lattice is generated based on parameters and then varied based on mountain and curl noise. 
+At each point, a new rock is generated based on parameters. 
+VDB is created from the result and then eroded and poly reduced. 
+
+The procedural rock generation is also heavily optimized. Previously, chiseling was done by generating cubes and then booleaning. Now instead, we generate planes and use the clip node to chisel. Generation speed for ~30 rocks went from 20-30 secs to 2 secs from this optimization.
+
+Next steps is to create the unity shader.
+
+<img src="milestone2_1.png" width="400">
+<img src="milestone2_2.png" width="400">
+<img src="milestone2_3.png" width="400">
 
 #### Milestone 1
 
 Implemented basic procedural rock generation in houdini. This is done by taking a cube and randomly chiseling the outside with boolean operations and then applying noise.
 
 <img src="milestone1_1.png" width="400">
-<img src="milestone1_2.jpg" width="400">
+<img src="milestone1_2.png" width="400">
 <img src="milestone1_3.png" width="400">
 
 
