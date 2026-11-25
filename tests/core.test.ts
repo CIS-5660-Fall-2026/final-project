@@ -3,17 +3,20 @@ import assert from 'node:assert/strict';
 import { generateDungeon, normalizeParameters } from '../src/generator.ts';
 import { validateDungeon } from '../src/validation.ts';
 import { boundarySegments } from '../src/geometry.ts';
-import { poisson } from '../src/hatching.ts';
+import { hatchCenters, poisson } from '../src/hatching.ts';
 import { random } from '../src/random.ts';
 import { renderDungeon } from '../src/renderer.ts';
 import { DEFAULT_DRAWING, DEFAULT_PARAMETERS } from '../src/types.ts';
 import { key, roomCells } from '../src/grid.ts';
+import { hasBend, passageCandidates } from '../src/corridors.ts';
+import { readSettings, writeSettings } from '../src/settings.ts';
+import { VALIDATION_PRESETS, VALIDATION_SEEDS } from '../scripts/fixtures.ts';
 
-test('100 seeds across three presets: connected geometry, graph, route and deterministic output',()=>{
-  const presets=[{rooms:8,symmetry:0,loops:0},{rooms:16,symmetry:.65,loops:.5},{rooms:24,symmetry:1,loops:1}];
+test('100 seeds across five presets: connected geometry, graph, route and deterministic output',()=>{
+  const presets=VALIDATION_PRESETS;
   let loops=0,shortfalls=0;
-  for(const preset of presets)for(let i=0;i<100;i++){
-    const p={...preset,seed:'validation-'+i},d=generateDungeon(p),result=validateDungeon(d);
+  for(const preset of presets)for(const seed of VALIDATION_SEEDS){
+    const p={...preset,seed},d=generateDungeon(p),result=validateDungeon(d);
     assert.equal(result.valid,true,JSON.stringify({p,errors:result.errors}));
     assert.equal(result.components,1);assert.equal(result.reachableRooms,d.rooms.length);
     assert.deepEqual(generateDungeon(p),d,'same input must reproduce the complete layout');
@@ -27,7 +30,58 @@ test('100 seeds across three presets: connected geometry, graph, route and deter
     assert.equal(d.connections.filter(e=>e.kind==='tree').length,d.rooms.length-1);
   }
   assert.ok(loops>0,'loop insertion should actually create cycles');
-  console.log(JSON.stringify({layouts:300,shortfalls,additionalPassages:loops}));
+  console.log(JSON.stringify({layouts:500,shortfalls,additionalPassages:loops}));
+});
+
+test('one-bend candidates join non-aligned rooms and appear in real generated maps',()=>{
+  const a={id:0,x:0,y:0,w:5,h:5,heading:0 as const,parent:null};
+  const b={...a,id:1,x:10,y:10};
+  const candidates=passageCandidates(a,b,random('elbow-fixture'));
+  assert.ok(candidates.some(c=>hasBend(c.cells)));
+  for(const c of candidates){
+    assert.ok(c.cells.length<=18);
+    assert.equal(new Set(c.cells.map(key)).size,c.cells.length);
+    c.cells.slice(1).forEach((p,i)=>assert.equal(Math.abs(p.x-c.cells[i].x)+Math.abs(p.y-c.cells[i].y),1));
+  }
+  const d=generateDungeon({...DEFAULT_PARAMETERS,loops:1});
+  assert.ok(d.connections.some(e=>e.kind==='loop'&&hasBend(e.cells)));
+  assert.equal(validateDungeon(d).valid,true);
+});
+
+test('validator rejects misplaced doors and contacts absent from the room graph',()=>{
+  const wrongDoor=generateDungeon(DEFAULT_PARAMETERS);
+  wrongDoor.doors[0].x+=.5;
+  assert.ok(validateDungeon(wrongDoor).errors.includes('Door does not match corridor endpoint'));
+  const contact=generateDungeon(DEFAULT_PARAMETERS),root=contact.rooms[0];
+  contact.rooms[1]={...contact.rooms[1],x:root.x+root.w,y:root.y};
+  assert.ok(validateDungeon(contact).errors.includes('Unmodeled room contact'));
+  const overlap=generateDungeon(DEFAULT_PARAMETERS);
+  overlap.connections[1].cells[0]={...overlap.connections[0].cells[0]};
+  assert.ok(validateDungeon(overlap).errors.includes('Overlapping corridor cells'));
+});
+
+test('hatch density reveals a stable subset outside the floor footprint',()=>{
+  const d=generateDungeon(DEFAULT_PARAMETERS),floor=new Set(d.floor.map(key));
+  const sparse=hatchCenters(d.floor,.2,random('stable-hatch'));
+  const dense=hatchCenters(d.floor,1,random('stable-hatch'));
+  const denseKeys=new Set(dense.map(key));
+  assert.ok(sparse.length>0&&dense.length>sparse.length);
+  for(const p of sparse)assert.ok(denseKeys.has(key(p)));
+  for(const p of dense){
+    assert.ok(!floor.has(key({x:Math.floor(p.x),y:Math.floor(p.y)})));
+    assert.ok(Number.isFinite(p.angle)&&p.distance<1.4);
+  }
+});
+
+test('shared URL restores every setting and rejects malformed numeric values',()=>{
+  const parameters={seed:'A & B / 地牢',rooms:24,symmetry:.2,loops:.85};
+  for(const view of ['ink','geometry','graph'] as const){
+    const drawing={view,hatch:.8,grid:false,route:true};
+    assert.deepEqual(readSettings(writeSettings(parameters,drawing)),{parameters,drawing});
+  }
+  const invalid=readSettings('?rooms=Infinity&symmetry=-8&loops=9&hatch=NaN&view=unknown&seed=');
+  assert.deepEqual(invalid.parameters,{...DEFAULT_PARAMETERS,symmetry:0,loops:1});
+  assert.deepEqual(invalid.drawing,DEFAULT_DRAWING);
 });
 test('loop and drawing controls preserve base room geometry',()=>{
   const a=generateDungeon({...DEFAULT_PARAMETERS,loops:0}),b=generateDungeon({...DEFAULT_PARAMETERS,loops:1});

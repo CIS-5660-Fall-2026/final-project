@@ -1,6 +1,7 @@
 import type { Connection, Direction, Door, Dungeon, Parameters, Point, Room } from './types.ts';
 import { center, directions, findRoute, inside, key, roomCells } from './grid.ts';
 import { integer, random, shuffle } from './random.ts';
+import { passageCandidates } from './corridors.ts';
 
 const BOUND = 48;
 const MAX_ATTEMPTS = 1600;
@@ -33,12 +34,14 @@ export function generateDungeon(input: Parameters): Dungeon {
 
   function pathClear(cells: Point[], from: Room, to: Room): boolean {
     if(!cells.length) return false;
-    return cells.every(p=>{
-      if(Math.abs(p.x)>BOUND || Math.abs(p.y)>BOUND || floor.has(key(p))) return false;
+    return cells.every((p,i)=>{
+      if(Math.abs(p.x)>BOUND || Math.abs(p.y)>BOUND || floor.has(key(p)) || inside(p,from) || inside(p,to)) return false;
       // Keep unrelated floor away from the tunnel: every physical connection must have a graph edge.
       return directions.every(d=>{
         const n={x:p.x+d.x,y:p.y+d.y};
-        return !floor.has(key(n)) || inside(n,from) || inside(n,to);
+        if(inside(n,from))return i===0;
+        if(inside(n,to))return i===cells.length-1;
+        return !floor.has(key(n));
       });
     });
   }
@@ -74,32 +77,23 @@ export function generateDungeon(input: Parameters): Dungeon {
     }
   }
 
-  // Milestone 1 uses straight extra passages where room projections overlap.
-  // Room growth is independent of the loop stream, making density comparisons reproducible.
+  // A bounded set of straight and one-bend routes per room pair. Short routes
+  // get first choice of free walls; only one route may connect a given pair.
   const loopRng=random(parameters.seed+':loops');
-  const candidates: {from:Room;to:Room;d:Direction;cells:Point[];roll:number}[]=[];
+  const candidates: {options:ReturnType<typeof passageCandidates>;roll:number}[]=[];
   for(const a of rooms) for(const b of rooms) {
     if(a.id>=b.id || connections.some(e=>(e.from===a.id&&e.to===b.id)||(e.from===b.id&&e.to===a.id))) continue;
-    for(const horizontal of [true,false]) {
-      const from=horizontal?(a.x<b.x?a:b):(a.y<b.y?a:b);
-      const to=from===a?b:a;
-      const start=horizontal?from.x+from.w:from.y+from.h;
-      const end=horizontal?to.x:to.y;
-      if(end-start<2 || end-start>12) continue;
-      const lo=horizontal?Math.max(from.y,to.y)+1:Math.max(from.x,to.x)+1;
-      const hi=horizontal?Math.min(from.y+from.h,to.y+to.h)-2:Math.min(from.x+from.w,to.x+to.w)-2;
-      if(lo>hi) continue;
-      const line=integer(loopRng,lo,hi), cells:Point[]=[];
-      for(let i=start;i<end;i++) cells.push(horizontal?{x:i,y:line}:{x:line,y:i});
-      candidates.push({from,to,d:horizontal?1:2,cells,roll:loopRng()});
-    }
+    const options=passageCandidates(a,b,loopRng);
+    if(options.length)candidates.push({options,roll:loopRng()});
   }
-  candidates.sort((a,b)=>a.cells.length-b.cells.length);
-  for(const c of candidates) {
-    if(c.roll>=parameters.loops || used.get(c.from.id)!.has(c.d) || used.get(c.to.id)!.has(opposite(c.d))) continue;
-    if(!pathClear(c.cells,c.from,c.to)) continue;
+  candidates.sort((a,b)=>a.options[0].cells.length-b.options[0].cells.length);
+  for(const candidate of candidates) {
+    if(candidate.roll>=parameters.loops)continue;
+    const c=candidate.options.find(option=>!used.get(option.from.id)!.has(option.fromSide)&&
+      !used.get(option.to.id)!.has(option.toSide)&&pathClear(option.cells,option.from,option.to));
+    if(!c)continue;
     connections.push({id:connections.length,from:c.from.id,to:c.to.id,cells:c.cells,kind:'loop'});
-    used.get(c.from.id)!.add(c.d);used.get(c.to.id)!.add(opposite(c.d));
+    used.get(c.from.id)!.add(c.fromSide);used.get(c.to.id)!.add(c.toSide);
     c.cells.forEach(p=>floor.set(key(p),p));
   }
 
@@ -120,7 +114,7 @@ export function generateDungeon(input: Parameters): Dungeon {
   for(const [id,dist] of distances) if(dist>distances.get(exitRoom)!) exitRoom=id;
   const entrance=center(rooms[0]), exit=center(rooms[exitRoom]);
   const sortedFloor=[...floor.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
-  return {version:'0.1.0',parameters,rooms,connections,doors,floor:sortedFloor,entrance,exit,exitRoom,
+  return {version:'0.2.0',parameters,rooms,connections,doors,floor:sortedFloor,entrance,exit,exitRoom,
     route:findRoute(entrance,exit,new Set(floor.keys())),attempts,bound:BOUND,
     warnings:rooms.length<parameters.rooms?[`Placed ${rooms.length} of ${parameters.rooms} requested rooms within the placement budget.`]:[]};
 }

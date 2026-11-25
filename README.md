@@ -6,11 +6,109 @@
 
 **Project format:** Individual
 
-**Status:** Milestone 1 implemented. Progress and generated examples are recorded below; the original design proposal is preserved afterward.
+**Status:** Milestone 2 core features complete (generator v0.2.0). The report below follows the assignment's requested heading, **Milestone #3**. Earlier milestones and the original proposal are preserved afterward.
+
+## Milestone #3
+
+**Milestone 2: Implementation part 2 · due November 23 · progress recorded November 24, 2026**
+
+Dungeon Atlas now implements all of the proposal's core features: reproducible room growth, collision-checked corridors and loops, independent structural validation, procedural ink rendering, parameter controls, structural views, and SVG/JSON export. This checkpoint extends the generator with one-bend passages, strengthens geometric checks, and makes the working browser version easier to inspect and demonstrate.
+
+### Working copy and reproduction
+
+Requires **Node.js 24 or later**. In this repository:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. Select **Compact sanctuary**, **Balanced chambers**, or **Winding vaults** for repeatable demonstrations. **Ink plan**, **Floor plan**, and **Room graph** show the same model at different stages. **Trace route** follows a shortest path through the actual walkable cells. Zoom buttons and keyboard `+` / `-` / `0` inspect the drawing; dragging or arrow keys pan it. SVG export always saves the full drawing, even while the viewport is zoomed.
+
+**Copy link** preserves the seed, layout parameters, view, hatching, grid, and route visibility. A localhost link requires the app to be running on that machine; it is not a public hosted demo. JSON includes both the generated model and drawing settings. Seeds reproduce output within a generator version: v0.2.0 changes loop placement and ink rendering compared with Milestone 1.
+
+```sh
+npm test          # 10 tests, including 500 deterministic layouts
+npm run build    # Type checking and production build
+npm run preview  # Run the production build locally
+npm run examples # Rebuild the Milestone 2 gallery and Node timing report
+```
+
+The [class demonstration guide](docs/milestone2/demo.md) gives a short walkthrough. The [gallery](docs/milestone2/gallery.html) can be opened locally after downloading the repository; its images and JSON files are also linked below. Once dependencies are installed, generation and export work without network access.
+
+### Progress since Milestone 1
+
+| Area | Development and resulting behavior |
+| --- | --- |
+| **Turning passages** | The old loop pass only connected aligned rooms. The new [candidate search](src/corridors.ts) considers direct and one-bend routes between nearby room pairs, capped at 18 corridor cells. Short candidates are considered first; each accepted route uses free wall ports and must pass occupancy and clearance checks. |
+| **Physical correctness** | The [validator](src/validation.ts) now audits cell ownership and every neighboring-cell contact. It rejects overlapping corridors, accidental corridor junctions, unintended room contacts, and self-touching paths. These problems can pass a simple connectivity test while still making the drawing disagree with the graph. |
+| **Doors** | Each connection must have exactly one correctly positioned and oriented door at each endpoint room. The renderer uses clearer door symbols. The validator now catches displaced or duplicate doors, rather than merely counting all doors together. |
+| **Hatching and ink** | A fixed Poisson field supplies spaced exterior clusters, oriented using the nearest wall. Increasing density reveals additional clusters without moving the existing ones. Five tapered strokes form each cluster, and short curve segments give long walls subtle ink variation. An SVG mask clips hatching out of the floor. |
+| **State restoration** | Milestone 1 links omitted the selected view, floor grid, and route visibility. [URL serialization](src/settings.ts) now round-trips every drawing setting and normalizes malformed numeric inputs. Changing appearance also preserves an unsubmitted seed in the input field. |
+| **Inspection and presentation** | Added three reproducible presets, 100–300% zoom, drag/keyboard panning, fit-to-map, larger controls, and visible counts of turning passages and route steps. Zoom changes only the viewport, not exported geometry. |
+| **Evaluation** | Expanded the shared fixture set to 100 seeds across five presets, added regression tests for bends, invalid contacts, displaced doors, stable hatching, and URL state, and saved controlled parameter comparisons. |
+
+The room-growth stream remains independent of loop insertion and drawing. The loop-density comparison below therefore keeps room locations and sizes fixed; only the extra passages and the resulting graph change.
+
+### Detailed output
+
+All images in this section are actual v0.2.0 output or screenshots of this repository's app.
+
+![Milestone 2 working interface](docs/milestone2/interface.jpg)
+
+*The working interface with the default 18-room map. [SVG](docs/milestone2/balanced.svg) · [JSON](docs/milestone2/balanced.json).*
+
+![Twenty-four-room dungeon with straight and turning passages](docs/milestone2/winding.svg)
+
+*Seed **5660**, 24 rooms, symmetry 20%, extra-passage probability 85%: **34 connections**, including **11 extra passages**, of which **7 turn a corner**. The entrance-to-exit route has 73 steps. [JSON](docs/milestone2/winding.json).*
+
+![Zoomed wall, doorway, and hatching detail](docs/milestone2/detail.jpg)
+
+*Browser detail at 200% zoom and 100% hatching. The exterior mask keeps the stroke clusters out of walkable rooms and corridors.*
+
+| Symmetry 0% | Symmetry 100% |
+| --- | --- |
+| ![Low-symmetry layout](docs/milestone2/symmetry-low.svg) | ![High-symmetry layout](docs/milestone2/symmetry-high.svg) |
+
+*Same seed **5660**, 18 rooms, extra passages 50%, hatching 55%. Only the symmetry parameter changes. Paired room growth creates local groupings; later collisions and fallback growth can break global symmetry.*
+
+| No additional passages | Extra-passage probability 100% |
+| --- | --- |
+| ![Tree with no extra connections](docs/milestone2/loops-none.svg) | ![Same rooms with added loops](docs/milestone2/loops-full.svg) |
+
+*Same seed **1473**, 18 rooms, symmetry 65%. The first graph is a tree with **17 connections**. The second has **30 connections**, including **13 extra passages** and **7 bends**. Green lines are tree connections; dashed terracotta lines are extra passages. Room geometry stays identical. The control is an acceptance probability for eligible room-pair candidates, not a guaranteed loop count.*
+
+| Hatching 20% | Hatching 100% |
+| --- | --- |
+| ![Sparse hatching](docs/milestone2/hatch-sparse.svg) | ![Dense hatching on the same map](docs/milestone2/hatch-dense.svg) |
+
+*Same layout and seed **1473**. Increasing density reveals more clusters in the same fixed sample field; existing clusters and walls do not move.*
+
+The gallery also includes a [small eight-room map](docs/milestone2/compact.svg) and the [default map's graph with its walkable route](docs/milestone2/structure.svg).
+
+### Validation and performance
+
+The [test suite](tests/core.test.ts) passes **10 tests**. Its fixed-seed run covers **500 layouts**: the original three presets plus small/high-symmetry and large/asymmetric cases with maximum loop probability. All 500 pass validation and reach the target room count. The generated set contains **4,053 extra passages**, including **1,867 with bends**. Separate regression cases deliberately corrupt doors, room contact, corridor occupancy, and floor connectivity to verify that the checks detect those failures.
+
+The [Node report](docs/milestone2/validation-report.json) records every preset and gallery sample. On this development machine with Node 24.20.0, generation averaged **1.08 ms**, with **2.07 ms at the 95th percentile** and a **2.71 ms maximum** across the 500-layout batch. Gallery ink SVG serialization took approximately **23–64 ms**; graph views took less than 1 ms. Node times exclude DOM insertion and browser painting and should not be treated as frame-rate measurements.
+
+Browser checks exercise all three presets and views, dense hatching, route/grid settings, zoom and pan, copied-link restoration after reload, and both downloads. A 24-room map at maximum hatching took approximately **90 ms** for measured generation, SVG/DOM update, and validation in one observed run; this excludes browser painting and is a smoke measurement, not a statistical benchmark. The [browser check record](docs/milestone2/browser-checks.json) contains the observations and separate phase timings. Type checking and the production build also pass.
+
+### Scope decisions and remaining work
+
+All six core features in the proposal's specification are implemented. I am cutting the **circular-room** and **second-style** stretch goals from this project so that the final week can focus on the existing generator's reliability and visual consistency. Multi-floor navigation, gameplay, and narrative generation were already outside the original core scope.
+
+The final engine uses rectangular rooms and straight or one-bend corridors. It does not perform general obstacle-avoiding, multi-bend routing. A finite placement budget and conservative clearance rules can limit room or loop placement; the UI reports actual room counts and any shortfall. Symmetry remains local and probabilistic, rather than a guarantee of a globally mirrored map. The 500-seed checks provide evidence for these tested cases, not a proof for every seed.
+
+The remaining work for November 30 is visual polish, a short demonstration recording, and the final results/post-mortem write-up. There are no unfinished core engine features on which the current working copy depends.
+
+---
 
 ## Milestone #1
 
 **Implementation part 1 · due November 11 · progress recorded November 12, 2026**
+
+*Historical v0.1.0 snapshot, preserved at commit `9ef4ada`. The current `npm run examples` generates Milestone 2 output; reproducing this earlier gallery requires that earlier commit.*
 
 The core generator now runs in the browser. It grows a connected dungeon from a seed, rejects collisions, adds valid extra passages, and renders the result as an SVG map. The examples in this section are generated by this repository's implementation. Watabou's output appears only in the separately labeled reference section of the proposal.
 

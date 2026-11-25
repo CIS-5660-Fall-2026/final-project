@@ -42,14 +42,16 @@ export function renderDungeon(d:Dungeon,settings:DrawingSettings):string {
     const points=hatchCenters(d.floor,density,hatchRng);
     const strokes:string[]=[];
     for(const p of points){
-      const angle=hatchRng()*Math.PI, len=.36+hatchRng()*.28;
+      const clusterRng=random(d.parameters.seed+':cluster:'+p.x+','+p.y);
+      const angle=p.angle+.55+(clusterRng()-.5)*.45, len=.65+clusterRng()*.4;
       const dx=Math.cos(angle)*len,dy=Math.sin(angle)*len;
-      for(let j=-1;j<=1;j++){
-        const ox=-Math.sin(angle)*j*.17,oy=Math.cos(angle)*j*.17,curve=(hatchRng()-.5)*.12;
-        strokes.push(`M${f(p.x+ox-dx/2)} ${f(p.y+oy-dy/2)}q${f(dx/2+curve)} ${f(dy/2+curve)} ${f(dx)} ${f(dy)}`);
+      for(let j=-2;j<=2;j++){
+        const ox=-Math.sin(angle)*j*.13,oy=Math.cos(angle)*j*.13,curve=(clusterRng()-.5)*.16;
+        const taper=1-Math.abs(j)*.1;
+        strokes.push(`M${f(p.x+ox-dx*taper/2)} ${f(p.y+oy-dy*taper/2)}q${f(dx*taper/2+curve)} ${f(dy*taper/2+curve)} ${f(dx*taper)} ${f(dy*taper)}`);
       }
     }
-    parts.push(`<path d="${strokes.join('')}" fill="none" stroke="#777263" stroke-width=".045" stroke-linecap="round" opacity=".72" mask="url(#exterior)"/>`);
+    parts.push(`<path data-layer="hatching" d="${strokes.join('')}" fill="none" stroke="#716551" stroke-width=".048" stroke-linecap="round" opacity=".75" mask="url(#exterior)"/>`);
   }
   parts.push(`<path d="${path}" fill="${floor}"/>`);
   if(settings.grid&&!graph)parts.push(`<path d="${path}" fill="url(#floor-grid)" opacity=".65"/>`);
@@ -63,14 +65,19 @@ export function renderDungeon(d:Dungeon,settings:DrawingSettings):string {
     const paths:string[]=[];
     for(const {a,b} of segments){
       const length=Math.hypot(a.x-b.x,a.y-b.y);
-      const jitter=ink?Math.min(.045,length*.01):0, midX=(a.x+b.x)/2+(rng()-.5)*jitter,midY=(a.y+b.y)/2+(rng()-.5)*jitter;
-      paths.push(`M${a.x} ${a.y}Q${f(midX)} ${f(midY)} ${b.x} ${b.y}`);
+      const steps=ink?Math.max(1,Math.ceil(length/3)):1;
+      let path=`M${a.x} ${a.y}`;
+      for(let i=0;i<steps;i++){
+        const t=(i+.5)/steps, end=(i+1)/steps, jitter=ink?.1:0;
+        path+=`Q${f(a.x+(b.x-a.x)*t+(rng()-.5)*jitter)} ${f(a.y+(b.y-a.y)*t+(rng()-.5)*jitter)} ${f(a.x+(b.x-a.x)*end)} ${f(a.y+(b.y-a.y)*end)}`;
+      }
+      paths.push(path);
     }
     parts.push(`<path d="${paths.join('')}" fill="none" stroke="#373b32" stroke-width="${ink?'.17':'.12'}" stroke-linejoin="round" stroke-linecap="round"/>`);
     if(ink)parts.push(`<path d="${paths.join('')}" transform="translate(.055 .035)" fill="none" stroke="#373b32" stroke-width=".035" opacity=".45"/>`);
     for(const door of d.doors){
       const vertical=door.direction===1||door.direction===3;
-      parts.push(`<rect x="${f(door.x-(vertical?.115:.38))}" y="${f(door.y-(vertical?.38:.115))}" width="${vertical?.23:.76}" height="${vertical?.76:.23}" fill="${paper}" stroke="#4f5144" stroke-width=".075"/>`);
+      parts.push(`<rect x="${f(door.x-(vertical?.14:.44))}" y="${f(door.y-(vertical?.44:.14))}" width="${vertical?.28:.88}" height="${vertical?.88:.28}" fill="${paper}" stroke="#4f5144" stroke-width=".1"/>`);
     }
     if(ink)for(const r of d.rooms){
       if(r.w>=7&&r.h>=7&&rng()<.45)for(const p of [{x:r.x+1.4,y:r.y+1.4},{x:r.x+r.w-1.4,y:r.y+1.4},{x:r.x+1.4,y:r.y+r.h-1.4},{x:r.x+r.w-1.4,y:r.y+r.h-1.4}]){
@@ -79,12 +86,12 @@ export function renderDungeon(d:Dungeon,settings:DrawingSettings):string {
     }
   }
   if(settings.route){
-    parts.push(`<polyline points="${d.route.map(p=>`${p.x+.5},${p.y+.5}`).join(' ')}" fill="none" stroke="#b2684e" stroke-width=".19" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`);
+    parts.push(`<polyline data-layer="route" points="${d.route.map(p=>`${p.x+.5},${p.y+.5}`).join(' ')}" fill="none" stroke="#b2684e" stroke-width=".22" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`);
   }
   for(const r of d.rooms){
     const c=center(r),special=r.id===0||r.id===d.exitRoom;
-    parts.push(`<circle cx="${c.x+.5}" cy="${c.y+.5}" r="${graph?.64:.6}" fill="${special?'#e7ded0':floor}" ${special?'stroke="#ab7657" stroke-width=".065"':''}/>
-<text x="${c.x+.5}" y="${c.y+.75}" text-anchor="middle" font-family="Georgia,serif" font-size=".8" fill="${special?'#8f5038':'#4d5045'}">${String(r.id+1).padStart(2,'0')}</text>`);
+    parts.push(`<circle cx="${c.x+.5}" cy="${c.y+.5}" r=".8" fill="${special?'#e7ded0':floor}" ${special?'stroke="#ab7657" stroke-width=".075"':''}/>
+<text x="${c.x+.5}" y="${c.y+.83}" text-anchor="middle" font-family="Georgia,serif" font-size="1" fill="${special?'#8f5038':'#4d5045'}">${String(r.id+1).padStart(2,'0')}</text>`);
   }
   parts.push(`</g>
 <g font-family="Arial,sans-serif" font-size="11" fill="#766f60">

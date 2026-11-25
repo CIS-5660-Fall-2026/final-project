@@ -5,7 +5,7 @@ export interface Connection { id: number; from: number; to: number; cells: Point
 export interface Door extends Point { direction: Direction; room: number; connection: number }
 export interface Parameters { seed: string; rooms: number; symmetry: number; loops: number }
 export interface Dungeon {
-  version: '0.1.0'; parameters: Parameters; rooms: Room[]; connections: Connection[];
+  version: '0.2.0'; parameters: Parameters; rooms: Room[]; connections: Connection[];
   doors: Door[]; floor: Point[]; entrance: Point; exit: Point; exitRoom: number;
   route: Point[]; attempts: number; bound: number; warnings: string[];
 }
