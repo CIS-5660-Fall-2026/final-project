@@ -11,6 +11,10 @@ const historyBlendWeightStill: f32 = 0.95;
 const historyBlendWeightMoving: f32 = 0.7;
 const motionSensitivity: f32 = 8.0;
 
+const sunStepCount: u32 = 6u;
+const sunMarchLength: f32 = 5.0;
+const sunStepSize: f32 = sunMarchLength / f32(sunStepCount);
+
 // Henyey-Greenstein phase function -- calculates the proportion of light that
 // a volume scatters towards the camera
 fn phase(dirToLight: vec3f, dirToCamera: vec3f, g: f32) -> f32 {
@@ -19,6 +23,51 @@ fn phase(dirToLight: vec3f, dirToCamera: vec3f, g: f32) -> f32 {
     denom = max(denom, 1e-6);
     let inv4pi: f32 = 1.0 / (4.0 * 3.1415926);
     return inv4pi * (1.0 - (g * g)) / (denom * sqrt(denom));
+}
+
+fn sampleExtinction(worldPos: vec3f) -> f32 {
+    let clip: vec4f = camera.viewProjMat * vec4f(worldPos, 1.0);
+    let viewZ: f32 = clip.w;
+
+    var extinction: f32 = 0.0;
+
+    // Is this world position at a depth where we store volumetric data?
+    if (viewZ >= volume.volumeNearZ
+        && viewZ <= volume.volumeFarZ) {
+
+        let ndc: vec2f = clip.xy / viewZ;
+        let uv: vec2f = vec2f((ndc.x * 0.5) + 0.5, (-ndc.y * 0.5) + 0.5);
+
+        // Did this world position project onto the screen?
+        if (all(uv >= vec2f(0.0))
+            && all(uv <= vec2f(1.0))) {
+
+            let froxelSlice: f32 = getContinuousFroxelZSlice(
+                f32(${froxelGridDimZ}),
+                viewZ,
+                volume.volumeNearZ,
+                volume.volumeFarZ,
+                volume.distributionExponent);
+            let uvw: vec3f = vec3f(uv, froxelSlice / f32(${froxelGridDimZ}));
+
+            extinction = textureSampleLevel(scatteringExtinctionBuffer, volumeSampler, uvw, 0.0).a;
+        }
+    }
+
+    return extinction;
+}
+
+// Using Beer-Lambert's Law, compute the fraction of sunlight that traverses our ray march 
+// distance without being absorbed or scattered away
+fn computeSunTransmittance(worldPos: vec3f) -> f32 {
+    var opticalThickness: f32 = 0.0;
+
+    for (var i = 0u; i < sunStepCount; i++) {
+        let rayPos: vec3f = worldPos + (sunStepSize * (f32(i) + volume.sampleJitter) * volume.sunDirection);
+        opticalThickness += sunStepSize * sampleExtinction(rayPos);
+    }
+
+    return exp(-opticalThickness);
 }
 
 @compute
@@ -85,6 +134,14 @@ fn computeScatteredLight(@builtin(global_invocation_id) id: vec3u) {
                     * attenuation
                     * phase(normalize(vecToLight), vecToCamera, volume.phaseG));
             }
+        }
+        
+        if (volume.sunIntensity * volume.fogSunScale > 0.0) {
+            totalLightContrib += volume.sunColor 
+            * volume.sunIntensity
+            * volume.fogSunScale
+            * computeSunTransmittance(jitteredWorldPos)
+            * phase(volume.sunDirection, vecToCamera, volume.phaseG);
         }
 
         totalLightContrib += volume.ambientLightColor;
