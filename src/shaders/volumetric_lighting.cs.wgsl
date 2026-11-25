@@ -72,14 +72,19 @@ fn computeScatteredLight(@builtin(global_invocation_id) id: vec3u) {
         let cameraWorldPos: vec3f = camera.invViewMat[3].xyz;
         let vecToCamera = normalize(cameraWorldPos - jitteredWorldPos);
 
-        for (var lightIdx = 0u; lightIdx < clusterSet.clusters[flatClusterIdx].numLights; lightIdx++) {
-            let light = lightSet.lights[clusterSet.clusters[flatClusterIdx].lightIndices[lightIdx]];
+        if (volume.pointLightIntensity > 0.0) {
+            for (var lightIdx = 0u; lightIdx < clusterSet.clusters[flatClusterIdx].numLights; lightIdx++) {
+                let light = lightSet.lights[clusterSet.clusters[flatClusterIdx].lightIndices[lightIdx]];
 
-            // Calculate light contribution
-            let vecToLight = light.pos - jitteredWorldPos;
-            let distToLight = length(vecToLight);
-            let attenuation: f32 = rangeAttenuation(distToLight);
-            totalLightContrib += (light.color * attenuation * phase(normalize(vecToLight), vecToCamera, volume.phaseG));
+                // Calculate light contribution
+                let vecToLight = light.pos - jitteredWorldPos;
+                let distToLight = length(vecToLight);
+                let attenuation: f32 = rangeAttenuation(distToLight);
+                totalLightContrib += (volume.pointLightIntensity
+                    * light.color
+                    * attenuation
+                    * phase(normalize(vecToLight), vecToCamera, volume.phaseG));
+            }
         }
 
         totalLightContrib += volume.ambientLightColor;

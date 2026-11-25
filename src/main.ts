@@ -95,20 +95,47 @@ mediaFolder.open();
 mediaFolder.add(volumeUniforms, 'scattering', 0.0, 0.2, 0.001).onChange(resetTiming);
 mediaFolder.add(volumeUniforms, 'absorption', 0.0, 0.1, 0.001).onChange(resetTiming);
 mediaFolder.add(volumeUniforms, 'phaseG', -0.95, 0.95, 0.01).name('phase g').onChange(resetTiming);
-const [ambientR, ambientG, ambientB] = volumeUniforms.ambientLightColor;
-const ambient = { r: ambientR, g: ambientG, b: ambientB };
-
-const updateAmbient = () => {
-    volumeUniforms.ambientLightColor = new Float32Array([ambient.r, ambient.g, ambient.b]);
-};
-
-mediaFolder.add(ambient, 'r', 0.0, 1.0, 0.01).name('ambient r').onChange(updateAmbient);
-mediaFolder.add(ambient, 'g', 0.0, 1.0, 0.01).name('ambient g').onChange(updateAmbient);
-mediaFolder.add(ambient, 'b', 0.0, 1.0, 0.01).name('ambient b').onChange(updateAmbient);
 
 const gridFolder = fogFolder.addFolder('froxel grid');
 gridFolder.add(volumeUniforms, 'volumeNearZ', 0.1, 5.0, 0.01).name('near z').onChange(resetTiming);
 gridFolder.add(volumeUniforms, 'volumeFarZ', 10.0, 100.0, 1.0).name('far z').onChange(resetTiming);
 gridFolder.add(volumeUniforms, 'distributionExponent', 0.25, 3.0, 0.01).name('slice exponent').onChange(resetTiming);
+
+const lightingFolder = gui.addFolder('lighting');
+lightingFolder.open();
+lightingFolder.add(volumeUniforms, 'exposure', 0.1, 8.0, 0.01);
+
+// Skylight: lights both the fog and the surfaces
+const [ambientR, ambientG, ambientB] = volumeUniforms.ambientLightColor;
+const ambient = { r: ambientR, g: ambientG, b: ambientB };
+const updateAmbient = () => {
+    volumeUniforms.ambientLightColor = new Float32Array([ambient.r, ambient.g, ambient.b]);
+};
+lightingFolder.add(ambient, 'r', 0.0, 1.0, 0.01).name('sky ambient r').onChange(updateAmbient);
+lightingFolder.add(ambient, 'g', 0.0, 1.0, 0.01).name('sky ambient g').onChange(updateAmbient);
+lightingFolder.add(ambient, 'b', 0.0, 1.0, 0.01).name('sky ambient b').onChange(updateAmbient);
+
+lightingFolder.add(volumetrics, 'pointLightsEnabled').name('point lights').onChange(() => {
+    volumetrics.updatePointLights();
+    resetTiming();
+});
+lightingFolder.add(volumetrics, 'pointLightIntensity', 0.0, 4.0, 0.01).name('point light intensity')
+    .onChange(() => volumetrics.updatePointLights());
+
+lightingFolder.add(volumeUniforms, 'sunIntensity', 0.0, 5.0, 0.01).name('sun intensity');
+lightingFolder.add(volumeUniforms, 'fogSunScale', 0.0, 10.0, 0.01).name('sun fog scale');
+lightingFolder.add(volumetrics, 'sunAzimuthDegrees', 0, 360, 1).name('sun azimuth')
+    .onChange(() => volumetrics.updateSunDirection());
+lightingFolder.add(volumetrics, 'sunElevationDegrees', 1, 90, 1).name('sun elevation')
+    .onChange(() => volumetrics.updateSunDirection());
+
+const [sunR, sunG, sunB] = volumeUniforms.sunColor;
+const sunColor = { r: sunR, g: sunG, b: sunB };
+const updateSunColor = () => {
+    volumeUniforms.sunColor = new Float32Array([sunColor.r, sunColor.g, sunColor.b]);
+};
+lightingFolder.add(sunColor, 'r', 0.0, 1.0, 0.01).name('sun r').onChange(updateSunColor);
+lightingFolder.add(sunColor, 'g', 0.0, 1.0, 0.01).name('sun g').onChange(updateSunColor);
+lightingFolder.add(sunColor, 'b', 0.0, 1.0, 0.01).name('sun b').onChange(updateSunColor);
 
 setRenderer(renderModeController.getValue());

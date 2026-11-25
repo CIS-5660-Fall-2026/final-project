@@ -5,7 +5,7 @@ import { Camera } from "./camera";
 import { Lights } from "./lights";
 
 class VolumeUniforms {
-    static readonly bufferBytes = 16 * Float32Array.BYTES_PER_ELEMENT;
+    static readonly bufferBytes = 28 * Float32Array.BYTES_PER_ELEMENT;
     readonly buffer = new ArrayBuffer(VolumeUniforms.bufferBytes);
     private readonly floatView = new Float32Array(this.buffer);
     private readonly uintView = new Uint32Array(this.buffer);
@@ -113,6 +113,46 @@ class VolumeUniforms {
     set densityHigh(high: number) {
         this.floatView.set(new Float32Array([high]), 15);
     }
+
+    set sunDirection(dir: Float32Array) {
+        this.floatView.set(dir, 16);
+    }
+
+    get sunIntensity(): number {
+        return this.floatView[19];
+    }
+
+    set sunIntensity(intensity: number) {
+        this.floatView.set(new Float32Array([intensity]), 19);
+    }
+
+    get sunColor(): Float32Array {
+        return this.floatView.slice(20, 23);
+    }
+
+    set sunColor(color: Float32Array) {
+        this.floatView.set(color, 20);
+    }
+
+    get exposure(): number {
+        return this.floatView[23];
+    }
+
+    set exposure(exposure: number) {
+        this.floatView.set(new Float32Array([exposure]), 23);
+    }
+
+    get fogSunScale(): number {
+        return this.floatView[24];
+    }
+
+    set fogSunScale(scale: number) {
+        this.floatView.set(new Float32Array([scale]), 24);
+    }
+
+    set pointLightIntensity(intensity: number) {
+        this.floatView.set(new Float32Array([intensity]), 25);
+    }
 }
 
 export class Volumetrics {
@@ -125,9 +165,18 @@ export class Volumetrics {
     frameCount: number = 0;
 
     // Multiplier on how quickly the noise animates (0 stops the animation)
-    animationSpeed: number = 0.0;
+    animationSpeed: number = 0.01;
     private animationTime: number = 0;
     private lastFrameTimeMs: number = performance.now();
+
+    // Sun position in degrees. Azimuth is measured in the XZ plane from +X toward +Z;
+    // elevation is the angle above the horizon.
+    sunAzimuthDegrees: number = 200;
+    sunElevationDegrees: number = 35;
+
+    // The point light uniform is the intensity, or 0 when disabled
+    pointLightsEnabled: boolean = true;
+    pointLightIntensity: number = 1.0;
 
     // A 3D texture used to store a volume's scattering and extinction
     // coefficients. One texel represents the data for one froxel.
@@ -439,15 +488,34 @@ export class Volumetrics {
         this.uniforms.volumeNearZ = 0.2;
         this.uniforms.volumeFarZ = 40.0;
         this.uniforms.distributionExponent = 1.0;
-        this.uniforms.scattering = 0.04;
+        this.uniforms.scattering = 0.2;
         this.uniforms.ambientLightColor = new Float32Array([0.15, 0.15, 0.15]);
-        this.uniforms.absorption = 0.01;
+        this.uniforms.absorption = 0.02;
         this.uniforms.noiseFreq = 0.3;
         this.uniforms.octaveCount = 8;
         this.uniforms.densityScale = 100.0;
         this.uniforms.phaseG = 0.15;
         this.uniforms.densityLow = 0.35;
         this.uniforms.densityHigh = 0.36;
+        this.uniforms.sunIntensity = 1.0;
+        this.uniforms.sunColor = new Float32Array([1.0, 0.85, 0.65]);
+        this.uniforms.exposure = 1.0;
+        this.uniforms.fogSunScale = 2.5;
+        this.updateSunDirection();
+        this.updatePointLights();
+    }
+
+    updateSunDirection() {
+        const azimuth = this.sunAzimuthDegrees * Math.PI / 180;
+        const elevation = this.sunElevationDegrees * Math.PI / 180;
+        this.uniforms.sunDirection = new Float32Array([
+            Math.cos(elevation) * Math.cos(azimuth),
+            Math.sin(elevation),
+            Math.cos(elevation) * Math.sin(azimuth)]);
+    }
+
+    updatePointLights() {
+        this.uniforms.pointLightIntensity = this.pointLightsEnabled ? this.pointLightIntensity : 0.0;
     }
 
     computeVolumetrics(encoder: GPUCommandEncoder) {

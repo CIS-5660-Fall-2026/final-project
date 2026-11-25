@@ -18,7 +18,6 @@ struct FragmentInput
     @location(2) uv: vec2f
 }
 
-const exposure: f32 = 2.0;
 const numFroxelZSlices: f32 = f32(${froxelGridDimZ});
 const invFroxelZSlices: f32 = 1.0 / numFroxelZSlices;
 
@@ -48,11 +47,17 @@ fn main(in: FragmentInput) -> @location(0) vec4f
     let flatClusterIdx: u32 = getClusterIndex(zViewDistance, screenUV);
 
     var totalLightContrib = vec3f(0.0);
-    for (var lightIdx = 0u; lightIdx < clusterSet.clusters[flatClusterIdx].numLights; lightIdx++) {
-        let light = lightSet.lights[clusterSet.clusters[flatClusterIdx].lightIndices[lightIdx]];
-        totalLightContrib += calculateLightContrib(light, in.worldPos, normalize(in.modelNor));
+
+    if (volume.pointLightIntensity > 0.0) {
+        for (var lightIdx = 0u; lightIdx < clusterSet.clusters[flatClusterIdx].numLights; lightIdx++) {
+            let light = lightSet.lights[clusterSet.clusters[flatClusterIdx].lightIndices[lightIdx]];
+            totalLightContrib += (calculateLightContrib(light, in.worldPos, normalize(in.modelNor))
+                * volume.pointLightIntensity);
+        }
     }
 
+    totalLightContrib += volume.ambientLightColor;
+    totalLightContrib += (volume.sunIntensity * volume.sunColor * clamp(dot(normalize(in.modelNor), volume.sunDirection), 0.0, 1.0));
     let litSurfaceColor: vec3f = diffuseColor.rgb * totalLightContrib;
 
     // Calculate our froxel texture coordinates
@@ -67,7 +72,7 @@ fn main(in: FragmentInput) -> @location(0) vec4f
     // .rgb holds the total in-scattered light that the volume sends toward the camera,
     // .a holds transmittance (the fraction of light that reaches the camera after traversing the volume)
     let scatteringTransmittance: vec4f = textureSampleLevel(integrationBuffer, volumeSampler, vec3f(screenUV, froxelW), 0.0);
-    let finalColor = ((litSurfaceColor * scatteringTransmittance.a) + scatteringTransmittance.rgb) * exposure;
+    let finalColor = ((litSurfaceColor * scatteringTransmittance.a) + scatteringTransmittance.rgb) * volume.exposure;
 
     // Offset each pixel by up to half an 8-bit color level so that smooth gradients
     // don't quantize into visible bands

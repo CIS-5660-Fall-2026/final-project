@@ -52,7 +52,13 @@ struct VolumeUniforms {
     sampleJitter: f32,
     time: f32,
     densityLow: f32,
-    densityHigh: f32
+    densityHigh: f32,
+    sunDirection: vec3f, // direction from the scene toward the sun, normalized
+    sunIntensity: f32,
+    sunColor: vec3f,
+    exposure: f32,
+    fogSunScale: f32, // extra multiplier on the sun inside fog only
+    pointLightIntensity: f32
 }
 
 const clusterZScale: f32 = f32(${gridDimZ}) / log2(f32(${farPlane}) / f32(${nearPlane}));
