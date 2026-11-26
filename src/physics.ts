@@ -15,13 +15,11 @@ export const Layer = {
 export const groups = (membership: number, filter: number) =>
   (((membership & 0xffff) << 16) | (filter & 0xffff)) >>> 0;
 
-
 function invInertia(body: RAPIER.RigidBody): number {
   if (!body.isDynamic()) return 0;
   const I = body.effectiveAngularInertia();
   return I > 1e-9 ? 1 / I : 0;
 }
-
 
 export class Physics {
   readonly world: RAPIER.World;
@@ -109,7 +107,12 @@ export class Physics {
   private wTarget: number[] = [];
   private accJ: number[] = [];
 
-  solveJoints(dt: number, joints : CreatureJoint[], maxTorque: number = 500.0, maxRelAngVel = 300.0){
+  solveJoints(
+    dt: number,
+    joints: CreatureJoint[],
+    maxTorque: number = 500.0,
+    maxRelAngVel = 300.0,
+  ) {
     let i = 0;
     // Target angular velocities
     for (const { segA, segB, targetAngle, stiffness, damping } of joints) {
@@ -124,7 +127,7 @@ export class Physics {
       const closestError = Math.atan2(Math.sin(error), Math.cos(error));
 
       let jointAngvel = b.angvel() - a.angvel();
-      
+
       const s = stiffness;
       const c = damping;
       const w = jointAngvel;
@@ -137,27 +140,27 @@ export class Physics {
     //Find the best impulses to match the computed angvels
     for (let it = 0; it < this.iterations; it++) {
       for (let i = 0; i < joints.length; i++) {
-      if (this.iEff[i] === 0) continue;
+        if (this.iEff[i] === 0) continue;
 
-      const { segA, segB } = joints[i];
-      const a = segA.rigidBody;
-      const b = segB.rigidBody;
+        const { segA, segB } = joints[i];
+        const a = segA.rigidBody;
+        const b = segB.rigidBody;
 
-      const jointInnertia = this.iEff[i];
-      const w = b.angvel() - a.angvel();
+        const jointInnertia = this.iEff[i];
+        const w = b.angvel() - a.angvel();
 
-      let J = jointInnertia * (this.wTarget[i] - w);
+        let J = jointInnertia * (this.wTarget[i] - w);
 
-      //Impulse
-      const oldJ = this.accJ[i];
-      const maxJ = maxTorque * dt;
-      this.accJ[i] = Math.max(-maxJ, Math.min(maxJ, oldJ + J));
-      J = this.accJ[i] - oldJ;
+        //Impulse
+        const oldJ = this.accJ[i];
+        const maxJ = maxTorque * dt;
+        this.accJ[i] = Math.max(-maxJ, Math.min(maxJ, oldJ + J));
+        J = this.accJ[i] - oldJ;
 
-      if (!Number.isFinite(J)) continue;
+        if (!Number.isFinite(J)) continue;
 
-      b.applyTorqueImpulse(J, true);
-      a.applyTorqueImpulse(-J, true);
+        b.applyTorqueImpulse(J, true);
+        a.applyTorqueImpulse(-J, true);
       }
     }
   }
@@ -177,5 +180,5 @@ export function localToWorld(body: RAPIER.RigidBody, p: Vec2): Vec2 {
   const angle = body.rotation(); // radians in rapier 2D
   const c = Math.cos(angle);
   const s = Math.sin(angle);
-  return { x: (c*p.x - s*p.y) + t.x, y: (s*p.x + c*p.y) + t.y };
+  return { x: c * p.x - s * p.y + t.x, y: s * p.x + c * p.y + t.y };
 }

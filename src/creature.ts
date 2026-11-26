@@ -31,7 +31,7 @@ export class Creature implements Ticks {
   readonly segments = new Set<Segment>();
   readonly joints: CreatureJoint[] = [];
   readonly collisionBit: number;
-  readonly skeleton : Skeleton;
+  readonly skeleton: Skeleton;
 
   straightenStiffness = 200.0;
   straightenDamping = 1.5;
@@ -89,11 +89,20 @@ export class Creature implements Ticks {
 
   connect(a: Segment, b: Segment, anchorA: Vec2, anchorB: Vec2, targetAngle = 0): CreatureJoint {
     const joint = this.engine.physics.revolute(a.rigidBody, b.rigidBody, anchorA, anchorB);
-    const cj: CreatureJoint = { joint, segA: a, segB: b, targetAngle, anchorA: anchorA, anchorB: anchorB, stiffness : this.straightenStiffness, damping: this.straightenDamping };
+    const cj: CreatureJoint = {
+      joint,
+      segA: a,
+      segB: b,
+      targetAngle,
+      anchorA: anchorA,
+      anchorB: anchorB,
+      stiffness: this.straightenStiffness,
+      damping: this.straightenDamping,
+    };
     this.joints.push(cj);
     return cj;
   }
-  
+
   fixedUpdate(dt: number) {
     if (this.dontTick || dt <= 0) return;
     this.engine.physics.solveJoints(dt, this.joints, this.maxJointTorque, this.maxRelAngVel);
@@ -113,4 +122,3 @@ export class Creature implements Ticks {
     this.engine.physics.deallocateCreatureGroup(this.collisionBit);
   }
 }
-

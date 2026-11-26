@@ -114,7 +114,7 @@ export class DebugSystem implements UiTicks {
 }
 
 const AXIS_TARGET = [0.4, 0.6];
-const AXIS_CURRENT = [0., 0.3];
+const AXIS_CURRENT = [0, 0.3];
 const AXIS_LEN = 0.35;
 const ARC_RADIUS = 0.35;
 const ARC_SEGMENTS = 12;
@@ -141,7 +141,6 @@ export class JointDebug {
     this.enable();
   }
 
-
   private ensureCapacity(joints: number) {
     if (joints <= this.capacityJoints) return;
     this.capacityJoints = Math.max(16, joints * 2);
@@ -154,21 +153,26 @@ export class JointDebug {
     this.lines.geometry.setAttribute('color', new THREE.BufferAttribute(this.col, 3));
   }
 
-  private seg(
-    x1: number, y1: number, x2: number, y2: number,
-    c: [number, number, number],
-  ) {
+  private seg(x1: number, y1: number, x2: number, y2: number, c: [number, number, number]) {
     let i = this.v * 3;
-    this.pos[i] = x1; this.pos[i + 1] = y1; this.pos[i + 2] = 0;
-    this.col[i] = c[0]; this.col[i + 1] = c[1]; this.col[i + 2] = c[2];
+    this.pos[i] = x1;
+    this.pos[i + 1] = y1;
+    this.pos[i + 2] = 0;
+    this.col[i] = c[0];
+    this.col[i + 1] = c[1];
+    this.col[i + 2] = c[2];
     i += 3;
-    this.pos[i] = x2; this.pos[i + 1] = y2; this.pos[i + 2] = 0;
-    this.col[i] = c[0]; this.col[i + 1] = c[1]; this.col[i + 2] = c[2];
+    this.pos[i] = x2;
+    this.pos[i + 1] = y2;
+    this.pos[i + 2] = 0;
+    this.col[i] = c[0];
+    this.col[i + 1] = c[1];
+    this.col[i + 2] = c[2];
     this.v += 2;
   }
 
   update(creatures: Iterable<Creature>) {
-    if(!this.enabled) return;
+    if (!this.enabled) return;
     let count = 0;
     for (const c of creatures) count += c.joints.length;
     this.ensureCapacity(count);
@@ -201,18 +205,30 @@ export class JointDebug {
 
         // Reference (segA heading), current (segB), target
         this.seg(px, py, px + Math.cos(refAng) * AXIS_LEN, py + Math.sin(refAng) * AXIS_LEN, GREY);
-        this.seg(px + Math.cos(curAng) * AXIS_CURRENT[0], py + Math.sin(curAng) * AXIS_CURRENT[0],
-                 px + Math.cos(curAng) * AXIS_CURRENT[1], py + Math.sin(curAng) * AXIS_CURRENT[1], GREEN);
-        this.seg(px + Math.cos(tgtAng) * AXIS_TARGET[0], py + Math.sin(tgtAng) * AXIS_TARGET[0],
-                 px + Math.cos(tgtAng) * AXIS_TARGET[1], py + Math.sin(tgtAng) * AXIS_TARGET[1], YELLOW);
+        this.seg(
+          px + Math.cos(curAng) * AXIS_CURRENT[0],
+          py + Math.sin(curAng) * AXIS_CURRENT[0],
+          px + Math.cos(curAng) * AXIS_CURRENT[1],
+          py + Math.sin(curAng) * AXIS_CURRENT[1],
+          GREEN,
+        );
+        this.seg(
+          px + Math.cos(tgtAng) * AXIS_TARGET[0],
+          py + Math.sin(tgtAng) * AXIS_TARGET[0],
+          px + Math.cos(tgtAng) * AXIS_TARGET[1],
+          py + Math.sin(tgtAng) * AXIS_TARGET[1],
+          YELLOW,
+        );
 
         // Error arc from current -> target (short way round)
         for (let i = 0; i < ARC_SEGMENTS; i++) {
           const a0 = curAng + (err * i) / ARC_SEGMENTS;
           const a1 = curAng + (err * (i + 1)) / ARC_SEGMENTS;
           this.seg(
-            px + Math.cos(a0) * ARC_RADIUS, py + Math.sin(a0) * ARC_RADIUS,
-            px + Math.cos(a1) * ARC_RADIUS, py + Math.sin(a1) * ARC_RADIUS,
+            px + Math.cos(a0) * ARC_RADIUS,
+            py + Math.sin(a0) * ARC_RADIUS,
+            px + Math.cos(a1) * ARC_RADIUS,
+            py + Math.sin(a1) * ARC_RADIUS,
             RED,
           );
         }
@@ -230,11 +246,11 @@ export class JointDebug {
   }
 
   private enabled = true;
-  setEnabled(on : boolean){
-    if(this.enabled === on) return;
+  setEnabled(on: boolean) {
+    if (this.enabled === on) return;
     this.enabled = on;
-    if(on) this.enable();
-    if(on) return;
+    if (on) this.enable();
+    if (on) return;
     this.disable();
   }
   private enable() {
