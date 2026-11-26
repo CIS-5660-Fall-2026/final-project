@@ -29,7 +29,6 @@ export interface CreatureJoint {
 export class Creature implements Ticks {
   public dontTick: boolean = false;
   readonly segments = new Set<Segment>();
-  readonly segmentJoints = new Map<Segment, CreatureJoint[]>();
   readonly joints: CreatureJoint[] = [];
   readonly collisionBit: number;
   readonly skeleton : Skeleton;
@@ -52,7 +51,6 @@ export class Creature implements Ticks {
     seg.creature = this;
     seg.setCollisionGroup(this.collisionBit, 0xffff & ~this.collisionBit);
     seg.rigidBody.setAngularDamping(this.bodyAngularDamping);
-    this.segmentJoints.set(seg, []);
     return seg;
   }
 
@@ -69,7 +67,6 @@ export class Creature implements Ticks {
         this.joints.splice(i, 1);
       }
     }
-    this.segmentJoints.delete(seg);
   }
   teleport(target: Vec2) {
     const first = this.segments.values().next().value as Segment | undefined;
@@ -94,8 +91,6 @@ export class Creature implements Ticks {
     const joint = this.engine.physics.revolute(a.rigidBody, b.rigidBody, anchorA, anchorB);
     const cj: CreatureJoint = { joint, segA: a, segB: b, targetAngle, anchorA: anchorA, anchorB: anchorB, stiffness : this.straightenStiffness, damping: this.straightenDamping };
     this.joints.push(cj);
-    this.segmentJoints.get(a).push(cj);
-    this.segmentJoints.get(b).push(cj);
     return cj;
   }
   
