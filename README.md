@@ -6,6 +6,59 @@ Zhuoyang Pan
 
 *The target: looking west from Wuzhu Youju across the central pond of Zhuozhengyuan (Humble Administrator's Garden), with the Beisi Pagoda behind the garden wall. Photo: Zhangzhugang, [Commons](https://commons.wikimedia.org/wiki/File:Suzhou_Zhuozheng_Yuan_2015.04.23_08-13-49.jpg), CC BY-SA 4.0*
 
+# Final
+
+## Final results
+
+![photo vs render](img/final/west_view_compare.jpg)
+*left: photo, right: final render from the matched camera*
+
+![west view](img/final/west_view.jpg)
+
+### Camera move
+
+![camera move](img/final/move.gif)
+
+*from inside Wuzhu Youju, out through the round window, 26 mm to 155 mm. The long lens is what pulls a pagoda 1 km away into the garden, which is the whole "borrowed scenery" (jiejing) trick. Full res: [move.mp4](img/final/move.mp4)*
+
+### Live demo
+
+It's Houdini, so no web demo. `zhuozhengyuan.hipnc` is the demo: every tool is an HDA in it. Here's each one with a parameter animated:
+
+![tools](img/final/tools.gif)
+
+*ice-ray cuts, rock perforation, pavilion sides, wall window shape + wave, pagoda storeys, tree spread*
+
+### Framed view
+
+![framed view](img/final/framed_view.jpg)
+
+### What changed this week
+
+- real haze: Karma writes a depth pass, `post.py` fades to a fog color by distance (`exp(-σd)`), adds the sky and a little glow. Before, the haze was baked into the point color, so it still got lit and shadowed and the pagoda came out white
+- softer light: weaker, warmer sun and more sky
+- leaves: half the size, ~2.5x as many, in tighter clumps, and they glow a bit with their own color (fake translucency) so the canopies aren't black inside
+- pagoda: wider, less taper, steeper top roof, warm walls and dark eaves; this is the new default
+
+![pagodas](img/final/pagodas.jpg)
+
+- willow is narrower and lighter, shore stones are flattened, tilted and piled against the bank
+- the left pavilion is lower and flatter so the pagoda shows over it like in the photo
+
+![trees](img/final/trees.jpg)
+
+To render: `/out` has `karma_west_view`, `karma_framed_view`, `karma_move` and `karma_demo_*`, they write exr with depth; then `hython post.py in.exr out.jpg`.
+
+## Post mortem
+
+- I got the shot I wanted. The render reads as the photo: pagoda in the haze over the wall, the willow in the middle, both pavilions, the stone shore. All of it comes from six HDAs, nothing is hand modeled
+- matching the camera first was the best call. Every change had a target, I could lay my render over the photo and see what was off
+- what worked: the ice-ray grammar, the SDF rocks, wall holes as ring meshes instead of booleans, and the pagoda reusing the pavilion's roof curve
+- what didn't: booleans for the lattice (rebuilt from bars), baked haze (looked flat, moved to depth), big leaf cards (looked like flakes until they were much smaller)
+- pivots: the building on the left of the photo is a hall with a hip-and-gable roof. My pavilion only does pyramid roofs, so it's a lowered square pavilion instead
+- cut: wind on the willow, the season switch, people
+- next: hip-and-gable roofs and covered corridors, tile and plaster textures, leaves with alpha cards, wind
+
 # Milestone #2
 
 Same hip, `zhuozhengyuan.hipnc`. Three new HDAs this week (`pagoda`, `garden_wall`, `garden_tree`), round openings in the `pavilion`, and the whole view is filled in with real pieces instead of boxes.
