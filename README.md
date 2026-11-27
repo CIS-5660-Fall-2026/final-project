@@ -29,6 +29,8 @@ It's Houdini, so no web demo. `zhuozhengyuan.hipnc` is the demo: every tool is a
 
 *ice-ray cuts, rock perforation, pavilion sides, wall window shape + wave, pagoda storeys, tree spread*
 
+Longer screen recording of the hip in Houdini, going through all six tools with the parameter pane open: [houdini_demo.mp4](img/final/houdini_demo.mp4) (45 s)
+
 ### Framed view
 
 ![framed view](img/final/framed_view.jpg)
