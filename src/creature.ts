@@ -43,7 +43,7 @@ export class Creature implements Ticks {
 
   constructor(protected engine: Engine) {
     this.collisionBit = engine.physics.allocateCreatureGroup();
-    this.skeleton = new Skeleton(this);
+    this.skeleton = new Skeleton();
   }
 
   addSegment(seg: Segment): Segment {
