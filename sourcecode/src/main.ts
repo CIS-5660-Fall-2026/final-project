@@ -111,7 +111,7 @@ function main() {
       guide.fitTo(canvas.width, canvas.height);
       guide.computeTensor(controls.tensorRadius);
       guide.computeFocus(FOCUS_RADIUS);
-      field.applyImage(guide, controls.edgeThreshold);
+      field.applyImage(guide, controls.edgeThreshold, controls.subjectFocus);
       activeGuide = guide;
     }
     particles = new Particles(controls.particleCount, canvas.width, canvas.height, activeGuide,
@@ -209,7 +209,7 @@ function main() {
 
     imageFolder.add(controls, 'photoColor'),
 
-    imageFolder.add(controls, 'subjectFocus', 0, 1).step(0.05),
+    imageFolder.add(controls, 'subjectFocus', 0, 1).step(0.05).onFinishChange(restart),
   );
   imageFolder.open();
 

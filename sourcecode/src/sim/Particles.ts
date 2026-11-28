@@ -141,7 +141,15 @@ class Particles {
         this.respawn(i);
         continue;
       }
-      batch.push(x0, y0, x1, y1, this.r[i], this.g[i], this.b[i], alpha);
+      const t = this.age[i] / this.life[i];
+      const pressure = Math.sqrt(Math.max(0.0, Math.sin(Math.PI * t)));
+      let a = alpha * pressure;
+      if (this.guide && !this.usePhotoColor) {
+        const k = this.guide.indexAt(x0, y0);
+        const darkness = 1.0 - this.guide.gray[k];
+        a *= 0.1 + 0.9 * Math.pow(darkness, 1.5);
+      }
+      batch.push(x0, y0, x1, y1, this.r[i], this.g[i], this.b[i], a);
       this.x[i] = x1;
       this.y[i] = y1;
       this.vx[i] = this.vel[0];
