@@ -1,0 +1,8 @@
+Model Information:
+* title:	Dutch Ship Medium
+* source:	https://sketchfab.com/3d-models/dutch-ship-medium-e9636c857e9e4f8690574ac3a74f8cba
+* author:	Console Art Cybernetic (https://sketchfab.com/cacybernetic)
+
+Model License:
+* license type:	SKETCHFAB Standard (https://sketchfab.com/licenses)
+* requirements:	Under basic restrictions, use worldwide, on all types of media, commercially or not, and in all types of derivative works

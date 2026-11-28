@@ -14,6 +14,7 @@ setupLoaders();
 
 let scene = new Scene();
 //await scene.loadGltf('./scenes/sponza/Sponza.gltf');
+await scene.loadGltf('./scenes/ship/scene.gltf');
 
 const camera = new Camera();
 const lights = new Lights(camera);

@@ -13,7 +13,14 @@ export class CloudsRenderer extends renderer.Renderer {
     ditherTexture: GPUTexture;
     ditherSampler: GPUSampler;
 
-    pipeline: GPURenderPipeline;
+    // Scene depth written by the mesh pass, read by the cloud pass
+    depthTexture: GPUTexture;
+    depthView: GPUTextureView;
+    depthBindGroupLayout: GPUBindGroupLayout;
+    depthBindGroup: GPUBindGroup;
+
+    pipeline: GPURenderPipeline;     // clouds (fullscreen triangle)
+    meshPipeline: GPURenderPipeline; // gltf mesh with dither shader
 
     constructor(stage: Stage) {
         super(stage);
@@ -51,7 +58,7 @@ export class CloudsRenderer extends renderer.Renderer {
             });
 
         // ------------------------------------------------
-        // Group 3: Dither texture and sampler
+        // Dither texture and sampler
         // ------------------------------------------------
 
         const ditherData = generateDitherTextureData(32, 8);
@@ -161,7 +168,47 @@ export class CloudsRenderer extends renderer.Renderer {
         });
 
         // ------------------------------------------------
-        // Render pipeline
+        // Scene depth texture (mesh pass writes, cloud pass reads)
+        // ------------------------------------------------
+
+        this.depthTexture = renderer.device.createTexture({
+            label: "scene depth texture",
+            size: [renderer.canvas.width, renderer.canvas.height],
+            format: "depth32float",
+            usage:
+                GPUTextureUsage.RENDER_ATTACHMENT |
+                GPUTextureUsage.TEXTURE_BINDING
+        });
+        this.depthView = this.depthTexture.createView();
+
+        this.depthBindGroupLayout = renderer.device.createBindGroupLayout({
+            label: "cloud depth bind group layout",
+            entries: [
+                {
+                    binding: 0,
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: {
+                        sampleType: "depth",
+                        viewDimension: "2d",
+                        multisampled: false
+                    }
+                }
+            ]
+        });
+
+        this.depthBindGroup = renderer.device.createBindGroup({
+            label: "cloud depth bind group",
+            layout: this.depthBindGroupLayout,
+            entries: [
+                {
+                    binding: 0,
+                    resource: this.depthView
+                }
+            ]
+        });
+
+        // ------------------------------------------------
+        // Cloud pipeline (fullscreen triangle, blended over the mesh)
         // ------------------------------------------------
 
         this.pipeline = renderer.device.createRenderPipeline({
@@ -170,8 +217,9 @@ export class CloudsRenderer extends renderer.Renderer {
             layout: renderer.device.createPipelineLayout({
                 label: "cloud pipeline layout",
                 bindGroupLayouts: [
-                    this.sceneUniformsBindGroupLayout,
-                    this.ditherBindGroupLayout
+                    this.sceneUniformsBindGroupLayout, // group 0
+                    this.ditherBindGroupLayout,        // group 1
+                    this.depthBindGroupLayout          // group 2
                 ]
             }),
 
@@ -189,10 +237,11 @@ export class CloudsRenderer extends renderer.Renderer {
                     label: "cloud fragment shader",
                     code: shaders.cloudsFragSrc
                 }),
-                entryPoint: "fs_main",
+                entryPoint: "main",
                 targets: [
                     {
                         format: renderer.canvasFormat,
+                        // Expects premultiplied output: vec4(color * a, a)
                         blend: {
                             color: {
                                 srcFactor: "one",
@@ -213,6 +262,59 @@ export class CloudsRenderer extends renderer.Renderer {
                 topology: "triangle-list"
             }
         });
+
+        // ------------------------------------------------
+        // Mesh pipeline (gltf scene with the dither shader)
+        //
+        // TODO: the shader names and bind group indices below are
+        // guesses. Match them to your DitherRenderer / dither shaders.
+        // ------------------------------------------------
+
+        this.meshPipeline = renderer.device.createRenderPipeline({
+            label: "mesh dither pipeline",
+
+            layout: renderer.device.createPipelineLayout({
+                label: "mesh pipeline layout",
+                bindGroupLayouts: [
+                    this.sceneUniformsBindGroupLayout,   // group 0: camera
+                    renderer.modelBindGroupLayout,       // group 1: model matrix
+                    renderer.materialBindGroupLayout,    // group 2: diffuse tex + sampler
+                    this.ditherBindGroupLayout           // group 3: dither texture
+                ]
+            }),
+
+            vertex: {
+                module: renderer.device.createShaderModule({
+                    label: "mesh vertex shader",
+                    code: shaders.ditherVertSrc          // TODO: your name
+                }),
+                entryPoint: "vs_main",                   // TODO: your entry point
+                buffers: [renderer.vertexBufferLayout]
+            },
+
+            fragment: {
+                module: renderer.device.createShaderModule({
+                    label: "mesh dither fragment shader",
+                    code: shaders.ditherFragSrc          // TODO: your name
+                }),
+                entryPoint: "fs_main",                   // TODO: your entry point
+                targets: [
+                    {
+                        format: renderer.canvasFormat
+                    }
+                ]
+            },
+
+            primitive: {
+                topology: "triangle-list"
+            },
+
+            depthStencil: {
+                format: "depth32float",
+                depthWriteEnabled: true,
+                depthCompare: "less"
+            }
+        });
     }
 
     override draw() {
@@ -221,35 +323,89 @@ export class CloudsRenderer extends renderer.Renderer {
         const canvasTextureView =
             renderer.context.getCurrentTexture().createView();
 
-        const renderPass = encoder.beginRenderPass({
+        // ------------------------------------------------
+        // Pass 1: mesh. Clears color to the sky and writes depth.
+        // ------------------------------------------------
+
+        const meshPass = encoder.beginRenderPass({
+            label: "mesh render pass",
+
+            colorAttachments: [
+                {
+                    view: canvasTextureView,
+                    clearValue: [0.204, 0.196, 0.106, 1],
+                    loadOp: "clear",
+                    storeOp: "store"
+                }
+            ],
+
+            depthStencilAttachment: {
+                view: this.depthView,
+                depthClearValue: 1.0,
+                depthLoadOp: "clear",
+                depthStoreOp: "store"
+            }
+        });
+
+        meshPass.setPipeline(this.meshPipeline);
+
+        meshPass.setBindGroup(
+            shaders.constants.bindGroup_scene,
+            this.sceneUniformsBindGroup
+        );
+        meshPass.setBindGroup(3, this.ditherBindGroup);
+
+        this.scene.iterate(
+            node => {
+                meshPass.setBindGroup(1, node.modelBindGroup);
+            },
+            material => {
+                meshPass.setBindGroup(2, material.materialBindGroup);
+            },
+            primitive => {
+                meshPass.setVertexBuffer(0, primitive.vertexBuffer);
+                meshPass.setIndexBuffer(primitive.indexBuffer, "uint32");
+                meshPass.drawIndexed(primitive.numIndices);
+            }
+        );
+
+        meshPass.end();
+
+        // ------------------------------------------------
+        // Pass 2: clouds, raymarched up to the mesh depth and
+        // blended over the mesh color.
+        // ------------------------------------------------
+
+        const cloudPass = encoder.beginRenderPass({
             label: "cloud render pass",
 
             colorAttachments: [
                 {
                     view: canvasTextureView,
-                    clearValue: [0, 0, 0, 1],
-                    loadOp: "clear",
+                    loadOp: "load",
                     storeOp: "store"
                 }
             ]
         });
 
-        renderPass.setPipeline(this.pipeline);
+        cloudPass.setPipeline(this.pipeline);
 
         // Group 0: Camera
-        renderPass.setBindGroup(
+        cloudPass.setBindGroup(
             shaders.constants.bindGroup_scene,
             this.sceneUniformsBindGroup
         );
 
-        // Group 3: Dither texture
-        renderPass.setBindGroup(1, this.ditherBindGroup);
+        // Group 1: Dither texture
+        cloudPass.setBindGroup(1, this.ditherBindGroup);
 
-        // Draw fullscreen triangle.
-        // The vertex shader generates its vertices using vertex_index.
-        renderPass.draw(3);
+        // Group 2: Scene depth
+        cloudPass.setBindGroup(2, this.depthBindGroup);
 
-        renderPass.end();
+        // Fullscreen triangle; the vertex shader uses vertex_index.
+        cloudPass.draw(3);
+
+        cloudPass.end();
 
         renderer.device.queue.submit([
             encoder.finish()

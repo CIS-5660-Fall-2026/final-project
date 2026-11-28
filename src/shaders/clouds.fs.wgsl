@@ -3,6 +3,8 @@
 @group(1) @binding(0) var u_DitherTex: texture_3d<f32>;
 @group(1) @binding(1) var u_DitherSampler: sampler;
 
+@group(2) @binding(0) var sceneDepth: texture_depth_2d;
+
 struct FragmentInput {
     @builtin(position) position: vec4f,
     @location(0) ndc: vec2f
@@ -117,8 +119,17 @@ fn cloudNormal(p: vec3f, rd: vec3f) -> vec3f {
 // -----------------------------------
 
 // -----------------------------------
-// CLOUD PARAMETER FUNCTIONS
+// RAY MARCHING FUNCTIONS
 // -----------------------------------
+
+fn sceneDistance(fragCoord: vec2f, ndc: vec2f, ro: vec3f) -> f32 {
+    let d = textureLoad(sceneDepth, vec2i(fragCoord), 0);
+    if (d >= 1.0) {
+        return 1e6;
+    }
+    let w = cameraUniforms.invViewProjMat * vec4f(ndc, d, 1.0);
+    return length(w.xyz / w.w - ro);
+}
 
 fn intersectBB(ro: vec3f, rd: vec3f) -> vec2f {
     let t0 = (BB_MIN - ro) / rd;
@@ -133,13 +144,13 @@ fn intersectBB(ro: vec3f, rd: vec3f) -> vec2f {
     return vec2f(tStart, tEnd);
 }
 
-fn rayMarchClouds(ro: vec3f, rd: vec3f) -> March {
+fn rayMarchClouds(ro: vec3f, rd: vec3f, maxT: f32) -> March {
     var finalMarch = March(0.0, 0.0);
 
     // get start and end based on bounding box
     let startEndBB = intersectBB(ro, rd);
     let tStart = max(0.0, startEndBB.x);
-    let tEnd = startEndBB.y;
+    let tEnd = min(startEndBB.y, maxT);
     if (tEnd <= tStart) {
         return finalMarch;
     }
@@ -229,7 +240,8 @@ fn fs_main(in: FragmentInput) -> @location(0) vec4f
     let rd = normalize(worldFar - ro);
 
     // ray march
-    let march = rayMarchClouds(ro, rd);
+    let maxT = sceneDistance(in.position.xy, ndc, ro);
+    let march = rayMarchClouds(ro, rd, maxT);
 
     // get uv
     let pos = ro + rd * march.tSurface;  // approx position on cloud based on ray marcher
@@ -282,6 +294,6 @@ fn fs_main(in: FragmentInput) -> @location(0) vec4f
     let color = mix(SHADOW_COLOR, HIGHLIGHT_COLOR, dither);
 
     var alpha = select(0.0, 1.0, march.opacity > 0.02);
-    return vec4f(color, alpha);
+    return vec4f(color * alpha, alpha);
     //return vec4f(vec3f((level + 6.0) / 12.0), 1.0);
 }
