@@ -63,13 +63,12 @@ class FlowField {
     }
   }
 
-  applyImage(guide: ImageGuide, edgeThreshold: number, subjectFocus: number) {
+  applyImage(guide: ImageGuide, edgeThreshold: number) {
     for (let j = 0; j < this.rows; j++) {
       for (let i = 0; i < this.cols; i++) {
         const k = j * this.cols + i;
         const g = guide.indexAt(i * this.cellSize, j * this.cellSize);
-        let w = Math.min(guide.strength[g] / edgeThreshold, 1.0);
-        w *= 1.0 - 0.7 * subjectFocus * (1.0 - guide.focus[g]);
+        const w = Math.min(guide.strength[g] / edgeThreshold, 1.0);
 
         const nx = this.vx[k];
         const ny = this.vy[k];

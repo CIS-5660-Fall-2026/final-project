@@ -47,6 +47,7 @@ const defaultParams = {
   brightnessDensity: 1.0,
   photoColor: true,
   subjectFocus: 0.0,
+  showFocus: false,
 };
 
 function main() {
@@ -76,6 +77,35 @@ function main() {
   let saveRequested = false;
 
   const imageInput = <HTMLInputElement> document.getElementById('imageInput');
+
+  const overlay = document.createElement('canvas');
+  overlay.style.position = 'absolute';
+  overlay.style.left = '0px';
+  overlay.style.top = '0px';
+  overlay.style.width = '100vw';
+  overlay.style.height = '100vh';
+  overlay.style.pointerEvents = 'none';
+  document.body.appendChild(overlay);
+  const focusCanvas = document.createElement('canvas');
+
+  function drawFocusOverlay() {
+    overlay.width = canvas.width;
+    overlay.height = canvas.height;
+    if (!controls.showFocus || controls.mode !== 'Image' || !guide) return;
+    focusCanvas.width = guide.width;
+    focusCanvas.height = guide.height;
+    const fctx = focusCanvas.getContext('2d');
+    const img = fctx.createImageData(guide.width, guide.height);
+    for (let k = 0; k < guide.width * guide.height; k++) {
+      img.data[k * 4] = 255;
+      img.data[k * 4 + 1] = 0;
+      img.data[k * 4 + 2] = 0;
+      img.data[k * 4 + 3] = Math.round(guide.focus[k] * 160);
+    }
+    fctx.putImageData(img, 0, 0);
+    overlay.getContext('2d').drawImage(focusCanvas, guide.offsetX, guide.offsetY,
+                                       guide.width * guide.scale, guide.height * guide.scale);
+  }
 
   const controls = {
     ...defaultParams,
@@ -111,13 +141,14 @@ function main() {
       guide.fitTo(canvas.width, canvas.height);
       guide.computeTensor(controls.tensorRadius);
       guide.computeFocus(FOCUS_RADIUS);
-      field.applyImage(guide, controls.edgeThreshold, controls.subjectFocus);
+      field.applyImage(guide, controls.edgeThreshold);
       activeGuide = guide;
     }
     particles = new Particles(controls.particleCount, canvas.width, canvas.height, activeGuide,
                               controls.brightnessDensity, controls.photoColor,
                               controls.subjectFocus);
     accum.clear();
+    drawFocusOverlay();
   }
 
   function resize() {
@@ -209,7 +240,9 @@ function main() {
 
     imageFolder.add(controls, 'photoColor'),
 
-    imageFolder.add(controls, 'subjectFocus', 0, 1).step(0.05).onFinishChange(restart),
+    imageFolder.add(controls, 'subjectFocus', 0, 1).step(0.05),
+
+    imageFolder.add(controls, 'showFocus').onChange(drawFocusOverlay),
   );
   imageFolder.open();
 
