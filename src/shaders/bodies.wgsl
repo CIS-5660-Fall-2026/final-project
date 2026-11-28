@@ -19,7 +19,7 @@ var<storage, read> starLights: ReadableStarLights;
 @group(1) @binding(3)
 var<uniform> params: SimulationUniforms;
 
-const COLLAPSE_MIN_RADIUS_SCALE: f32 = 0.6;
+const COLLAPSE_MIN_RADIUS_SCALE: f32 = 0.1;
 
 struct VertexOutput {
     @builtin(position) position: vec4<f32>,
