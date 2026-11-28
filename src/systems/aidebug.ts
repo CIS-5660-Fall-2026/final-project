@@ -167,9 +167,13 @@ export class JointDebug {
   }
 }
 
-type HeatMetric = 'mass' | 'area' | 'density';
 
-const BLUE = new THREE.Color(0x2244ff);
+// --------------HEATMAP-----------------
+export type HeatMetric = 'mass' | 'area' | 'density';
+
+export const HEAT_METRICS = ['mass', 'area', 'density'] as const;
+
+const BLUE = new THREE.Color(0x111166);
 const RED_C = new THREE.Color(0xff2222);
 
 function shapeArea(s: ColliderShape): number {
@@ -252,7 +256,7 @@ private tmp = new THREE.Color();
 constructor() {
   this.legend = document.createElement('div');
   this.legend.style.cssText =
-    'position: fixed; top: 8px; left: 8px; z-index: 10; display: none;' +
+    'position: absolute; top: 8px; left: 8px; z-index: 10; display: none;' +
     'font: 13px monospace; pointer-events: none; padding: 6px 8px;' +
     'background: rgba(0,0,0,0.55); border-radius: 4px; line-height: 1.5;';
 
