@@ -15,6 +15,7 @@ class ImageGuide {
   offsetY: number = 0.0;
   gray: Float32Array;
   focus: Float32Array;
+  detail: Float32Array;
 
   constructor(img: HTMLImageElement, maxSize: number) {
     const s = Math.min(1.0, maxSize / Math.max(img.width, img.height));
@@ -50,6 +51,7 @@ class ImageGuide {
     this.dirY = new Float32Array(n);
     this.strength = new Float32Array(n);
     this.coherence = new Float32Array(n);
+    this.detail = new Float32Array(n);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const xl = Math.max(x - 1, 0);
@@ -69,6 +71,18 @@ class ImageGuide {
         const k = y * w + x;
         this.gx[k] = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
         this.gy[k] = (bl + 2.0 * bm + br) - (tl + 2.0 * tm + tr);
+
+        const gtl = gray[yu * w + xl];
+        const gtm = gray[yu * w + x];
+        const gtr = gray[yu * w + xr];
+        const gml = gray[y * w + xl];
+        const gmr = gray[y * w + xr];
+        const gbl = gray[yd * w + xl];
+        const gbm = gray[yd * w + x];
+        const gbr = gray[yd * w + xr];
+        const dx = (gtr + 2.0 * gmr + gbr) - (gtl + 2.0 * gml + gbl);
+        const dy = (gbl + 2.0 * gbm + gbr) - (gtl + 2.0 * gtm + gtr);
+        this.detail[k] = Math.sqrt(dx * dx + dy * dy) / 4.0;
       }
     }
   }
@@ -83,7 +97,7 @@ class ImageGuide {
     const w = this.width;
     const h = this.height;
     const n = w * h;
-    const blurred = boxBlur(boxBlur(this.strength, w, h, radius), w, h, radius);
+    const blurred = boxBlur(boxBlur(this.detail, w, h, radius), w, h, radius);
     let maxV = 0.0;
     for (let k = 0; k < n; k++) maxV = Math.max(maxV, blurred[k]);
     this.focus = new Float32Array(n);
