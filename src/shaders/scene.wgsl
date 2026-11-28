@@ -95,7 +95,11 @@ fn rockAlbedo(p: vec3f, n: vec3f) -> vec3f {
 }
 
 @compute @workgroup_size(WORKGROUP_SIZE, WORKGROUP_SIZE)
-fn renderScene(@builtin(global_invocation_id) id: vec3u) {
+fn renderScene(@builtin(global_invocation_id) id: vec3u,
+               @builtin(local_invocation_index) localIndex: u32) {
+  // Before the bounds check: every thread must reach the barrier inside.
+  // 必须放在越界检查之前：组里每个线程都要走到里面的 barrier。
+  nnPrepareWeights(localIndex);
   let size = vec2u(frame.resolution);
   if (id.x >= size.x || id.y >= size.y) {
     return;

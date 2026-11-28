@@ -29,7 +29,15 @@ export async function initGpu(canvas: HTMLCanvasElement): Promise<GpuContext> {
   const requiredFeatures = OPTIONAL_FEATURES.filter(feature =>
     adapter.features.has(feature),
   );
-  const device = await adapter.requestDevice({requiredFeatures});
+  // The shared-weights kernel needs more workgroup memory than the default 16 KiB.
+  // 共享内存版本的 kernel 需要的 workgroup 内存超过默认的 16 KiB。
+  const device = await adapter.requestDevice({
+    requiredFeatures,
+    requiredLimits: {
+      maxComputeWorkgroupStorageSize:
+        adapter.limits.maxComputeWorkgroupStorageSize,
+    },
+  });
 
   const context = canvas.getContext('webgpu');
   if (!context) {

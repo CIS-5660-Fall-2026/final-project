@@ -1,10 +1,17 @@
 import GUI from 'lil-gui';
 
+import {
+  benchmarkKernels,
+  DEFAULT_BENCHMARK_OPTIONS,
+  type KernelBenchmarkResult,
+} from './bench/kernelBenchmark';
 import {FlyCamera, type CameraPose} from './camera';
+import {flyThroughPose} from './flyThrough';
 import {observeCanvasSize} from './gpu/canvasSize';
 import {initGpu} from './gpu/context';
-import {loadRockModels} from './neural/rockModels';
-import {Renderer, type RockMode} from './renderer';
+import type {KernelName} from './neural/rockNetwork';
+import {loadRockModels, type RockModels} from './neural/rockModels';
+import {Renderer, type NetworkKind, type RockMode} from './renderer';
 import {FrameStats} from './stats';
 
 const VERTICAL_FOV_RADIANS = (50 * Math.PI) / 180;
@@ -19,6 +26,15 @@ const MODELS_URL = new URL(
   `${import.meta.env.BASE_URL}models/`,
   window.location.href,
 ).href;
+const NETWORK_DIRECTORIES: Readonly<Record<NetworkKind, string>> = {
+  mlp: 'positional',
+  hashGrid: 'hash_grid',
+};
+const ROCK_MODE_LABELS: Readonly<Record<RockMode, string>> = {
+  procedural: 'procedural',
+  mlp: 'neural MLP',
+  hashGrid: 'neural hash grid',
+};
 // All performance numbers are measured from this view so they stay comparable.
 // 所有性能数据都在这个固定视角下测量，保证可以互相比较。
 const BENCHMARK_POSE: CameraPose = {
@@ -39,22 +55,28 @@ async function main(): Promise<void> {
       showFatalError(`WebGPU device lost: ${info.message}`);
   });
 
-  const rockModels = await loadRockModels(MODELS_URL, ROCK_SPECIES_COUNT).catch(
-    (error: unknown) => {
-      console.warn(
-        'Neural rock models unavailable; using procedural rocks.',
-        error,
-      );
-      return null;
-    },
-  );
-  const renderer = new Renderer(gpu, rockModels);
+  const networks = await loadNetworks();
+  const renderer = new Renderer(gpu, networks);
   const camera = new FlyCamera(canvas, INITIAL_POSE);
   const stats = new FrameStats(document.body, renderer.gpuTimer);
-  const settings: {renderScale: number; rocks: RockMode} = {
+  const settings: {
+    renderScale: number;
+    rocks: RockMode;
+    kernel: KernelName;
+    flyThrough: boolean;
+  } = {
     renderScale: 0.5,
-    rocks: 'procedural',
+    flyThrough: false,
+    rocks: networks.has('hashGrid') ? 'hashGrid' : 'procedural',
+    kernel: 'naive',
   };
+  renderer.setRockMode(settings.rocks);
+  const benchmarkOutput = document.createElement('div');
+  benchmarkOutput.className = 'benchmark-results';
+  document.body.appendChild(benchmarkOutput);
+  // Rendering pauses during the kernel benchmark so it has the GPU to itself.
+  // 测速时暂停渲染，让 kernel 独占 GPU。
+  let benchmarking = false;
 
   const applySize = () =>
     renderer.resize(canvas.width, canvas.height, settings.renderScale);
@@ -73,26 +95,77 @@ async function main(): Promise<void> {
     .add(settings, 'renderScale', 0.25, 1, 0.05)
     .name('render scale')
     .onFinishChange(applySize);
-  const rockController = gui
-    .add(settings, 'rocks', ['procedural', 'neural'])
+  const rockOptions = Object.fromEntries(
+    (['procedural', ...networks.keys()] as RockMode[]).map(mode => [
+      ROCK_MODE_LABELS[mode],
+      mode,
+    ]),
+  );
+  const kernelController = gui
+    .add(settings, 'kernel', renderer.supportedKernels(settings.rocks))
+    .name('network kernel')
+    .onChange((kernel: KernelName) => renderer.setKernel(kernel));
+  const updateKernelOptions = () => {
+    const supported = renderer.supportedKernels(settings.rocks);
+    if (!supported.includes(settings.kernel)) settings.kernel = 'naive';
+    kernelController.options(supported).setValue(settings.kernel);
+    kernelController.enable(settings.rocks !== 'procedural');
+  };
+  gui
+    .add(settings, 'rocks', rockOptions)
     .name('rock SDF')
-    .onChange((mode: RockMode) => renderer.setRockMode(mode));
-  if (!rockModels) rockController.disable();
+    .onChange((mode: RockMode) => {
+      renderer.setRockMode(mode);
+      updateKernelOptions();
+    });
   gui
     .add({benchmarkView: () => camera.setPose(BENCHMARK_POSE)}, 'benchmarkView')
     .name('benchmark view');
+  gui.add(settings, 'flyThrough').name('fly-through');
+  let flyThroughSeconds = 0;
+  const benchmarkController = gui
+    .add(
+      {
+        benchmarkKernels: () => {
+          benchmarking = true;
+          benchmarkController.disable();
+          benchmarkOutput.textContent = 'Benchmarking network kernels...';
+          runKernelBenchmarks(gpu.device, renderer, networks)
+            .then(text => (benchmarkOutput.textContent = text))
+            .catch((error: unknown) => {
+              console.error(error);
+              benchmarkOutput.textContent = `Kernel benchmark failed: ${String(error)}`;
+            })
+            .finally(() => {
+              benchmarking = false;
+              benchmarkController.enable();
+            });
+        },
+      },
+      'benchmarkKernels',
+    )
+    .name('benchmark network kernels');
+  if (networks.size === 0) benchmarkController.disable();
 
   const tanHalfFovY = Math.tan(VERTICAL_FOV_RADIANS / 2);
   let previousMs: number | null = null;
   const frame = (nowMs: number) => {
+    if (benchmarking) {
+      previousMs = null;
+      requestAnimationFrame(frame);
+      return;
+    }
     const deltaMs = previousMs === null ? 0 : nowMs - previousMs;
     previousMs = nowMs;
     stats.record(deltaMs, renderer.renderSize);
     // Clamped so a long pause (e.g. a hidden tab) does not teleport the camera.
     // 限制步长，避免切回标签页时相机一下子飞出去很远。
-    const cameraState = camera.update(
-      Math.min(deltaMs / 1000, MAX_CAMERA_STEP_SECONDS),
-    );
+    const stepSeconds = Math.min(deltaMs / 1000, MAX_CAMERA_STEP_SECONDS);
+    if (settings.flyThrough) {
+      flyThroughSeconds += stepSeconds;
+      camera.setPose(flyThroughPose(flyThroughSeconds));
+    }
+    const cameraState = camera.update(stepSeconds);
     renderer.render({
       timeSeconds: nowMs / 1000,
       tanHalfFovY,
@@ -101,6 +174,63 @@ async function main(): Promise<void> {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+}
+
+/** Loads every network that is present; a missing one only disables its mode. */
+async function loadNetworks(): Promise<Map<NetworkKind, RockModels>> {
+  const kinds = Object.keys(NETWORK_DIRECTORIES) as NetworkKind[];
+  const loaded = await Promise.all(
+    kinds.map(kind =>
+      loadRockModels(
+        new URL(`${NETWORK_DIRECTORIES[kind]}/`, MODELS_URL).href,
+        ROCK_SPECIES_COUNT,
+      ).then(
+        models => [kind, models] as const,
+        (error: unknown) => {
+          console.warn(`Rock models "${kind}" unavailable.`, error);
+          return null;
+        },
+      ),
+    ),
+  );
+  return new Map(loaded.filter(entry => entry !== null));
+}
+
+async function runKernelBenchmarks(
+  device: GPUDevice,
+  renderer: Renderer,
+  networks: ReadonlyMap<NetworkKind, RockModels>,
+): Promise<string> {
+  const sections: string[] = [];
+  for (const [kind, models] of networks) {
+    const results = await benchmarkKernels(
+      device,
+      models,
+      renderer.supportedKernels(kind),
+    );
+    console.table(results);
+    sections.push(formatBenchmark(ROCK_MODE_LABELS[kind], results));
+  }
+  return sections.join('\n\n');
+}
+
+function formatBenchmark(
+  title: string,
+  results: readonly KernelBenchmarkResult[],
+): string {
+  const baselineMs = results[0]?.msPerDispatch ?? NaN;
+  const timing = results[0]?.gpuTimed === false ? ' (CPU-timed)' : '';
+  const rows = results.map(
+    r =>
+      `${r.kernel.padEnd(14)} ${r.msPerDispatch.toFixed(3).padStart(8)} ms` +
+      ` ${(r.evaluationsPerSecond / 1e6).toFixed(0).padStart(6)} M/s` +
+      ` ${(baselineMs / r.msPerDispatch).toFixed(2).padStart(6)}x` +
+      `  max|d| ${r.maxAbsDifference.toExponential(1)}`,
+  );
+  const count = DEFAULT_BENCHMARK_OPTIONS.sampleCount;
+  return [`${title}${timing}: ${count} evaluations per dispatch`, ...rows].join(
+    '\n',
+  );
 }
 
 function showFatalError(message: string): void {

@@ -1,27 +1,56 @@
 /**
  * Loads the distilled rock SDF networks exported by training/neural_sdf/export.py
- * and packs every species into one weight array for a GPU storage buffer.
+ * and packs every species into GPU-ready arrays.
  */
 
-const SUPPORTED_FORMAT_VERSION = 1;
+const SUPPORTED_FORMAT_VERSIONS: readonly number[] = [1, 2];
+// The WGSL hash-grid lookup reads one vec2 per table entry.
+// WGSL 的 hash grid 查表每个条目读一个 vec2。
+const HASH_GRID_FEATURES_PER_LEVEL = 2;
+const MAX_LOG2_TABLE_SIZE = 24;
+// Must match HASH_PRIMES in training/neural_sdf/model.py and hashGrid.wgsl.
+// 必须和 training/neural_sdf/model.py、hashGrid.wgsl 中的 HASH_PRIMES 一致。
+const HASH_PRIMES: readonly number[] = [1, 2654435761, 805459861];
 
 export type Activation = 'relu' | 'silu';
 const ACTIVATIONS: readonly Activation[] = ['relu', 'silu'];
 
-/** Network shape shared by all species; it specializes the WGSL evaluator. */
-export interface MlpArchitecture {
+export interface PositionalEncodingSpec {
+  readonly type: 'positional';
   readonly numFrequencies: number;
+}
+
+export interface HashGridEncodingSpec {
+  readonly type: 'hash_grid';
+  readonly levels: number;
+  readonly log2TableSize: number;
+  readonly resolutions: readonly number[];
+  readonly dense: readonly boolean[];
+  readonly boxHalfExtent: number;
+}
+
+export type EncodingSpec = PositionalEncodingSpec | HashGridEncodingSpec;
+
+/** Network shape shared by all species; it specializes the WGSL evaluator. */
+export interface NetworkArchitecture {
+  readonly encoding: EncodingSpec;
   readonly inputDim: number;
   readonly hiddenWidth: number;
   readonly hiddenLayers: number;
   readonly activation: Activation;
-  readonly floatsPerModel: number;
+  /** Trainable encoding data per species (the hash-grid table), in floats. */
+  readonly encodingFloats: number;
+  /** MLP weights and biases per species, in floats. */
+  readonly mlpFloats: number;
 }
 
 export interface RockModels {
-  readonly architecture: MlpArchitecture;
-  /** All species back to back; species `s` starts at `s * floatsPerModel`. */
-  readonly weights: Float32Array;
+  readonly architecture: NetworkArchitecture;
+  readonly speciesCount: number;
+  /** MLPs back to back; species `s` starts at `s * mlpFloats`. */
+  readonly mlpWeights: Float32Array;
+  /** Encoding data back to back; empty for the positional encoding. */
+  readonly encodingData: Float32Array;
 }
 
 interface LayerManifest {
@@ -31,23 +60,28 @@ interface LayerManifest {
   bias_offset: number;
 }
 
-interface ModelManifest {
+interface EncodingManifest {
+  type: string;
+  num_frequencies?: number;
+  levels?: number;
+  features_per_level?: number;
+  log2_table_size?: number;
+  resolutions?: number[];
+  dense?: boolean[];
+  box_half_extent?: number;
+  interpolation?: string;
+  hash_primes?: number[];
+  data_offset?: number;
+  data_count?: number;
+}
+
+export interface ModelManifest {
   format_version: number;
-  encoding: {type: string; num_frequencies: number};
+  encoding: EncodingManifest;
   activation: string;
   weights: {file: string; dtype: string; byte_order: string; count: number};
   layers: LayerManifest[];
 }
-
-/** Used to compile the shader when no models are available. */
-export const FALLBACK_ARCHITECTURE: MlpArchitecture = {
-  numFrequencies: 6,
-  inputDim: 39,
-  hiddenWidth: 64,
-  hiddenLayers: 2,
-  activation: 'silu',
-  floatsPerModel: 6785,
-};
 
 export async function loadRockModels(
   baseUrl: string,
@@ -66,28 +100,22 @@ export async function loadRockModels(
       );
     }
   }
-  const weights = new Float32Array(speciesCount * architecture.floatsPerModel);
-  models.forEach((model, species) =>
-    weights.set(model.weights, species * architecture.floatsPerModel),
-  );
-  return {architecture, weights};
-}
-
-/** WGSL constants that size the arrays and loops of the neural evaluator. */
-export function architectureToWgsl(architecture: MlpArchitecture): string {
-  return [
-    `const NN_FREQUENCIES: u32 = ${architecture.numFrequencies}u;`,
-    `const NN_INPUT_DIM: u32 = ${architecture.inputDim}u;`,
-    `const NN_HIDDEN_WIDTH: u32 = ${architecture.hiddenWidth}u;`,
-    `const NN_HIDDEN_LAYERS: u32 = ${architecture.hiddenLayers}u;`,
-    `const NN_FLOATS_PER_MODEL: u32 = ${architecture.floatsPerModel}u;`,
-    `const NN_ACTIVATION_SILU: bool = ${architecture.activation === 'silu'};`,
-  ].join('\n');
+  const {encodingFloats, mlpFloats} = architecture;
+  const mlpWeights = new Float32Array(speciesCount * mlpFloats);
+  const encodingData = new Float32Array(speciesCount * encodingFloats);
+  models.forEach(({weights}, species) => {
+    encodingData.set(
+      weights.subarray(0, encodingFloats),
+      species * encodingFloats,
+    );
+    mlpWeights.set(weights.subarray(encodingFloats), species * mlpFloats);
+  });
+  return {architecture, speciesCount, mlpWeights, encodingData};
 }
 
 async function loadModel(
   manifestUrl: URL,
-): Promise<{architecture: MlpArchitecture; weights: Float32Array}> {
+): Promise<{architecture: NetworkArchitecture; weights: Float32Array}> {
   const manifest = (await fetchOk(manifestUrl).then(r =>
     r.json(),
   )) as ModelManifest;
@@ -100,33 +128,34 @@ async function loadModel(
       `${manifest.weights.file}: unexpected size ${buffer.byteLength} bytes.`,
     );
   }
-  // DataView reads little-endian explicitly, independent of host byte order.
-  // DataView 显式按小端读取，不依赖运行平台的字节序。
+  return {architecture, weights: readLittleEndianFloats(buffer)};
+}
+
+/** Reads float32 values stored little-endian, whatever the host byte order. */
+export function readLittleEndianFloats(buffer: ArrayBuffer): Float32Array {
   const view = new DataView(buffer);
-  const weights = new Float32Array(manifest.weights.count);
-  for (let i = 0; i < weights.length; i++) {
-    weights[i] = view.getFloat32(i * 4, true);
+  const values = new Float32Array(buffer.byteLength / 4);
+  for (let i = 0; i < values.length; i++) {
+    values[i] = view.getFloat32(i * 4, true);
   }
-  return {architecture, weights};
+  return values;
 }
 
 /**
- * Checks the manifest against what the WGSL evaluator assumes: positional
- * encoding, a supported activation, equal hidden widths, scalar output, and
- * each layer stored contiguously as weights followed by bias.
+ * Checks the manifest against what the WGSL evaluator assumes: a supported
+ * encoding and activation, equal hidden widths, scalar output, encoding data
+ * first, and each layer stored contiguously as weights followed by bias.
  */
-function validateManifest(
+export function validateManifest(
   manifest: ModelManifest,
   name: string,
-): MlpArchitecture {
+): NetworkArchitecture {
   const fail = (reason: string): never => {
     throw new Error(`${name}: ${reason}`);
   };
-  if (manifest.format_version !== SUPPORTED_FORMAT_VERSION) {
+  if (!SUPPORTED_FORMAT_VERSIONS.includes(manifest.format_version)) {
     fail(`unsupported format_version ${manifest.format_version}`);
   }
-  if (manifest.encoding.type !== 'positional')
-    fail('expected positional encoding');
   const activation = manifest.activation as Activation;
   if (!ACTIVATIONS.includes(activation)) {
     fail(`unsupported activation ${manifest.activation}`);
@@ -135,13 +164,15 @@ function validateManifest(
   if (dtype !== 'float32' || byteOrder !== 'little')
     fail('expected little-endian float32');
 
+  const {encoding, inputDim, encodingFloats} = validateEncoding(
+    manifest.encoding,
+    fail,
+  );
   const layers = manifest.layers;
   if (layers.length < 2) fail('expected at least one hidden layer');
-  const numFrequencies = manifest.encoding.num_frequencies;
-  const inputDim = 3 * (1 + 2 * numFrequencies);
   const hiddenWidth = layers[0].out_features;
   let expectedIn = inputDim;
-  let offset = 0;
+  let offset = encodingFloats;
   for (const [index, layer] of layers.entries()) {
     const isOutput = index === layers.length - 1;
     const expectedOut = isOutput ? 1 : hiddenWidth;
@@ -167,23 +198,102 @@ function validateManifest(
     fail('weight count does not match layers');
 
   return {
-    numFrequencies,
+    encoding,
     inputDim,
     hiddenWidth,
     hiddenLayers: layers.length - 1,
     activation,
-    floatsPerModel: offset,
+    encodingFloats,
+    mlpFloats: offset - encodingFloats,
   };
 }
 
-function sameArchitecture(a: MlpArchitecture, b: MlpArchitecture): boolean {
-  return (
-    a.numFrequencies === b.numFrequencies &&
-    a.hiddenWidth === b.hiddenWidth &&
-    a.hiddenLayers === b.hiddenLayers &&
-    a.activation === b.activation &&
-    a.floatsPerModel === b.floatsPerModel
-  );
+function validateEncoding(
+  manifest: EncodingManifest,
+  fail: (reason: string) => never,
+): {encoding: EncodingSpec; inputDim: number; encodingFloats: number} {
+  if (manifest.type === 'positional') {
+    const numFrequencies = manifest.num_frequencies;
+    if (!isCount(numFrequencies)) fail('invalid num_frequencies');
+    // Version 1 files have no data fields; the positional encoding has no data.
+    if ((manifest.data_count ?? 0) !== 0) fail('unexpected encoding data');
+    return {
+      encoding: {type: 'positional', numFrequencies},
+      inputDim: 3 * (1 + 2 * numFrequencies),
+      encodingFloats: 0,
+    };
+  }
+  if (manifest.type !== 'hash_grid') fail(`unknown encoding ${manifest.type}`);
+
+  const {levels, log2_table_size: log2TableSize} = manifest;
+  if (!isCount(levels) || levels === 0) fail('invalid levels');
+  if (manifest.features_per_level !== HASH_GRID_FEATURES_PER_LEVEL) {
+    fail(`expected ${HASH_GRID_FEATURES_PER_LEVEL} features per level`);
+  }
+  if (
+    !isCount(log2TableSize) ||
+    log2TableSize < 1 ||
+    log2TableSize > MAX_LOG2_TABLE_SIZE
+  ) {
+    fail('invalid log2_table_size');
+  }
+  const tableSize = 2 ** log2TableSize;
+  const {resolutions, dense} = manifest;
+  if (
+    !Array.isArray(resolutions) ||
+    resolutions.length !== levels ||
+    !resolutions.every(r => isCount(r) && r > 0)
+  ) {
+    fail('invalid resolutions');
+  }
+  // Re-derived rather than trusted: a dense level indexes up to (res + 1)^3 rows.
+  // 重新推导而不是直接相信文件：dense 层的索引最大到 (res + 1)^3。
+  const expectedDense = resolutions.map(r => (r + 1) ** 3 <= tableSize);
+  if (
+    !Array.isArray(dense) ||
+    dense.length !== levels ||
+    dense.some((d, i) => d !== expectedDense[i])
+  ) {
+    fail('dense flags do not match the table size');
+  }
+  if (manifest.interpolation !== 'smoothstep')
+    fail('expected smoothstep interpolation');
+  if (
+    !Array.isArray(manifest.hash_primes) ||
+    manifest.hash_primes.some((p, i) => p !== HASH_PRIMES[i])
+  ) {
+    fail('unexpected hash primes');
+  }
+  const boxHalfExtent = manifest.box_half_extent;
+  if (typeof boxHalfExtent !== 'number' || !(boxHalfExtent > 0))
+    fail('invalid box_half_extent');
+  const encodingFloats = levels * tableSize * HASH_GRID_FEATURES_PER_LEVEL;
+  if (manifest.data_offset !== 0 || manifest.data_count !== encodingFloats) {
+    fail('encoding data must come first and fill the table');
+  }
+  return {
+    encoding: {
+      type: 'hash_grid',
+      levels,
+      log2TableSize,
+      resolutions,
+      dense: expectedDense,
+      boxHalfExtent,
+    },
+    inputDim: levels * HASH_GRID_FEATURES_PER_LEVEL,
+    encodingFloats,
+  };
+}
+
+function isCount(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0;
+}
+
+function sameArchitecture(
+  a: NetworkArchitecture,
+  b: NetworkArchitecture,
+): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 async function fetchOk(url: URL): Promise<Response> {

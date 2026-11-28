@@ -3,13 +3,17 @@ import type {GpuContext} from './gpu/context';
 import {GpuTimer} from './gpu/gpuTimer';
 import {createShaderModule} from './gpu/shader';
 import {
-  architectureToWgsl,
-  FALLBACK_ARCHITECTURE,
-  type RockModels,
-} from './neural/rockModels';
+  isKernelSupported,
+  KERNEL_NAMES,
+  KERNEL_VARIANTS,
+  networkShader,
+  PLACEHOLDER_MODELS,
+  RockNetworkBuffers,
+  type KernelName,
+} from './neural/rockNetwork';
+import type {RockModels} from './neural/rockModels';
 import blitSource from './shaders/blit.wgsl?raw';
 import commonSource from './shaders/common.wgsl?raw';
-import neuralSource from './shaders/neural.wgsl?raw';
 import noiseSource from './shaders/noise.wgsl?raw';
 import rockFieldSource from './shaders/rockField.wgsl?raw';
 import rocksSource from './shaders/rocks.wgsl?raw';
@@ -32,7 +36,8 @@ const FRAME_UNIFORM_LAYOUT = {
   floatCount: 20,
 } as const;
 
-export type RockMode = 'procedural' | 'neural';
+export type NetworkKind = 'mlp' | 'hashGrid';
+export type RockMode = 'procedural' | NetworkKind;
 export type TimedPass = (typeof TIMED_PASSES)[number];
 
 export interface FrameInput {
@@ -43,10 +48,17 @@ export interface FrameInput {
 
 interface RenderTarget {
   readonly texture: GPUTexture;
+  readonly view: GPUTextureView;
   readonly width: number;
   readonly height: number;
-  readonly sceneBindGroup: GPUBindGroup;
+  /** Keyed by `${RockMode}:${Precision}`; created on first use. */
+  readonly sceneBindGroups: Map<string, GPUBindGroup>;
   readonly blitBindGroup: GPUBindGroup;
+}
+
+interface RockNetwork {
+  readonly models: RockModels;
+  readonly buffers: RockNetworkBuffers;
 }
 
 /**
@@ -61,39 +73,39 @@ export class Renderer {
     FRAME_UNIFORM_LAYOUT.floatCount,
   );
   private readonly sceneLayout: GPUBindGroupLayout;
+  private readonly scenePipelineLayout: GPUPipelineLayout;
   private readonly blitLayout: GPUBindGroupLayout;
-  private readonly rockWeightBuffer: GPUBuffer;
-  private readonly scenePipelines: Readonly<
-    Record<RockMode, GPUComputePipeline>
-  >;
-  private readonly hasNeuralRocks: boolean;
+  /** 'procedural' maps to placeholder data that only fills the bindings. */
+  private readonly networks: ReadonlyMap<RockMode, RockNetwork>;
+  /** Keyed by `${RockMode}:${KernelName}`; compiled on first use. */
+  private readonly scenePipelines = new Map<string, GPUComputePipeline>();
   private rockMode: RockMode = 'procedural';
+  private kernel: KernelName = 'naive';
   private readonly blitPipeline: GPURenderPipeline;
   private readonly sampler: GPUSampler;
   private readonly timer: GpuTimer<TimedPass> | null;
   private target: RenderTarget | null = null;
 
-  /** `rockModels` may be null, in which case only procedural rocks are available. */
-  constructor(gpu: GpuContext, rockModels: RockModels | null) {
+  /** Procedural rocks are always available; `networks` adds neural ones. */
+  constructor(gpu: GpuContext, networks: ReadonlyMap<NetworkKind, RockModels>) {
     this.device = gpu.device;
     this.context = gpu.context;
-    this.hasNeuralRocks = rockModels !== null;
+    const entries: [RockMode, RockModels][] = [
+      ['procedural', PLACEHOLDER_MODELS],
+      ...networks,
+    ];
+    this.networks = new Map(
+      entries.map(([mode, models]) => [
+        mode,
+        {models, buffers: new RockNetworkBuffers(this.device, models)},
+      ]),
+    );
 
     this.uniformBuffer = this.device.createBuffer({
       label: 'frame uniforms',
       size: this.uniformData.byteLength,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
-
-    // Storage bindings cannot be empty, so keep a small placeholder without models.
-    // storage 绑定不能为空，没有模型时用一个很小的占位 buffer。
-    const weights = rockModels?.weights ?? new Float32Array(4);
-    this.rockWeightBuffer = this.device.createBuffer({
-      label: 'rock weights',
-      size: weights.byteLength,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    this.device.queue.writeBuffer(this.rockWeightBuffer, 0, weights);
 
     this.sceneLayout = this.device.createBindGroupLayout({
       label: 'scene',
@@ -113,7 +125,15 @@ export class Renderer {
           visibility: GPUShaderStage.COMPUTE,
           buffer: {type: 'read-only-storage'},
         },
+        {
+          binding: 3,
+          visibility: GPUShaderStage.COMPUTE,
+          buffer: {type: 'read-only-storage'},
+        },
       ],
+    });
+    this.scenePipelineLayout = this.device.createPipelineLayout({
+      bindGroupLayouts: [this.sceneLayout],
     });
     this.blitLayout = this.device.createBindGroupLayout({
       label: 'blit',
@@ -130,39 +150,6 @@ export class Renderer {
         },
       ],
     });
-
-    const sceneModule = createShaderModule(this.device, 'scene', [
-      commonSource,
-      noiseSource,
-      terrainSource,
-      rocksSource,
-      architectureToWgsl(rockModels?.architecture ?? FALLBACK_ARCHITECTURE),
-      neuralSource,
-      rockFieldSource,
-      sceneSource,
-    ]);
-    const sceneLayout = this.device.createPipelineLayout({
-      bindGroupLayouts: [this.sceneLayout],
-    });
-    // One module, two specializations: the override lets the compiler drop the
-    // unused rock evaluator entirely.
-    // 同一个 shader 模块编译出两个版本：override 常量让编译器彻底去掉用不到的那条分支。
-    const makeScenePipeline = (useNeuralRocks: boolean) =>
-      this.device.createComputePipeline({
-        label: useNeuralRocks
-          ? 'scene (neural rocks)'
-          : 'scene (procedural rocks)',
-        layout: sceneLayout,
-        compute: {
-          module: sceneModule,
-          entryPoint: 'renderScene',
-          constants: {WORKGROUP_SIZE, USE_NEURAL_ROCKS: useNeuralRocks ? 1 : 0},
-        },
-      });
-    this.scenePipelines = {
-      procedural: makeScenePipeline(false),
-      neural: makeScenePipeline(true),
-    };
 
     const blitModule = createShaderModule(this.device, 'blit', [blitSource]);
     this.blitPipeline = this.device.createRenderPipeline({
@@ -198,11 +185,22 @@ export class Renderer {
     return this.target ? [this.target.width, this.target.height] : [0, 0];
   }
 
+  /** Kernel variants this device can run for `mode`. */
+  supportedKernels(mode: RockMode): KernelName[] {
+    const network = this.network(mode);
+    return KERNEL_NAMES.filter(name =>
+      isKernelSupported(network.models, KERNEL_VARIANTS[name], this.device),
+    );
+  }
+
   setRockMode(mode: RockMode): void {
-    if (mode === 'neural' && !this.hasNeuralRocks) {
-      throw new Error('Neural rock models were not loaded.');
-    }
+    this.network(mode);
     this.rockMode = mode;
+  }
+
+  /** Applies to neural rock modes; procedural rocks have no network kernel. */
+  setKernel(kernel: KernelName): void {
+    this.kernel = kernel;
   }
 
   /** Recreates the HDR target for a new output size or render scale. */
@@ -221,16 +219,10 @@ export class Renderer {
     const view = texture.createView();
     this.target = {
       texture,
+      view,
       width,
       height,
-      sceneBindGroup: this.device.createBindGroup({
-        layout: this.sceneLayout,
-        entries: [
-          {binding: 0, resource: view},
-          {binding: 1, resource: {buffer: this.uniformBuffer}},
-          {binding: 2, resource: {buffer: this.rockWeightBuffer}},
-        ],
-      }),
+      sceneBindGroups: new Map(),
       blitBindGroup: this.device.createBindGroup({
         layout: this.blitLayout,
         entries: [
@@ -252,8 +244,12 @@ export class Renderer {
       label: 'scene',
       timestampWrites: this.timer?.timestampWrites('scene'),
     });
-    scenePass.setPipeline(this.scenePipelines[this.rockMode]);
-    scenePass.setBindGroup(0, target.sceneBindGroup);
+    const kernel = this.activeKernel();
+    scenePass.setPipeline(this.scenePipeline(this.rockMode, kernel));
+    scenePass.setBindGroup(
+      0,
+      this.sceneBindGroup(target, this.rockMode, kernel),
+    );
     scenePass.dispatchWorkgroups(
       Math.ceil(target.width / WORKGROUP_SIZE),
       Math.ceil(target.height / WORKGROUP_SIZE),
@@ -280,6 +276,86 @@ export class Renderer {
     this.timer?.resolve(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.timer?.startReadback();
+  }
+
+  private network(mode: RockMode): RockNetwork {
+    const network = this.networks.get(mode);
+    if (!network) throw new Error(`Rock models for "${mode}" were not loaded.`);
+    return network;
+  }
+
+  /** Falls back to the naive kernel where the chosen one is unsupported. */
+  private activeKernel(): KernelName {
+    if (this.rockMode === 'procedural') return 'naive';
+    return this.supportedKernels(this.rockMode).includes(this.kernel)
+      ? this.kernel
+      : 'naive';
+  }
+
+  private scenePipeline(
+    mode: RockMode,
+    kernel: KernelName,
+  ): GPUComputePipeline {
+    const key = `${mode}:${kernel}`;
+    let pipeline = this.scenePipelines.get(key);
+    if (!pipeline) {
+      const shader = networkShader(
+        this.network(mode).models,
+        KERNEL_VARIANTS[kernel],
+        WORKGROUP_SIZE * WORKGROUP_SIZE,
+      );
+      const module = createShaderModule(this.device, `scene ${key}`, [
+        shader.directives,
+        commonSource,
+        noiseSource,
+        terrainSource,
+        rocksSource,
+        shader.code,
+        rockFieldSource,
+        sceneSource,
+      ]);
+      // USE_NEURAL_ROCKS lets the compiler drop the unused rock evaluator entirely.
+      // USE_NEURAL_ROCKS 让编译器彻底去掉用不到的那种石头求值。
+      pipeline = this.device.createComputePipeline({
+        label: `scene ${key}`,
+        layout: this.scenePipelineLayout,
+        compute: {
+          module,
+          entryPoint: 'renderScene',
+          constants: {
+            WORKGROUP_SIZE,
+            USE_NEURAL_ROCKS: mode === 'procedural' ? 0 : 1,
+          },
+        },
+      });
+      this.scenePipelines.set(key, pipeline);
+    }
+    return pipeline;
+  }
+
+  private sceneBindGroup(
+    target: RenderTarget,
+    mode: RockMode,
+    kernel: KernelName,
+  ): GPUBindGroup {
+    const precision = KERNEL_VARIANTS[kernel].precision;
+    const key = `${mode}:${precision}`;
+    let bindGroup = target.sceneBindGroups.get(key);
+    if (!bindGroup) {
+      const buffers = this.network(mode).buffers.get(precision);
+      bindGroup = this.device.createBindGroup({
+        label: `scene ${key}`,
+        layout: this.sceneLayout,
+        entries: [
+          {binding: 0, resource: target.view},
+          {binding: 1, resource: {buffer: this.uniformBuffer}},
+          {binding: 2, resource: {buffer: buffers.mlp}},
+          {binding: 3, resource: {buffer: buffers.encoding}},
+        ],
+      });
+      target.sceneBindGroups.set(key, bindGroup);
+    }
+    return bindGroup;
   }
 
   private writeUniforms(frame: FrameInput, target: RenderTarget): void {
