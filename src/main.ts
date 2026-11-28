@@ -1,10 +1,12 @@
 import { DEFENSE, directions, fightCost, move, slime, start, tileAt } from "./game";
-import type { Tile } from "./game";
+import type { Direction, Tile } from "./game";
 import { generate } from "./generator";
+import { createBoardRenderer } from "./renderer";
 
 const form = document.querySelector<HTMLFormElement>("#floor-form")!;
 const seed = document.querySelector<HTMLInputElement>("#seed")!;
 const board = document.querySelector<HTMLDivElement>("#board")!;
+const canvas = document.querySelector<HTMLCanvasElement>("#board-canvas")!;
 const stats = document.querySelector<HTMLParagraphElement>("#stats")!;
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const solutionPanel = document.querySelector<HTMLDetailsElement>("#solution")!;
@@ -17,17 +19,21 @@ const names: Record<Tile, string> = {
 
 let { floor, solution } = generate(seed.value);
 let state = start(floor);
+let facing: Direction["key"] = "ArrowDown";
+let drawBoard: Awaited<ReturnType<typeof createBoardRenderer>>;
 const cells = floor.tiles.map(() => document.createElement("span"));
 board.append(...cells);
 
 function render() {
-  stats.textContent = `HP ${state.hp} · ATK ${state.attack} · DEF ${DEFENSE} · Keys ${state.keys}`;
+  drawBoard?.(floor, state, facing);
+  stats.textContent = `| HP ${state.hp} | ATK ${state.attack} | DEF ${DEFENSE} | Keys ${state.keys} |`;
 
   cells.forEach((cell, position) => {
     const tile = tileAt(floor, state, position);
     const isPlayer = position === state.position;
-    cell.dataset.tile = isPlayer ? "@" : tile;
-    cell.textContent = isPlayer ? "@" : tile === "#" || tile === "." ? "" : tile;
+    const symbol = isPlayer ? "@" : tile;
+    cell.dataset.tile = symbol;
+    cell.textContent = drawBoard || symbol === "#" || symbol === "." ? "" : symbol;
     cell.title = isPlayer ? "Player" : names[tile];
 
     if (tile === "P" || tile === "W") {
@@ -39,11 +45,14 @@ function render() {
       cell.append(bonus);
     }
     if (tile === "M" || tile === "G") {
-      const cost = fightCost(state.attack, tile === "G" ? floor.guard : slime);
+      const enemy = tile === "G" ? floor.guard : slime;
+      const cost = fightCost(state.attack, enemy);
+      const canDamage = Number.isFinite(cost);
       const damage = document.createElement("small");
-      damage.textContent = Number.isFinite(cost) ? String(cost) : "×";
+      damage.textContent = canDamage ? String(cost) : "×";
       damage.classList.toggle("lethal", cost >= state.hp);
-      cell.title = `${names[tile]} · ${Number.isFinite(cost) ? `${cost} HP` : "Cannot damage"}`;
+      const fightHint = canDamage ? `${cost} HP to fight` : "Cannot damage";
+      cell.title = `${names[tile]} (${enemy.hp} HP, ${enemy.defense} DEF, ${enemy.attack} ATK, ${fightHint})`;
       cell.append(damage);
     }
   });
@@ -51,7 +60,8 @@ function render() {
 
 function restart() {
   state = start(floor);
-  status.textContent = "Pick up a key to open a door. Monster tiles show the HP cost to fight.";
+  facing = "ArrowDown";
+  //status.textContent = "";
   render();
 }
 
@@ -85,9 +95,18 @@ document.addEventListener("keydown", (event) => {
   }
 
   state = next;
+  facing = direction.key;
   status.textContent = state.position === floor.exit ? `You escaped with ${state.hp} HP.` : "";
   render();
 });
 
 showSolution();
 restart();
+
+createBoardRenderer(canvas).then((renderer) => {
+  if (!renderer) return;
+  drawBoard = renderer;
+  canvas.hidden = false;
+  board.classList.add("has-sprites");
+  render();
+}).catch((error) => console.warn("Could not start the WebGPU board", error));

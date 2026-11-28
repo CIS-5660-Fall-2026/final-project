@@ -46,7 +46,6 @@ function divideRooms(random: Random) {
     for (const [index, { width, height }] of rooms.entries()) {
       if (width === 1 || height === 1) continue;
 
-      // A split can leave a one-tile-wide corridor if it is at least four tiles long.
       const minWidth = height >= 4 ? 1 : 2;
       const minHeight = width >= 4 ? 1 : 2;
       if (width > 2 * minWidth) cuts.push({ index, vertical: true, min: minWidth, count: width - 2 * minWidth });

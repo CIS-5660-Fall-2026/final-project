@@ -36,7 +36,6 @@ export function solve(floor: Floor, requiredPickup?: "P" | "W"): Solution | unde
         if (next.cleared === state.cleared) {
           reachable.push({ state: next, moves });
         } else {
-          // Doors, fights, and pickups change the state. Explore them as separate choices.
           const solution = search(next);
           if (solution) return { hp: solution.hp, moves: [...moves, ...solution.moves] };
         }

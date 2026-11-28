@@ -19,9 +19,11 @@
       </form>
 
       <p id="stats"></p>
-      <div id="board" aria-label="Dungeon floor"></div>
+      <div id="board" aria-label="Dungeon floor">
+        <canvas id="board-canvas" aria-hidden="true" hidden></canvas>
+      </div>
       <p id="status" role="status"></p>
-      <p class="legend">@ You · K Key · D Door · P Potion · W Sword · M Slime · G Guard · E Stairs</p>
+      <p class="legend">@ You, K Key, D Door, P Potion, W Sword, M Slime, G Guard, E Stairs</p>
 
       <details id="solution">
         <summary>Winning route</summary>
