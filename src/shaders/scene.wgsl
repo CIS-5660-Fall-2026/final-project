@@ -12,7 +12,14 @@ const HIT_EPSILON_PER_UNIT: f32 = 0.002;
 const TERRAIN_STEP_SCALE: f32 = 0.5;
 
 const SUN_DIRECTION: vec3f = vec3f(-0.8, 0.45, -0.3);
-const FOG_DENSITY: f32 = 0.006;
+// Height fog: density FOG_GROUND_DENSITY at y = 0, falling off exponentially
+// with altitude, so valleys and the horizon stay hazy but views from above are clear.
+// 高度雾：y = 0 处密度为 FOG_GROUND_DENSITY，随高度指数衰减；
+// 山谷和远处仍有雾气，从高处往下看则是清晰的。
+const FOG_GROUND_DENSITY: f32 = 0.008;
+const FOG_HEIGHT_FALLOFF: f32 = 0.08;
+// Below this |direction.y| the closed form divides by ~0; use the horizontal limit.
+const FOG_MIN_SLOPE: f32 = 1e-4;
 
 @group(0) @binding(0) var outputTexture: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(1) var<uniform> frame: FrameUniforms;
@@ -84,6 +91,20 @@ fn rockNormal(p: vec3f) -> vec3f {
   return normalize(gradient);
 }
 
+// Fraction of light scattered away along the ray: 1 - exp(-integral of density).
+// The integral of exp(-k (o.y + t d.y)) over [0, distance] has a closed form.
+// 光线上被雾散射掉的比例：1 - exp(-密度积分)；指数密度沿直线的积分有解析解。
+fn heightFog(origin: vec3f, direction: vec3f, distance: f32) -> f32 {
+  let k = FOG_HEIGHT_FALLOFF;
+  let slope = direction.y * k;
+  var path = distance;
+  if (abs(slope) > FOG_MIN_SLOPE) {
+    path = (1.0 - exp(-slope * distance)) / slope;
+  }
+  let opticalDepth = FOG_GROUND_DENSITY * exp(-k * origin.y) * path;
+  return 1.0 - exp(-opticalDepth);
+}
+
 fn skyColor(direction: vec3f, sun: vec3f) -> vec3f {
   let gradient = mix(vec3f(0.62, 0.72, 0.86), vec3f(0.16, 0.32, 0.62),
                      pow(max(direction.y, 0.0), 0.6));
@@ -143,8 +164,7 @@ fn renderScene(@builtin(global_invocation_id) id: vec3u,
     let diffuse = max(dot(n, sun), 0.0) * softShadow(p + n * 0.1, sun);
     let ambient = vec3f(0.35, 0.45, 0.6) * (0.5 + 0.5 * n.y);
     color = albedo * (vec3f(1.0, 0.88, 0.7) * diffuse * 2.2 + ambient * 0.5);
-    let fog = 1.0 - exp(-hit.distance * FOG_DENSITY);
-    color = mix(color, sky * 0.95, fog);
+    color = mix(color, sky * 0.95, heightFog(origin, direction, hit.distance));
   }
   textureStore(outputTexture, id.xy, vec4f(color, 1.0));
 }
