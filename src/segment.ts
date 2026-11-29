@@ -5,8 +5,6 @@ import type { Engine } from './engine';
 import type { Creature } from './creature';
 import { groups, Layer } from './physics';
 
-// ── shape descriptors ───────────────────────────────────────────
-
 export interface SegmentOptions {
   x: number;
   y: number;

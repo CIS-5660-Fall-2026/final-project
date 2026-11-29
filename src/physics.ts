@@ -126,8 +126,9 @@ export class Physics {
       this.iEff[i] = inertiaInvSums > 0 ? 1 / inertiaInvSums : 0;
       this.accJ[i] = 0;
 
-      const error = targetAngle - (b.rotation() - a.rotation());
-      const closestError = Math.atan2(Math.sin(error), Math.cos(error));
+const relativeAngle = b.rotation() - a.rotation();
+const error = targetAngle - relativeAngle;
+const closestError = Math.atan2(Math.sin(error), Math.cos(error));
 
       let jointAngvel = b.angvel() - a.angvel();
 

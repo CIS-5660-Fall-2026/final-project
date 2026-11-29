@@ -1,14 +1,21 @@
 import type { CreatureJoint } from './creature';
 import type { Segment } from './segment';
-export interface SkeletonNode {
-  segment: Segment;
-  parent: SkeletonNode | null;
-  parentJoint: CreatureJoint | null;
-  children: SkeletonNode[];
+
+interface TreeNode{
+  segment: Segment
+  parent: TreeNode | null
+  parentJoint: CreatureJoint | null
+  children: TreeNode[]
+  childrenConnections: SegmentConnection[]
+  rank : number
 }
+
+type Pair<T, U> = [T, U];
+type SegmentConnection = Pair<CreatureJoint, Segment>;
+
 export class Skeleton {
-  readonly segmentJoints = new Map<Segment, CreatureJoint[]>();
-  readonly nodes = new Map<Segment, SkeletonNode>();
+  readonly segmentJoints = new Map<Segment, SegmentConnection[]>();   //Changes when segments are added
+  readonly nodes = new Map<Segment, TreeNode>();              //Changes when the root is changed / segments added
   root: Segment | null = null;
 
   constructor(){
@@ -19,7 +26,8 @@ export class Skeleton {
     if (!this.segmentJoints.has(s)) this.segmentJoints.set(s, []);
   }
 
-  removeSegment(s: Segment) {
+  removeSegment(s: Segment) {  This shouldn't happen for now
+    //Delete all the relatedJoints
     for (const j of [...(this.segmentJoints.get(s) ?? [])]) this.removeJoint(j);
     this.segmentJoints.delete(s);
     if (this.root === s) this.root = null;
@@ -27,10 +35,12 @@ export class Skeleton {
   }
 
   addJoint(j: CreatureJoint) {
+    //Just in case it hasn't been added yet:
     this.addSegment(j.segA);
     this.addSegment(j.segB);
-    this.segmentJoints.get(j.segA)!.push(j);
-    this.segmentJoints.get(j.segB)!.push(j);
+    //Add to joints:
+    this.segmentJoints.get(j.segA)!.push([j,j.segB]);
+    this.segmentJoints.get(j.segB)!.push([j,j.segA]);
     this.rebuildHierarchy();
   }
 
@@ -54,40 +64,6 @@ export class Skeleton {
   }
 
   rebuildHierarchy() {
-    this.nodes.clear();
-
-    if (!this.root || !this.segmentJoints.has(this.root)) return;
-
-    const rootNode: SkeletonNode = {
-      segment: this.root,
-      parent: null,
-      parentJoint: null,
-      children: [],
-    };
-
-    this.nodes.set(this.root, rootNode);
-
-    const queue = [rootNode];
-
-    for (let i = 0; i < queue.length; i++) {
-      const node = queue[i];
-
-      for (const j of this.segmentJoints.get(node.segment) ?? []) {
-        const childSegment = j.segA === node.segment ? j.segB : j.segA;
-
-        if (this.nodes.has(childSegment)) continue;
-
-        const child: SkeletonNode = {
-          segment: childSegment,
-          parent: node,
-          parentJoint: j,
-          children: [],
-        };
-
-        node.children.push(child);
-        this.nodes.set(childSegment, child);
-        queue.push(child);
-      }
-    }
+    
   }
 }
