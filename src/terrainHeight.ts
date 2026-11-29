@@ -9,6 +9,7 @@ const TERRAIN_BASE_FREQUENCY = 0.01;
 const TERRAIN_AMPLITUDE_SUM = 1.984375;
 const TERRAIN_CONTRAST = 1.67;
 const TERRAIN_HEIGHT_SCALE = 55;
+const TERRAIN_PEAK_KNEE = 0.85;
 const TERRAIN_HEIGHT_OFFSET = -4;
 const OCTAVE_LACUNARITY = 2.1;
 const OCTAVE_SHIFT = 3.1;
@@ -29,8 +30,7 @@ export function terrainHeight(x: number, z: number): number {
     qx = f32(f32(rx * f32(OCTAVE_LACUNARITY)) + f32(OCTAVE_SHIFT));
     qz = f32(f32(rz * f32(OCTAVE_LACUNARITY)) + f32(OCTAVE_SHIFT));
   }
-  const normalized = Math.min(
-    1,
+  const normalized = softCeiling(
     Math.max(
       0,
       (height / TERRAIN_AMPLITUDE_SUM - 0.5) * TERRAIN_CONTRAST + 0.5,
@@ -38,6 +38,13 @@ export function terrainHeight(x: number, z: number): number {
   );
   const shaped = normalized * normalized * Math.sqrt(normalized);
   return shaped * TERRAIN_HEIGHT_SCALE + TERRAIN_HEIGHT_OFFSET;
+}
+
+/** Same as softCeiling() in terrain.wgsl: rounds peaks instead of clipping them. */
+function softCeiling(x: number): number {
+  if (x <= TERRAIN_PEAK_KNEE) return x;
+  const range = 1 - TERRAIN_PEAK_KNEE;
+  return TERRAIN_PEAK_KNEE + range * Math.tanh((x - TERRAIN_PEAK_KNEE) / range);
 }
 
 function valueNoise2(x: number, y: number): number {

@@ -8,6 +8,7 @@ const TERRAIN_AMPLITUDE_AFTER_LAST: f32 = 0.0078125;
 // 归一化后的 FBM 很少超出 [0.2, 0.8]，这里把它拉伸到 [0, 1]。
 const TERRAIN_CONTRAST: f32 = 1.67;
 const TERRAIN_HEIGHT_SCALE: f32 = 55.0;
+const TERRAIN_PEAK_KNEE: f32 = 0.85;
 const TERRAIN_HEIGHT_OFFSET: f32 = -4.0;
 
 // Heights where snow starts and fully covers flat ground.
@@ -47,10 +48,23 @@ fn terrainFbmRemaining(state: TerrainFbm) -> f32 {
   return 2.0 * (state.amplitude - TERRAIN_AMPLITUDE_AFTER_LAST);
 }
 
+// Identity below TERRAIN_PEAK_KNEE, then eases toward 1 instead of clipping, so
+// the rare highest peaks are rounded rather than cut into flat plateaus. It never
+// exceeds 1, so the terrain stays below TERRAIN_HEIGHT_SCALE + TERRAIN_HEIGHT_OFFSET.
+// 低于 TERRAIN_PEAK_KNEE 时不变，之后平滑逼近 1 而不是截断，
+// 所以少数最高的山峰是圆顶而不是被削平的台地；结果不超过 1，地形最高点不变。
+fn softCeiling(x: f32) -> f32 {
+  if (x <= TERRAIN_PEAK_KNEE) {
+    return x;
+  }
+  let range = 1.0 - TERRAIN_PEAK_KNEE;
+  return TERRAIN_PEAK_KNEE + range * tanh((x - TERRAIN_PEAK_KNEE) / range);
+}
+
 // Monotonic in `sum`, which makes upper bounds on the sum upper bounds on height.
 fn terrainShape(sum: f32) -> f32 {
-  let normalized = clamp((sum / TERRAIN_AMPLITUDE_SUM - 0.5) * TERRAIN_CONTRAST + 0.5,
-                         0.0, 1.0);
+  let normalized = softCeiling(
+      max((sum / TERRAIN_AMPLITUDE_SUM - 0.5) * TERRAIN_CONTRAST + 0.5, 0.0));
   // normalized^2.5: flattens the lowlands into plains and sharpens the peaks.
   // 2.5 次方：低处被压平成平原，高处变成更陡的山峰。
   let shaped = normalized * normalized * sqrt(normalized);

@@ -31,12 +31,19 @@ const NEAR_PLANE: f32 = 0.05;
 const FAR_PLANE: f32 = 1000.0;
 const TWO_PI: f32 = 6.2831853;
 
+// With MSAA the fragment shader runs once per pixel at the pixel center, which
+// for a blade thinner than a pixel can lie far outside the triangle; plain
+// interpolation then extrapolates (e.g. `along` = 40) and lights up bright dots.
+// Centroid sampling evaluates inside the covered part of the pixel instead.
+// MSAA 下片元着色器在像素中心执行；草叶比像素还细时，中心可能远在三角形外，
+// 普通插值会外推（比如 along = 40），出现闪烁的亮点。centroid 采样改在像素
+// 被覆盖的部分内取值。
 struct GrassVertex {
   @builtin(position) position: vec4f,
-  @location(0) worldPosition: vec3f,
+  @location(0) @interpolate(perspective, centroid) worldPosition: vec3f,
   // 0 at the root, 1 at the tip.
-  @location(1) along: f32,
-  @location(2) tint: f32,
+  @location(1) @interpolate(perspective, centroid) along: f32,
+  @location(2) @interpolate(flat) tint: f32,
 };
 
 fn grassRadius() -> f32 {
@@ -119,9 +126,10 @@ fn grassFragment(in: GrassVertex) -> @location(0) vec4f {
   // Thin blades are lit like the ground they grow on, with the ground's shadow;
   // the root is darker because neighboring blades block light there.
   // 细草叶按它所在地面的方式受光，并沿用地面的阴影；根部更暗，因为周围草叶挡光。
-  let albedo = mix(GRASS_COLOR_ROOT, GRASS_COLOR_TIP, in.along) * (0.8 + 0.4 * in.tint);
+  let along = saturate(in.along);
+  let albedo = mix(GRASS_COLOR_ROOT, GRASS_COLOR_TIP, along) * (0.8 + 0.4 * in.tint);
   let direct = sunLightColor(sun) * max(sun.y, 0.0) * scene.y * 2.2;
-  let occlusion = mix(0.45, 1.0, in.along);
+  let occlusion = mix(0.45, 1.0, along);
   var color = albedo * (direct + ambientLight(sun, up) * 0.5) * occlusion;
   let direction = toFragment / distance;
   color = mix(color, skyColor(direction, sun) * 0.95,

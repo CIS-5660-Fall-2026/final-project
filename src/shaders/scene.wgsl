@@ -39,6 +39,16 @@ const SHADOW_FAR_DISTANCE: f32 = 150.0;
 // Larger is a harder penumbra.
 const SHADOW_SHARPNESS: f32 = 8.0;
 
+const SNOW_COLOR: vec3f = vec3f(0.85, 0.88, 0.92);
+const MOUNTAIN_ROCK_COLOR: vec3f = vec3f(0.09, 0.085, 0.08);
+const FOOTHILL_COLOR: vec3f = vec3f(0.2, 0.16, 0.11);
+// Snow stays on slopes whose normal is at least this close to vertical.
+const SNOW_MIN_NORMAL_Y: f32 = 0.35;
+const SNOW_FULL_NORMAL_Y: f32 = 0.55;
+const SNOW_BREAKUP_FREQUENCY: f32 = 0.12;
+const SNOW_BREAKUP_AMOUNT: f32 = 0.35;
+const SNOW_FOOTHILL_START: f32 = 3.0;
+const SNOW_FOOTHILL_FULL: f32 = 14.0;
 // sunLightColor() is zero below this sun height (see sky.wgsl).
 const SUN_SET_HEIGHT: f32 = -0.02;
 // Distance stored for sky pixels: farther than anything the grass pass draws.
@@ -120,21 +130,32 @@ fn refineTerrainHit(origin: vec3f, direction: vec3f, tBefore: f32, tHit: f32) ->
 fn trace(origin: vec3f, direction: vec3f) -> Hit {
   var t = 0.1;
   var tBefore = t;
+  var material = MATERIAL_NONE;
   for (var i = 0; i < MAX_TRACE_STEPS; i++) {
     let s = sampleScene(origin + direction * t);
+    material = s.material;
     if (s.distance < HIT_EPSILON_PER_UNIT * t) {
-      if (s.material == MATERIAL_TERRAIN) {
-        return Hit(refineTerrainHit(origin, direction, tBefore, t), s.material);
-      }
-      return Hit(t, s.material);
+      return finishHit(origin, direction, tBefore, t, material);
     }
     tBefore = t;
     t += s.distance;
     if (t > MAX_TRACE_DISTANCE) {
-      break;
+      return Hit(-1.0, MATERIAL_NONE);
     }
   }
-  return Hit(-1.0, MATERIAL_NONE);
+  // Out of steps while still short of the far plane: the ray is creeping along
+  // a surface at a grazing angle, not escaping to the sky. Treating it as sky
+  // showed up as flickering bright dots (and stars at night) on the ground.
+  // 步数用完但还没到远平面：光线是以掠射角贴着表面爬行，而不是飞向天空。
+  // 以前把它当成天空，地面上就会出现闪烁的亮点（夜里则是星星）。
+  return finishHit(origin, direction, tBefore, t, material);
+}
+
+fn finishHit(origin: vec3f, direction: vec3f, tBefore: f32, t: f32, material: u32) -> Hit {
+  if (material == MATERIAL_TERRAIN) {
+    return Hit(refineTerrainHit(origin, direction, tBefore, t), material);
+  }
+  return Hit(t, material);
 }
 
 // Soft shadow from the closest approach of the shadow ray to the scene. The
@@ -201,14 +222,27 @@ fn rockNormal(p: vec3f) -> vec3f {
   return normalize(gradient);
 }
 
+// Bare mountain slopes are snow-covered, with dark rock showing where the slope
+// is too steep for snow to stay; noise breaks the snow edge into streaks.
+// 裸露的山坡被雪覆盖；坡度太陡、雪留不住的地方露出深色岩石；噪声把雪的边缘打散成条纹。
+fn mountainAlbedo(p: vec3f, n: vec3f) -> vec3f {
+  let breakup = 0.6 * valueNoise2(p.xz * SNOW_BREAKUP_FREQUENCY) +
+      0.4 * valueNoise2(p.xz * SNOW_BREAKUP_FREQUENCY * 4.0) - 0.5;
+  let holdsSnow = smoothstep(SNOW_MIN_NORMAL_Y, SNOW_FULL_NORMAL_Y,
+                             n.y + SNOW_BREAKUP_AMOUNT * breakup);
+  let mountain = mix(MOUNTAIN_ROCK_COLOR, SNOW_COLOR, holdsSnow);
+  // Low foothills stay bare and brown, as below the snow line in a valley.
+  // 低矮的山脚保持裸露的棕色，就像山谷里雪线以下的部分。
+  return mix(FOOTHILL_COLOR, mountain, smoothstep(SNOW_FOOTHILL_START, SNOW_FOOTHILL_FULL, p.y));
+}
+
 fn terrainAlbedo(p: vec3f, n: vec3f) -> vec3f {
-  let rock = vec3f(0.2, 0.19, 0.16);
   // Close to the blades' mid color, so ground between blades blends in.
   let grass = vec3f(0.07, 0.17, 0.04);
-  let snow = vec3f(0.85, 0.88, 0.92);
   // Same slope range as GRASS_MIN/FULL_NORMAL_Y in grass.wgsl.
-  let ground = mix(rock, grass, smoothstep(0.6, 0.75, n.y));
-  return mix(ground, snow, smoothstep(SNOW_LINE_START, SNOW_LINE_FULL, p.y) * smoothstep(0.6, 0.8, n.y));
+  let ground = mix(mountainAlbedo(p, n), grass, smoothstep(0.6, 0.75, n.y));
+  return mix(ground, SNOW_COLOR,
+             smoothstep(SNOW_LINE_START, SNOW_LINE_FULL, p.y) * smoothstep(0.6, 0.8, n.y));
 }
 
 fn rockAlbedo(p: vec3f, n: vec3f) -> vec3f {
