@@ -7,6 +7,21 @@ A real-time, procedurally generated typhoon seen from above, the way a weather s
 
 ---
 
+## Milestone 2
+
+<p align="center"><img src="media/milestone2.gif" width="420" alt="Milestone 2 result: the procedural typhoon in the tilted 3D relief view"></p>
+<p align="center"><sub>Milestone 2 result, captured from the running page in the tilted 3D view: about 7 storm hours in 6 seconds.</sub></p>
+
+Feature complete, still in real time (120 fps at 2048² on M5 Max). Every feature of the reference is present except the clockwise curl of the outer edge:
+
+- **Overshooting tops.** Short bursts of deep convection in the eyewall and rainbands punch through the cirrus, then collapse and send out rings of gravity waves.
+- **Cloud-top texture.** Lumpy convective cells where convection is active, and cirrus ripples across the wind over the outer canopy.
+- **Shear and turbulence.** Vertical shear pushes the canopy downshear and gathers convection on the downshear-left side; curl noise breaks up the circular flow.
+- **3D relief view.** The height field displaces a grid mesh seen by a tilted perspective camera, now the default view.
+- **Polygonal eye and panel.** A rounded polygonal eye with small vortices at its corners over a warm-grey floor; a "Super typhoon" preset and Convection and Inner core folders.
+
+---
+
 ## Milestone 1
 
 <p align="center"><img src="media/milestone1.gif" width="420" alt="Milestone 1 result: the procedural typhoon running in the browser"></p>
