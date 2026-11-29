@@ -124,6 +124,7 @@ lightingFolder.add(volumetrics, 'pointLightIntensity', 0.0, 4.0, 0.01).name('poi
 
 lightingFolder.add(volumeUniforms, 'sunIntensity', 0.0, 5.0, 0.01).name('sun intensity');
 lightingFolder.add(volumeUniforms, 'fogSunScale', 0.0, 10.0, 0.01).name('sun fog scale');
+lightingFolder.add(volumeUniforms, 'sunShadowStrength', 0.0, 1.0, 0.01).name('sun shadow strength');
 lightingFolder.add(volumetrics, 'sunAzimuthDegrees', 0, 360, 1).name('sun azimuth')
     .onChange(() => volumetrics.updateSunDirection());
 lightingFolder.add(volumetrics, 'sunElevationDegrees', 1, 90, 1).name('sun elevation')

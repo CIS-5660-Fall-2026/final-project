@@ -53,12 +53,13 @@ struct VolumeUniforms {
     time: f32,
     densityLow: f32,
     densityHigh: f32,
-    sunDirection: vec3f, // direction from the scene toward the sun, normalized
+    sunDirection: vec3f,
     sunIntensity: f32,
     sunColor: vec3f,
     exposure: f32,
-    fogSunScale: f32, // extra multiplier on the sun inside fog only
-    pointLightIntensity: f32
+    fogSunScale: f32, 
+    pointLightIntensity: f32,
+    sunShadowStrength: f32
 }
 
 const clusterZScale: f32 = f32(${gridDimZ}) / log2(f32(${farPlane}) / f32(${nearPlane}));
@@ -172,4 +173,85 @@ fn getClusterIndex(zViewDistance: f32, uv: vec2f) -> u32 {
     return clusterIdx.x
         + clusterIdx.y * screenGridDims.x
         + clusterIdx.z * screenGridDims.x * screenGridDims.y;
+}
+
+fn random3(p: vec3f) -> vec3f {
+    return fract(
+        sin(vec3f(
+            dot(p, vec3f(127.1, 311.7, 233.9)),
+            dot(p, vec3f(269.5, 183.3, 379.7)),
+            dot(p, vec3f(519.7, 47.1, 173.5))))
+        * 43758.5453);
+}
+
+fn quinticPoly1(t: f32) -> f32 {
+    let t3 = t * t * t;
+    let t4 = t3 * t;
+    let t5 = t4 * t;
+
+    return 1.0 - 6.0 * t5 + 15.0 * t4 - 10.0 * t3;
+}
+
+fn quinticPoly3(t: vec3f) -> vec3f {
+    return vec3f(quinticPoly1(t.x), quinticPoly1(t.y), quinticPoly1(t.z));
+}
+
+fn computeSurflet(P: vec3f, gridPoint: vec3f) -> f32 {
+    // Compute falloff function by converting linear distance to a polynomial
+    let dist = abs(P - gridPoint);
+    let t = quinticPoly3(dist);
+
+    // Get the random vector for the grid point
+    let gradient = 2.0 * random3(gridPoint) - vec3f(1.0);
+
+    // Get the vector from the grid point to P
+    let diff = P - gridPoint;
+
+    // Get the value of our height field by dotting grid->P with our gradient
+    let height = dot(diff, gradient);
+
+    // Scale our height field (i.e. reduce it) by our polynomial falloff function
+    return height * t.x * t.y * t.z;
+}
+
+fn perlinNoise(pos: vec3f) -> f32 {
+    var surfletSum = 0.0;
+
+    // Iterate over the eight integer corners surrounding pos
+    for (var dx = 0; dx <= 1; dx++) {
+        for (var dy = 0; dy <= 1; dy++) {
+            for (var dz = 0; dz <= 1; dz++) {
+                surfletSum += computeSurflet(pos, floor(pos) + vec3f(f32(dx), f32(dy), f32(dz)));
+            }
+        }
+    }
+
+    return surfletSum;
+}
+
+fn fractalPerlinNoise(p: vec3f, octaves: u32, time: f32, baseFreq: f32) -> f32 {
+    var total = 0.0;
+    let persistence = 0.5;
+    var freq = baseFreq;
+    var amp = 1.0;
+    var ampSqrSum = 0.0;
+
+    let scaledTime = time * 0.25;
+    let offset = vec3f(-scaledTime, scaledTime, -scaledTime);
+
+    for (var i = 1u; i <= octaves; i++) {
+        let noiseStep = abs(perlinNoise(p * freq + offset));
+        total += noiseStep * amp;
+        freq *= 2.0;
+        ampSqrSum += amp * amp;
+        amp *= persistence;
+    }
+
+    return total / sqrt(ampSqrSum);
+}
+
+// Compute fog density at a given world position
+fn computeFogDensity(worldPos: vec3f, volume: VolumeUniforms) -> f32 {
+    let noise: f32 = fractalPerlinNoise(worldPos, volume.octaveCount, volume.time, volume.noiseFreq);
+    return volume.densityScale * smoothstep(volume.densityLow, volume.densityHigh, noise);
 }

@@ -11,8 +11,8 @@ const historyBlendWeightStill: f32 = 0.98;
 const historyBlendWeightMoving: f32 = 0.7;
 const motionSensitivity: f32 = 8.0;
 
-const sunStepCount: u32 = 200u;
-const sunMarchLength: f32 = 20.0;
+const sunStepCount: u32 = 32u;
+const sunMarchLength: f32 = 4.0;
 const sunStepSize: f32 = sunMarchLength / f32(sunStepCount);
 
 // Henyey-Greenstein phase function -- calculates the proportion of light that
@@ -54,6 +54,11 @@ fn sampleExtinction(worldPos: vec3f) -> f32 {
         }
     }
 
+    if (extinction < 0.0)
+    {
+        extinction = computeFogDensity(worldPos, volume) * (volume.scattering + volume.absorption);
+    }
+
     return extinction;
 }
 
@@ -64,14 +69,9 @@ fn computeSunTransmittance(worldPos: vec3f, sampleJitter: f32) -> f32 {
 
     for (var i = 0u; i < sunStepCount; i++) {
         let rayPos: vec3f = worldPos + (sunStepSize * (f32(i) + sampleJitter) * volume.sunDirection);
-        let extinction: f32 = sampleExtinction(rayPos);
+        var extinction: f32 = sampleExtinction(rayPos);
 
-        if (extinction < 0.0)
-        {
-            break;
-        }
-
-        opticalThickness += sunStepSize * extinction;
+        opticalThickness += sunStepSize * extinction * volume.sunShadowStrength;
 
         if (opticalThickness > 5.0)
         {

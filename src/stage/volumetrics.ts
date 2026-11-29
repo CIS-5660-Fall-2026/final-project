@@ -153,6 +153,14 @@ class VolumeUniforms {
     set pointLightIntensity(intensity: number) {
         this.floatView.set(new Float32Array([intensity]), 25);
     }
+
+    get sunShadowStrength(): number {
+        return this.floatView[26];
+    }
+
+    set sunShadowStrength(strength: number) {
+        this.floatView.set(new Float32Array([strength]), 26);
+    }
 }
 
 export class Volumetrics {
@@ -501,6 +509,7 @@ export class Volumetrics {
         this.uniforms.sunColor = new Float32Array([1.0, 0.85, 0.65]);
         this.uniforms.exposure = 1.0;
         this.uniforms.fogSunScale = 2.5;
+        this.uniforms.sunShadowStrength = 0.1;
         this.updateSunDirection();
         this.updatePointLights();
     }
