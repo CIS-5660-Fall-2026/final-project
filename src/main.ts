@@ -6,6 +6,7 @@ import {
   type KernelBenchmarkResult,
 } from './bench/kernelBenchmark';
 import {FlyCamera, type CameraPose} from './camera';
+import {BENCHMARK_TIME_OF_DAY, sunDirection, wrapTimeOfDay} from './dayCycle';
 import {flyThroughPose} from './flyThrough';
 import {observeCanvasSize} from './gpu/canvasSize';
 import {initGpu} from './gpu/context';
@@ -21,6 +22,7 @@ import {FrameStats} from './stats';
 
 const VERTICAL_FOV_RADIANS = (50 * Math.PI) / 180;
 const MAX_CAMERA_STEP_SECONDS = 0.1;
+const DAY_LENGTH_SECONDS = 60;
 const INITIAL_POSE: CameraPose = {position: [0, 8, 0], yaw: 0, pitch: -0.15};
 // Must match ROCK_SPECIES_COUNT in src/shaders/rocks.wgsl.
 // 必须和 src/shaders/rocks.wgsl 中的 ROCK_SPECIES_COUNT 一致。
@@ -69,9 +71,15 @@ async function main(): Promise<void> {
     rocks: RockMode;
     kernel: KernelName;
     flyThrough: boolean;
+    timeOfDay: number;
+    animateDay: boolean;
+    grass: boolean;
   } = {
     renderScale: 0.5,
     flyThrough: false,
+    timeOfDay: BENCHMARK_TIME_OF_DAY,
+    animateDay: true,
+    grass: true,
     rocks: networks.has('hashGrid') ? 'hashGrid' : 'procedural',
     kernel: 'naive',
   };
@@ -124,7 +132,23 @@ async function main(): Promise<void> {
       updateKernelOptions();
     });
   gui
-    .add({benchmarkView: () => camera.setPose(BENCHMARK_POSE)}, 'benchmarkView')
+    .add(settings, 'grass')
+    .onChange((enabled: boolean) => renderer.setGrassEnabled(enabled));
+  gui.add(settings, 'timeOfDay', 0, 1, 0.001).name('time of day').listen();
+  gui.add(settings, 'animateDay').name('animate day').listen();
+  gui
+    .add(
+      {
+        // Benchmarks also need the same sun: shadow rays depend on it.
+        // 测速还需要相同的太阳位置：阴影光线的开销取决于它。
+        benchmarkView: () => {
+          camera.setPose(BENCHMARK_POSE);
+          settings.animateDay = false;
+          settings.timeOfDay = BENCHMARK_TIME_OF_DAY;
+        },
+      },
+      'benchmarkView',
+    )
     .name('benchmark view');
   gui.add(settings, 'flyThrough').name('fly-through');
   let flyThroughSeconds = 0;
@@ -171,10 +195,16 @@ async function main(): Promise<void> {
       camera.setPose(flyThroughPose(flyThroughSeconds));
     }
     const cameraState = camera.update(stepSeconds);
+    if (settings.animateDay) {
+      settings.timeOfDay = wrapTimeOfDay(
+        settings.timeOfDay + stepSeconds / DAY_LENGTH_SECONDS,
+      );
+    }
     renderer.render({
       timeSeconds: nowMs / 1000,
       tanHalfFovY,
       camera: cameraState,
+      sunDirection: sunDirection(settings.timeOfDay),
     });
     requestAnimationFrame(frame);
   };

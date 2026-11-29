@@ -1,6 +1,8 @@
 import type {CameraState} from './camera';
+import type {Vec3} from './math';
 import type {GpuContext} from './gpu/context';
 import {GpuTimer} from './gpu/gpuTimer';
+import {GrassPass, type GrassTargets} from './grassPass';
 import {createShaderModule} from './gpu/shader';
 import {
   isKernelPracticalForRendering,
@@ -18,11 +20,14 @@ import noiseSource from './shaders/noise.wgsl?raw';
 import rockFieldSource from './shaders/rockField.wgsl?raw';
 import rocksSource from './shaders/rocks.wgsl?raw';
 import sceneSource from './shaders/scene.wgsl?raw';
+import skySource from './shaders/sky.wgsl?raw';
 import terrainSource from './shaders/terrain.wgsl?raw';
 
 const WORKGROUP_SIZE = 8;
 const HDR_FORMAT: GPUTextureFormat = 'rgba16float';
-const TIMED_PASSES = ['scene', 'blit'] as const;
+// Per pixel: distance to the visible surface and its sun visibility (scene.wgsl).
+const SCENE_INFO_FORMAT: GPUTextureFormat = 'rg32float';
+const TIMED_PASSES = ['scene', 'grass', 'blit'] as const;
 
 /** Float offsets into FrameUniforms (common.wgsl); each vec3 is padded to 16 bytes. */
 const FRAME_UNIFORM_LAYOUT = {
@@ -33,7 +38,8 @@ const FRAME_UNIFORM_LAYOUT = {
   cameraForward: 8,
   cameraRight: 12,
   cameraUp: 16,
-  floatCount: 20,
+  sunDirection: 20,
+  floatCount: 24,
 } as const;
 
 export type NetworkKind = 'mlp' | 'hashGrid';
@@ -44,11 +50,16 @@ export interface FrameInput {
   readonly timeSeconds: number;
   readonly tanHalfFovY: number;
   readonly camera: CameraState;
+  /** Unit vector toward the sun (see dayCycle.ts). */
+  readonly sunDirection: Readonly<Vec3>;
 }
 
 interface RenderTarget {
   readonly texture: GPUTexture;
   readonly view: GPUTextureView;
+  readonly sceneInfo: GPUTexture;
+  readonly sceneInfoView: GPUTextureView;
+  readonly grass: GrassTargets;
   readonly width: number;
   readonly height: number;
   /** Keyed by `${RockMode}:${Precision}`; created on first use. */
@@ -83,6 +94,8 @@ export class Renderer {
   private kernel: KernelName = 'naive';
   private readonly blitPipeline: GPURenderPipeline;
   private readonly sampler: GPUSampler;
+  private readonly grassPass: GrassPass;
+  private grassEnabled = true;
   private readonly timer: GpuTimer<TimedPass> | null;
   private target: RenderTarget | null = null;
 
@@ -130,6 +143,11 @@ export class Renderer {
           visibility: GPUShaderStage.COMPUTE,
           buffer: {type: 'read-only-storage'},
         },
+        {
+          binding: 4,
+          visibility: GPUShaderStage.COMPUTE,
+          storageTexture: {access: 'write-only', format: SCENE_INFO_FORMAT},
+        },
       ],
     });
     this.scenePipelineLayout = this.device.createPipelineLayout({
@@ -147,6 +165,11 @@ export class Renderer {
           binding: 1,
           visibility: GPUShaderStage.FRAGMENT,
           sampler: {type: 'filtering'},
+        },
+        {
+          binding: 2,
+          visibility: GPUShaderStage.FRAGMENT,
+          texture: {sampleType: 'float'},
         },
       ],
     });
@@ -169,6 +192,8 @@ export class Renderer {
       magFilter: 'linear',
       minFilter: 'linear',
     });
+
+    this.grassPass = new GrassPass(this.device, this.uniformBuffer);
 
     this.timer = gpu.features.has('timestamp-query')
       ? new GpuTimer(this.device, TIMED_PASSES)
@@ -202,6 +227,10 @@ export class Renderer {
     this.rockMode = mode;
   }
 
+  setGrassEnabled(enabled: boolean): void {
+    this.grassEnabled = enabled;
+  }
+
   /** Applies to neural rock modes; procedural rocks have no network kernel. */
   setKernel(kernel: KernelName): void {
     this.kernel = kernel;
@@ -213,17 +242,26 @@ export class Renderer {
     const height = Math.max(1, Math.floor(outputHeight * renderScale));
     if (this.target?.width === width && this.target.height === height) return;
 
-    this.target?.texture.destroy();
-    const texture = this.device.createTexture({
-      label: 'scene HDR',
-      size: [width, height],
-      format: HDR_FORMAT,
-      usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
-    });
+    this.destroyTarget();
+    const storageTexture = (label: string, format: GPUTextureFormat) =>
+      this.device.createTexture({
+        label,
+        size: [width, height],
+        format,
+        usage:
+          GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+      });
+    const texture = storageTexture('scene HDR', HDR_FORMAT);
+    const sceneInfo = storageTexture('scene info', SCENE_INFO_FORMAT);
     const view = texture.createView();
+    const sceneInfoView = sceneInfo.createView();
+    const grass = this.grassPass.createTargets(width, height, sceneInfoView);
     this.target = {
       texture,
       view,
+      sceneInfo,
+      sceneInfoView,
+      grass,
       width,
       height,
       sceneBindGroups: new Map(),
@@ -232,6 +270,7 @@ export class Renderer {
         entries: [
           {binding: 0, resource: view},
           {binding: 1, resource: this.sampler},
+          {binding: 2, resource: grass.resolvedView},
         ],
       }),
     };
@@ -260,6 +299,13 @@ export class Renderer {
     );
     scenePass.end();
 
+    this.grassPass.encode(
+      encoder,
+      target.grass,
+      this.grassEnabled,
+      this.timer?.timestampWrites('grass'),
+    );
+
     const blitPass = encoder.beginRenderPass({
       label: 'blit',
       colorAttachments: [
@@ -280,6 +326,14 @@ export class Renderer {
     this.timer?.resolve(encoder);
     this.device.queue.submit([encoder.finish()]);
     this.timer?.startReadback();
+  }
+
+  private destroyTarget(): void {
+    if (!this.target) return;
+    this.target.texture.destroy();
+    this.target.sceneInfo.destroy();
+    this.target.grass.destroy();
+    this.target = null;
   }
 
   private network(mode: RockMode): RockNetwork {
@@ -316,6 +370,7 @@ export class Renderer {
         rocksSource,
         shader.code,
         rockFieldSource,
+        skySource,
         sceneSource,
       ]);
       // USE_NEURAL_ROCKS lets the compiler drop the unused rock evaluator entirely.
@@ -355,6 +410,7 @@ export class Renderer {
           {binding: 1, resource: {buffer: this.uniformBuffer}},
           {binding: 2, resource: {buffer: buffers.mlp}},
           {binding: 3, resource: {buffer: buffers.encoding}},
+          {binding: 4, resource: target.sceneInfoView},
         ],
       });
       target.sceneBindGroups.set(key, bindGroup);
@@ -372,6 +428,7 @@ export class Renderer {
     data.set(frame.camera.forward, layout.cameraForward);
     data.set(frame.camera.right, layout.cameraRight);
     data.set(frame.camera.up, layout.cameraUp);
+    data.set(frame.sunDirection, layout.sunDirection);
     this.device.queue.writeBuffer(this.uniformBuffer, 0, data);
   }
 }

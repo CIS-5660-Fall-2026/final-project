@@ -1,5 +1,8 @@
 @group(0) @binding(0) var sceneTexture: texture_2d<f32>;
 @group(0) @binding(1) var sceneSampler: sampler;
+// Grass resolved from MSAA: premultiplied color, alpha = coverage.
+// 从 MSAA 解析出的草：预乘颜色，alpha 为覆盖率。
+@group(0) @binding(2) var grassTexture: texture_2d<f32>;
 
 struct VertexOutput {
   @builtin(position) position: vec4f,
@@ -26,6 +29,7 @@ fn acesFilm(x: vec3f) -> vec3f {
 // 交换链格式不是 sRGB，所以在这里做 gamma 编码。
 @fragment
 fn tonemapFragment(in: VertexOutput) -> @location(0) vec4f {
-  let hdr = textureSample(sceneTexture, sceneSampler, in.uv).rgb;
+  let grass = textureSample(grassTexture, sceneSampler, in.uv);
+  let hdr = textureSample(sceneTexture, sceneSampler, in.uv).rgb * (1.0 - grass.a) + grass.rgb;
   return vec4f(pow(acesFilm(hdr), vec3f(1.0 / 2.2)), 1.0);
 }

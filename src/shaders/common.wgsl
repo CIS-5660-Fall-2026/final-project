@@ -12,4 +12,7 @@ struct FrameUniforms {
   _pad2: f32,
   cameraUp: vec3f,
   _pad3: f32,
+  // Unit vector toward the sun; below the horizon at night.
+  sunDirection: vec3f,
+  _pad4: f32,
 };
