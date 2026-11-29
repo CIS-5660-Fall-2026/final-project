@@ -5,15 +5,72 @@ Final Project**
 - [Website](https://brycejo.com/), [LinkedIn](https://www.linkedin.com/in/brycejoseph/), [GitHub](https://github.com/brycej217)
 - Tested on: Windows 11, Intel(R) CORE(TM) Ultra 9 275HX @ 2.70GHz 32.0GB, NVIDIA GeFORCE RTX 5080 Laptop GPU 16384MB
 
-# CIS 5660 Final Project: _Death Stranding Terrain Generation_
+# CIS 5660 Final Project: _Large Environment Rendering_
+
+<p align="center">
+  <a href="https://youtu.be/EAFsNhlmzdk?si=e4JE-neWGdHrK1Hg">
+    <img src="https://img.youtube.com/vi/EAFsNhlmzdk/maxresdefault.jpg" alt="Watch the demo" width="80%">
+  </a>
+  <br>
+  <em>Click to watch the demo</em>
+</p>
+
+<table>
+  <tr>
+    <td><img src="images/1.png" width="100%"></td>
+    <td><img src="images/2.png" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="images/3.png" width="100%"></td>
+    <td><img src="images/5.png" width="100%"></td>
+  </tr>
+</table>
 
 # Overview
-This project seeks to replicate the terrain generation from the Death Stranding series of games. It will be implemented in my [custom Vulkan engine](https://github.com/brycej217/uncle-engine) and will focus both on visual fidelity as well as performance optimization. All code can be found in the [Uncle Engine repo](https://github.com/brycej217/uncle-engine).
+This project seeks to replicate the large environment rendering from open-world games like Death Stranding and Horizon Zero Dawn. Two major features will be required for this: terrain generation and rendering, and scattered placement of assets. It was implemented in my [custom Vulkan engine](https://github.com/brycej217/uncle-engine) and will focus both on visual fidelity as well as performance optimization. All code can be found in the [Uncle Engine repo](https://github.com/brycej217/uncle-engine).
 
-# Milestone 1
+![](images/4.png)
 
-![](images/terrain_sand2.png)
-![](images/terrain_grass_sponza.png)
+# Terrain Generation
+The terrain generation for the project is done in 2 passes: an FBM Perlin noise height calculation and an erosion simulation. The idea behind the terrain is to generate a grid of vertices that we can modify the heights of which we will call the *heightfield*. On the first pass, for each point on the heightfield we calculate its position within a Perlin noise lattice and offset the height by that value. We can do this for multiple layers (octaves) of noise in order to get a basic terrain shape. Details on this step can be found in many places such as [Scratchapixel](https://www.scratchapixel.com/lessons/procedural-generation-virtual-worlds/perlin-noise-part-2//perlin-noise-terrain-mesh.html).
+
+![](images/perlin_noise.png)
+
+The next step is to perform an erosion simulation on the terrain. We effectively simulate millions of water droplets on the GPU which move along the heightfield. They spawn in random positions and move according to the slope of the terrain (and some basic physics like inertia). On a downwards slope they will *erode*, or subtract from surrounding heightfield points and pick up *sediment*. Likewise on an upwards slope or when they flatten out or slow down they will *deposit*, or remove some value from their sediment and add it to surrounding heightfield points. By following the contours of the basic Perlin noise terrain, over time these water droplets will carve out the terrain to provide a more realistic look.
+
+![](images/erode.png)
+
+# Terrain Rendering
+
+Heightfield information is then used throughout the other systems, including terrain rendering. Effectively the fragment shader gets passed an interpolated world position which can then be converted to a heightfield coordinate. With this, we can sample the heightfield and neighboring points to get slope information. With this the fragment shader can make decisions based on height and slope to determine which texture to sample for the terrain material. I.e. a low area with a gentle slope gets grass, whereas steeper areas get rock and higher up snow starts taking over.
+
+![](images/6.png)
+
+Another quick addition was distance haze, where the fragment shader color was multiplied by the environment map's color in that direction as distance increased, providing a simple hazy effect.
+
+# GPU-Based Asset Scattering
+
+In order to render a bunch of assets without manually placing them, a GPU-based asset scattering system was created. Basically, an asset could become marked as *"Scatterable"* and then associated with a ruleset for its spawning criteria. This includes things like how spaced out they need to be from one another, which heights it can spawn in, and what steepness levels it can spawn in. We calculate a grid that goes across the world bounds based on spacing requirements, and within each grid cell randomly generate a candidate point to be evaluated. The heightfield is then sampled at the candidate point to get information like the height and gradient, which is then evaluated by the scattered asset's rules to determine if the asset has a chance of spawning there. If it does, then an asset's spawning probability (density) is compared to a random number generated for that candidate point (threshold), and if it passes it will spawn (an instance is added to a global list of buffers to be consumed by the rendering pass later).
+
+![](images/placement.png)
+
+For assets with potential enormous counts like grass, there is instead a local scattering that is performed where only a certain number of grid cells within a specified range of the camera performs this asset scattering logic. Since the asset scattering is deterministic, regardless of where the camera moves or comes back, the assets will be in the same place and orientation as the last time they were evaluated.
+
+On top of all of these features distance and frustum culling and LOD had to be implemented to have the engine running at a reasonable framerate.
+
+# Post Mortem
+
+My initial goal was to get a scene which mimicked Death Stranding's environment rendering. Of course, copying a cutting edge triple A game was not going to be possible, and so I am happy with the results and learning that I was able to achieve through this process. I initially thought that I was mainly going to focus on making good procedural terrain, but I realized that a lot of detail could be added to environment's through asset placement. In addition, the GPU-based procedural asset placement method was implemented on the Decima Engine, the same engine used for Death Stranding. There is a lot of work to do in the future to get great environments: water, atmospheres, biomes, but the main feature that I am going to look towards building is actually tooling. I realized that iterating and modifying parameters is a large part of environment rendering and is why a lot of it is artist driven in game studios. Without the proper tooling, even with the right systems, it would be very tedious to get the results one would want. This project then gave me a new perspective on the role of the graphics programmer and the technical artist and I hope to keep working on the project even after the class finishes.
+
+# Progress
+## Milestone 1
+
+<table>
+  <tr>
+    <td><img src="images/terrain_sand2.png" width="100%"></td>
+    <td><img src="images/terrain_grass_sponza.png" width="100%"></td>
+  </tr>
+</table>
 
 In terms of progress this week I have achieved:
 - CPU-based Perlin noise terrain generation
@@ -29,10 +86,14 @@ Thus I actually did not end up getting as much done this week as I would have li
 
 Once this is in place, then I can see both visually where I should be going in order to mimic the Decima engine's terrain generation, and hopefully my GPU will be pushed to its limits as well, which will guide me in the direction of optimization. This week was more of a proof of concept that my engine is flexible enough to allow for terrain generation within its resource management model, but next week is where the work really begins.
 
-# Milestone 2
+## Milestone 2
 
-![](images/erosion2.png)
-![](images/erosion.png)
+<table>
+  <tr>
+    <td><img src="images/erosion2.png" width="100%"></td>
+    <td><img src="images/erosion.png" width="100%"></td>
+  </tr>
+</table>
 
 This week I added:
 - GPU-Side Terrain Generation
