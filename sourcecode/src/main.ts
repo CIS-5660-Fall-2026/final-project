@@ -22,6 +22,7 @@ const CELL_SIZE = 8;
 const MAX_PARTICLES = 50000;
 const IMAGE_MAX_SIZE = 512;
 const FOCUS_RADIUS = 16;
+const FADE_SCALE = 0.0001;
 
 const defaultParams = {
   mouseMode: 'Drag',
@@ -41,7 +42,7 @@ const defaultParams = {
   inkStrength: 1.0,
   paused: false,
   alignFlow: false,
-  fade: 0.004,
+  fade: 40,
   showField: false,
   paperTexture: 0,
   brightnessDensity: 1.0,
@@ -263,7 +264,7 @@ function main() {
 
     renderFolder.add(controls, 'paperTexture', 0, 1).step(0.05),
 
-    renderFolder.add(controls, 'fade', 0, 0.05).step(0.001),
+    renderFolder.add(controls, 'fade', 0, 100).step(1),
   );
 
   const mouseFolder = gui.addFolder('Mouse');
@@ -325,7 +326,7 @@ function main() {
       accum.bind();
       gl.enable(gl.BLEND);
       if (controls.fade > 0) {
-        const keep = Math.pow(1.0 - controls.fade, dt * 60.0);
+        const keep = Math.pow(1.0 - controls.fade * FADE_SCALE, dt * 60.0);
         gl.blendColor(keep, keep, keep, keep);
         gl.blendFunc(gl.ZERO, gl.CONSTANT_COLOR);
         fadeProg.draw(screenQuad);

@@ -18,6 +18,8 @@ export interface Mouse {
 
 const PAPER = [0.96, 0.94, 0.89];
 
+const INK_BLACK = [0.08, 0.08, 0.08];
+
 const INKS = [
   [0.07, 0.08, 0.09],
   [0.10, 0.14, 0.32],
@@ -70,10 +72,11 @@ class Particles {
     let x = Math.random() * this.width;
     let y = Math.random() * this.height;
     if (this.guide && (this.brightnessDensity > 0 || this.subjectFocus > 0)) {
-    for (let t = 0; t < 8; t++) {
+    for (let t = 0; t < 16; t++) {
       const k = this.guide.indexAt(x, y);
       let accept = 1.0 - this.brightnessDensity * this.guide.gray[k];
-      accept *= 1.0 - this.subjectFocus * (1.0 - this.guide.focus[k]);
+      const bg = this.subjectFocus * (1.0 - this.guide.focus[k]);
+      accept *= (1.0 - bg) * (1.0 - bg);
       if (Math.random() < accept) break;
       x = Math.random() * this.width;
       y = Math.random() * this.height;
@@ -88,11 +91,15 @@ class Particles {
 
     if (this.guide && this.usePhotoColor) {
       const k = this.guide.indexAt(this.x[i], this.y[i]);
-      const fade = 0.7 * this.subjectFocus * (1.0 - this.guide.focus[k]);
+      const fade = 0.9 * this.subjectFocus * (1.0 - this.guide.focus[k]);
       this.r[i] = this.guide.r[k] + (PAPER[0] - this.guide.r[k]) * fade;
       this.g[i] = this.guide.g[k] + (PAPER[1] - this.guide.g[k]) * fade;
       this.b[i] = this.guide.b[k] + (PAPER[2] - this.guide.b[k]) * fade;
-  } else {
+    } else if (this.guide) {
+      this.r[i] = INK_BLACK[0];
+      this.g[i] = INK_BLACK[1];
+      this.b[i] = INK_BLACK[2];
+    } else {
       const p = Math.random();
       const ink = p < 0.2 ? INKS[0] : (p < 0.7 ? INKS[1] : INKS[2]);
       this.r[i] = ink[0];
@@ -144,12 +151,21 @@ class Particles {
       const t = this.age[i] / this.life[i];
       const pressure = Math.sqrt(Math.max(0.0, Math.sin(Math.PI * t)));
       let a = alpha * pressure;
+      let cr = this.r[i];
+      let cg = this.g[i];
+      let cb = this.b[i];
       if (this.guide && !this.usePhotoColor) {
         const k = this.guide.indexAt(x0, y0);
         const darkness = 1.0 - this.guide.gray[k];
-        a *= 0.1 + 0.9 * Math.pow(darkness, 1.5);
+        const tone = 0.1 + 0.9 * Math.pow(darkness, 1.5);
+        const bg = this.subjectFocus * (1.0 - this.guide.focus[k]);
+        a *= tone * (1.0 - 0.8 * bg);
+        const fade = 0.7 * bg;
+        cr += (PAPER[0] - cr) * fade;
+        cg += (PAPER[1] - cg) * fade;
+        cb += (PAPER[2] - cb) * fade;
       }
-      batch.push(x0, y0, x1, y1, this.r[i], this.g[i], this.b[i], a);
+      batch.push(x0, y0, x1, y1, cr, cg, cb, a);
       this.x[i] = x1;
       this.y[i] = y1;
       this.vx[i] = this.vel[0];
