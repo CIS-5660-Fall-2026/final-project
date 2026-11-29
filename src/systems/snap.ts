@@ -32,16 +32,15 @@ export class SnapSystem implements UiTicks {
       }
       let parentSegment = b.creature.segments.size < a.creature.segments.size ? a : b;
       let destroyedSegment = b.creature.segments.size < a.creature.segments.size ? b : a;
-      for (const s of destroyedSegment.creature.segments) {
-        if (s === destroyedSegment) continue;
-        parentSegment.creature.addSegment(s);
-      }
-      for (const j of destroyedSegment.creature.joints) {
-        parentSegment.creature.joints.push(j);
-      }
-      destroyedSegment.creature.joints.length = 0;
-      destroyedSegment.creature.segments.clear();
-      this.engine.removeCreature(destroyedSegment.creature);
+      parentSegment.creature.absorb(destroyedSegment.creature);
+      parentSegment.creature.connect(
+        a,
+        b,
+        worldToLocal(a.rigidBody, this.connection.a),
+        worldToLocal(b.rigidBody, this.connection.b),
+        -a.rigidBody.rotation() + b.rigidBody.rotation(),
+      );
+      return;
     }
     let creature = a.creature;
     let segment = b;

@@ -51,6 +51,7 @@ export class Creature implements Ticks {
     seg.creature = this;
     seg.setCollisionGroup(this.collisionBit, 0xffff & ~this.collisionBit);
     seg.rigidBody.setAngularDamping(this.bodyAngularDamping);
+    this.skeleton.addSegment(seg);
     return seg;
   }
 
@@ -86,6 +87,10 @@ export class Creature implements Ticks {
       rb.resetTorques(true);
     }
   }
+  addJoint(cj:CreatureJoint){
+    this.joints.push(cj);
+    this.skeleton.addJoint(cj);
+  }
 
   connect(a: Segment, b: Segment, anchorA: Vec2, anchorB: Vec2, targetAngle = 0): CreatureJoint {
     const joint = this.engine.physics.revolute(a.rigidBody, b.rigidBody, anchorA, anchorB);
@@ -99,13 +104,25 @@ export class Creature implements Ticks {
       stiffness: this.straightenStiffness,
       damping: this.straightenDamping,
     };
-    this.joints.push(cj);
+    this.addJoint(cj);
     return cj;
   }
 
   fixedUpdate(dt: number) {
     if (this.dontTick || dt <= 0) return;
     this.engine.physics.solveJoints(dt, this.joints, this.maxJointTorque, this.maxRelAngVel);
+  }
+
+  absorb(other : Creature){
+    for (const s of other.segments) {
+        this.addSegment(s);
+      }
+      for (const j of other.joints) {
+        this.addJoint(j);
+      }
+      other.joints.length = 0;
+      other.segments.clear();
+      this.engine.removeCreature(other);
   }
 
   dispose() {

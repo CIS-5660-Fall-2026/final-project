@@ -6,12 +6,11 @@ interface TreeNode{
   parent: TreeNode | null
   parentJoint: CreatureJoint | null
   children: TreeNode[]
-  childrenConnections: SegmentConnection[]
   rank : number
 }
 
 type Pair<T, U> = [T, U];
-type SegmentConnection = Pair<CreatureJoint, Segment>;
+type SegmentConnection = {joint: CreatureJoint,segment: Segment};
 
 export class Skeleton {
   readonly segmentJoints = new Map<Segment, SegmentConnection[]>();   //Changes when segments are added
@@ -24,6 +23,9 @@ export class Skeleton {
 
   addSegment(s: Segment) {
     if (!this.segmentJoints.has(s)) this.segmentJoints.set(s, []);
+    if(!this.root){
+      this.setRoot(s);
+    }
   }
 
   addJoint(j: CreatureJoint) {
@@ -31,8 +33,8 @@ export class Skeleton {
     this.addSegment(j.segA);
     this.addSegment(j.segB);
     //Add to joints:
-    this.segmentJoints.get(j.segA)!.push([j,j.segB]);
-    this.segmentJoints.get(j.segB)!.push([j,j.segA]);
+    this.segmentJoints.get(j.segA)!.push({joint:j,segment:j.segB});
+    this.segmentJoints.get(j.segB)!.push({joint:j,segment:j.segA});
     this.rebuildHierarchy();
   }
 
@@ -42,7 +44,41 @@ export class Skeleton {
     this.rebuildHierarchy();
   }
 
+  absorb(skeleton:Skeleton){
+    for(const p of skeleton.segmentJoints.keys()){
+      this.segmentJoints.set(p, skeleton.segmentJoints.get(p));
+    }
+  }
+
   rebuildHierarchy() {
-    
+    //technically i dont need to reclear every time but ill just eat the time complexity for now.
+    this.nodes.clear();
+    if(!this.root){
+      return;
+    }
+    const rootNode : TreeNode = {segment:this.root, parent: null, parentJoint: null, children:[], rank:0};
+    this.nodes.set(this.root, rootNode);
+    const pool = [rootNode];
+
+    // console.log(this);
+    while(pool.length > 0){
+      const node = pool.pop();
+      for(const childConnection of this.segmentJoints.get(node.segment)){
+        if(childConnection.segment === node.segment)
+          continue;
+        if (this.nodes.has(childConnection.segment)) continue;
+        const childNode : TreeNode = {
+          segment: childConnection.segment,
+          parent: node,
+          parentJoint: childConnection.joint,
+          rank: node.rank+1,
+          children:[]
+        }
+        node.children.push(childNode);
+        pool.push(childNode);
+        this.nodes.set(childConnection.segment, childNode);
+      }
+
+    }
   }
 }
