@@ -99,9 +99,11 @@ export class Gui {
     fdebug.add(this.inputs, 'jointDisplay').onChange(() => {
       this.engine.debug.jointDebug.setEnabled(this.inputs.jointDisplay);
     });
+
+    const metricCheck = fdebug.add(this.inputs, 'heatmap');
     const metric = fdebug.add(this.inputs, 'heatMetric', HEAT_METRICS).onChange((value : HeatMetric) => {this.engine.debug.segmentHeatmap.metric = value;}).hide()
 
-    fdebug.add(this.inputs, 'heatmap').onChange(() => {this.engine.debug.segmentHeatmap.setEnabled(this.inputs.heatmap); metric.show(this.inputs.heatmap)})
+    metricCheck.onChange(() => {this.engine.debug.segmentHeatmap.setEnabled(this.inputs.heatmap); metric.show(this.inputs.heatmap)})
     
     const fphysics = this.gui.addFolder('Physics');
     fphysics.add(this.inputs, 'simulationSpeed', 0, 2.5, 0.005);
