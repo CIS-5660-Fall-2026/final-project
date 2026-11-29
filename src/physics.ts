@@ -77,7 +77,10 @@ export class Physics {
   // joint builders
 
   revolute(a: RAPIER.RigidBody, b: RAPIER.RigidBody, anchorA: Vec2, anchorB: Vec2) {
-    return this.world.createImpulseJoint(RAPIER.JointData.revolute(anchorA, anchorB), a, b, true);
+    const d = RAPIER.JointData.revolute(anchorA, anchorB);
+    const j = this.world.createImpulseJoint(d, a, b, true) as RAPIER.RevoluteImpulseJoint;
+    // j.setLimits(-3.141592, 3.141592);
+    return j;
   }
 
   spring(
