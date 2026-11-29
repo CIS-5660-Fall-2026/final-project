@@ -15,6 +15,7 @@ type SegmentConnection = {joint: CreatureJoint,segment: Segment};
 export class Skeleton {
   readonly segmentJoints = new Map<Segment, SegmentConnection[]>();   //Changes when segments are added
   readonly nodes = new Map<Segment, TreeNode>();              //Changes when the root is changed / segments added
+  readonly leafNodes = new Set<TreeNode>;
   root: Segment | null = null;
 
   constructor(){
@@ -53,6 +54,7 @@ export class Skeleton {
   rebuildHierarchy() {
     //technically i dont need to reclear every time but ill just eat the time complexity for now.
     this.nodes.clear();
+    this.leafNodes.clear();
     if(!this.root){
       return;
     }
@@ -64,9 +66,12 @@ export class Skeleton {
     while(pool.length > 0){
       const node = pool.pop();
       for(const childConnection of this.segmentJoints.get(node.segment)){
-        if(childConnection.segment === node.segment)
+        if(node.parent && childConnection.segment === node.parent.segment)
           continue;
-        if (this.nodes.has(childConnection.segment)) continue;
+        if (this.nodes.has(childConnection.segment)) {
+          console.error("Cyclic loop?")
+          continue;
+        }
         const childNode : TreeNode = {
           segment: childConnection.segment,
           parent: node,
@@ -77,6 +82,9 @@ export class Skeleton {
         node.children.push(childNode);
         pool.push(childNode);
         this.nodes.set(childConnection.segment, childNode);
+      }
+      if(node.children.length === 0){
+        this.leafNodes.add(node);
       }
 
     }
