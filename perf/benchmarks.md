@@ -93,3 +93,21 @@ Procedural output is pixel-identical (same arithmetic, same order).
 RTX 5070 Laptop, PyTorch 2.11 + CUDA 12.8, hash grid, 5000 steps, batch 32768: about 125 s per species.
 Normal loss by finite differences instead of autograd double backward: 100 steps at batch 16384 take 2.8 s instead of 36 s (13×), with the same loss curve.
 法线损失改用有限差分代替二阶求导：batch 16384 训 100 步从 36 秒降到 2.8 秒（13 倍），loss 曲线一样。
+
+## Final world (mountains, day cycle, grass) and Optimization 3 / 最终场景与优化 3
+
+RTX 5070 Laptop, Chrome, benchmark view, render scale 0.5, 1280×631, 2026-11-28. Minimum of 6–8 readings, each a 30-frame average.
+The new terrain is taller and steeper (terrain step scale 0.5 → 0.35), so these numbers are not comparable with the tables above.
+新地形更高更陡（地形步长系数 0.5 → 0.35），所以这些数字不能和上面的表直接比较。
+
+| Version | Procedural (ms) | Neural MLP (ms) | Neural hash grid (ms) |
+|---|---|---|---|
+| New world, before Optimization 3 | 26.9 | 65.8 | 37.0 |
+| + coarse terrain bound (4 of 7 octaves + exact upper bound) | 25.7 | 64.9 | 35.7 |
+| Profiling only: shadows off | 6.8 | — | 12.7 |
+| + cheaper shadow rays (final) | **12.8** | **58.1** | **24.4** |
+
+Cheaper shadow rays: terrain steps ×2 except near rocks, stop above 58 m, terrain only beyond 40 m, max step 6 → 20. Largest pixel difference in a 640×360 test render: 31/255, in penumbra noise.
+阴影光线优化：除石头附近外地形步长 ×2，高于 58 米停止，40 米以外只测地形，最大步长 6 → 20。
+
+Hash-grid kernels in the final renderer: naive 24.4, fp16 25.4, shared weights 28.6 ms. Grass pass: 0.25 ms.

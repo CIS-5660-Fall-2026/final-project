@@ -27,6 +27,12 @@ This project combines the two. An infinite FBM terrain is generated procedurally
 - J. J. Park et al., *DeepSDF: Learning Continuous Signed Distance Functions for Shape Representation*, CVPR 2019.
 - J. C. Hart, *Sphere Tracing: A Geometric Method for the Antialiased Ray Tracing of Implicit Surfaces*, The Visual Computer, 1996.
 - I. Quilez, articles on FBM, terrain ray marching and SDFs. https://iquilezles.org/articles/
+- B. Mildenhall et al., *NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis*, ECCV 2020 (positional encoding).
+- M. Tancik et al., *Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains*, NeurIPS 2020.
+- N. Rahaman et al., *On the Spectral Bias of Neural Networks*, ICML 2019 (why small MLPs lose fine detail).
+- Z. Li et al., *Neuralangelo: High-Fidelity Neural Surface Reconstruction*, CVPR 2023 (finite-difference gradients with hash grids).
+- J. Jimenez, *Next Generation Post Processing in Call of Duty: Advanced Warfare*, SIGGRAPH 2014 course (interleaved gradient noise).
+- B. Simon, *Infinite World* (WebGL project; reference for the sky and terrain look). https://github.com/brunosimon/infinite-world
 
 ### Specification
 
@@ -226,7 +232,7 @@ The neural rocks cost only about 10–15% more per frame than the procedural one
 **Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
 **Fly-through video:** _link to be added_
 
-| Final scene: neural hash-grid rocks on the procedural terrain (benchmark view) |
+| Final scene: neural hash-grid rocks, instanced grass and mountain terrain (benchmark view) |
 |---|
 | ![Final scene](images/final_benchmark_view.jpg) |
 
@@ -235,6 +241,9 @@ The neural rocks cost only about 10–15% more per frame than the procedural one
 - **Normal-aware training.** The loss adds an L1 term on the SDF gradient near the surface, against the analytic gradient of the procedural teacher. Computing the network gradient by finite differences instead of autograd double backward made training 13× faster (the double backward through the hash-table gather is very slow on the GPU).
 - **Kernel variants and an isolated benchmark.** The GUI switches the network evaluator between naive, shared-memory weights, fp16 weights, and unrolled (generated straight-line WGSL) kernels. A "benchmark network kernels" button times each variant on 2^18 points outside the ray marcher, and reports its largest output difference from the naive kernel.
 - **Optimization 2: one call site for rock normals.** Shader compilers inline every call, and the normal used to call the rock SDF six times. Writing it as a loop with one call made the procedural scene pass 1.69× faster (31.6 → 18.7 ms) with pixel-identical output.
+- **World look** (sky and terrain inspired by Bruno Simon's *Infinite World*): a mountain terrain (the FBM is raised to the power 2.5, which flattens valleys into plains and sharpens peaks), a day-night cycle (sky gradient, sunrise and sunset glow, warm low sun, stars of varied size and color, moonlight), exponential height fog, and about 160k instanced 3D grass blades around the camera that sway in the wind. The grass is drawn after the ray marcher with 4× MSAA and hidden behind scene surfaces using a distance buffer the scene pass writes; it costs about 0.25 ms.
+- **Soft-shadow banding fix.** Shadow rays sample the scene only at their march steps, which showed up as contour-like rings on slopes. Offsetting each pixel's first step with interleaved gradient noise (Jimenez 2014) turns the rings into fine noise that the upscale removes. Terrain hits are also refined onto the surface with a few secant steps.
+- **Optimization 3: cheaper shadow rays** (details below): 2.1× faster scene pass for procedural rocks, 1.5× for the hash grid.
 - **Fly-through camera** that follows the terrain (a float32-exact CPU port of the terrain height, checked against the GPU to 5e-6), and **GitHub Pages deployment** through GitHub Actions.
 - **Tests:** PyTorch teacher vs. WGSL golden data, export round trips for both encodings (pytest); float16 conversion (Vitest); WGSL vs. PyTorch parity for every kernel variant (headless WebGPU).
 
@@ -251,13 +260,23 @@ The neural rocks cost only about 10–15% more per frame than the procedural one
 Held-out samples, averaged over the 4 species (`python training/evaluate.py public/models/positional public/models/hash_grid`). "Normal error" is the mean angle between the network's and the teacher's SDF gradients near the surface. For scale: keeping only the first 4 of the teacher's 6 noise octaves gives 25.6° (species 0), so the hash grid captures roughly the first 4 octaves of detail.
 
 ### Performance
-RTX 5070 Laptop GPU, Chrome, benchmark view, render scale 0.5 (1280×631), one session. Full log: `perf/benchmarks.md`.
+RTX 5070 Laptop GPU, Chrome, benchmark view with the final terrain, render scale 0.5 (1280×631), one session. Full log: `perf/benchmarks.md`.
 
-| Rock SDF | Best kernel | Scene pass |
-|---|---|---|
-| Procedural teacher | — | 17.5 ms |
-| Neural MLP (M2) | naive | 39.3 ms |
-| Neural hash grid | naive | 23.5 ms |
+| Rock SDF | Scene pass before Optimization 3 | Scene pass, final | Speed-up |
+|---|---|---|---|
+| Procedural teacher | 26.9 ms | **12.8 ms** | 2.1× |
+| Neural MLP (M2) | 65.8 ms | 58.1 ms | 1.13× |
+| Neural hash grid | 37.0 ms | **24.4 ms** | 1.52× |
+
+The grass pass adds 0.25 ms and the tone-mapping pass 0.07 ms.
+
+**Optimization 3: cheaper shadow rays.** Turning shadows off showed that shadow rays were about three quarters of the scene pass (procedural rocks: 25.7 → 6.8 ms). Most of them start on the ground and climb slowly, so they take many small steps. Four changes, all keeping the result visually the same:
+- Shadow rays take twice as long terrain steps. Camera rays need the conservative terrain step so they never pass through a slope; a shadow ray only needs an approximate occlusion. Near rocks the normal step is kept, so rock penumbras stay smooth.
+- A shadow ray stops once it is above the highest possible terrain and rock (58 m): nothing can block the sun there.
+- Beyond 40 m along the ray only the terrain is tested, since rocks are a few meters tall and cast short shadows.
+- Far from the ground, the terrain distance uses the first 4 of 7 octaves plus an upper bound on the rest. The bound is exact (value noise is in [0, 1] and the height shaping is monotonic), so it never lets a ray pass through the ground; this alone gave about 4%.
+
+The neural rock modes gain less because more of their time is in the network itself, which every rock test near the surface has to evaluate.
 
 Network alone, 2^18 evaluations (speed-up over the naive kernel):
 
@@ -272,7 +291,7 @@ What the numbers say:
 - **Unrolling helps when the MLP dominates.** In the loop version, hidden activations live in arrays indexed at run time, which compilers often keep in slow local memory. Generated straight-line code turns every index into a constant, so values stay in registers: 1.46× on NVIDIA and 2.77× on AMD for the 64-wide MLP. The hash-grid network is dominated instead by its 96 hash-table lookups per evaluation, so unrolling its small MLP changes little.
 - **Shared memory makes it slower.** All threads of a workgroup read the same weight at the same time, which the hardware already serves as a cached broadcast. Copying all four species' weights into workgroup memory (about 30 KB) adds a copy and a barrier per workgroup and limits how many workgroups fit on a core, which hurts most on the AMD iGPU.
 - **fp16 storage is not worth it here.** It halves the bytes per lookup and keeps the error below 7e-4, but the gain is at most 5% on NVIDIA and it is slower on AMD.
-- **Micro-benchmark gains do not always survive in the renderer.** Inside the full ray marcher the naive kernel stays the fastest for the hash grid: the larger kernels add register pressure to a shader that is already big. Measuring in context is what decided the final default.
+- **Micro-benchmark gains do not always survive in the renderer.** Inside the full ray marcher the naive kernel stays the fastest for the hash grid (24.4 ms, against 25.4 ms with fp16 and 28.6 ms with shared weights): the larger kernels add register pressure to a shader that is already big. Measuring in context is what decided the final default.
 - **Compile time is a real cost.** The unrolled 64-wide MLP takes minutes to compile, so the renderer only offers unrolled kernels for networks up to 4096 weights; the benchmark still measures it.
 
 ### How to run
@@ -290,11 +309,13 @@ cd training && python -m pytest -q  # PyTorch tests
 **What changed from the plan.**
 - I first planned a different project (a "cosmic journey" from planet to black hole) and switched to this one after the design doc, because it fits the GPU and ML-inference work I want to do.
 - I built the simpler positional-encoding MLP first (the fallback in my risk plan) to get the whole pipeline working and tested, and added the hash grid in the final week.
-- Most of the optimizations I planned (shared memory, fp16) did not speed things up on my GPUs. I kept them as switchable variants and report the measurements honestly instead of dropping them. The biggest wins came from changes I did not plan: exact cell culling (2.2×), a single call site for normals (1.7× for procedural rocks), and unrolling (up to 2.8× for the MLP alone).
+- Most of the optimizations I planned (shared memory, fp16) did not speed things up on my GPUs. I kept them as switchable variants and report the measurements honestly instead of dropping them. The biggest wins came from changes I did not plan, each found by profiling: exact cell culling (2.2×), a single call site for normals (1.7× for procedural rocks), cheaper shadow rays (2.1×), and unrolling (up to 2.8× for the MLP alone).
+- In the last days I reworked the look of the world (mountains, day-night sky, 3D grass) after comparing it with Bruno Simon's *Infinite World*.
 
 **What I learned.**
 - Distance error is the wrong quality metric for rendering; normal error is what you see.
+- Profile before optimizing: I spent effort on the network kernel, but the shadow rays turned out to be three quarters of the frame.
 - How a GPU kernel performs depends on where its data lives (registers, local memory, caches) more than on how many bytes it reads, and this differs between vendors.
-- A neural field is not automatically cheaper. My procedural teacher is only 6 octaves of value noise, so after optimization it is still faster than the network. Neural SDFs pay off when the original shape is expensive or has no procedural form (for example scanned meshes), which is the natural next step.
+- A neural field is not automatically cheaper. My procedural teacher is only 6 octaves of value noise, so after optimization it is still about twice as fast as the network in the full renderer. Neural SDFs pay off when the original shape is expensive or has no procedural form (for example scanned meshes), which is the natural next step.
 
 **If I had more time:** level of detail (switch to the procedural bound or a smaller network far away), batching network queries across a workgroup to use subgroup or cooperative-matrix operations once WebGPU exposes them, and neural assets distilled from meshes instead of procedural shapes.

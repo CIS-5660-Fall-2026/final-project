@@ -18,7 +18,7 @@ const FOG_HEIGHT_FALLOFF: f32 = 0.08;
 // Below this |direction.y| the closed form divides by ~0; use the horizontal limit.
 const FOG_MIN_SLOPE: f32 = 1e-4;
 const STAR_GRID: f32 = 90.0;
-const STAR_DENSITY: f32 = 0.008;
+const STAR_DENSITY: f32 = 0.015;
 // Star radii in grid cells (one cell is about 0.6 degrees): most stars are
 // small, a few are large. The smallest still cover about a pixel at render scale 0.5.
 const STAR_MIN_RADIUS: f32 = 0.1;

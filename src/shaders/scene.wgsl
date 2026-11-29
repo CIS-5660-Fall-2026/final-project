@@ -11,10 +11,30 @@ const HIT_EPSILON_PER_UNIT: f32 = 0.002;
 // 高度场不是真正的 SDF，乘这个系数防止 sphere tracing 穿过地形。
 const TERRAIN_STEP_SCALE: f32 = 0.35;
 const TERRAIN_REFINE_STEPS: i32 = 3;
+// Octaves used for the cheap upper bound in terrainDistance().
+const TERRAIN_COARSE_OCTAVES: i32 = 4;
+// Above this gap over the bound, the coarse step is used. It must exceed the hit
+// tolerance at the far plane (HIT_EPSILON_PER_UNIT * MAX_TRACE_DISTANCE / TERRAIN_STEP_SCALE
+// = 3.4), so a hit is never decided from the bound.
+// 超过上界这么高时使用粗略步长；必须大于远平面处的命中容差（3.4），
+// 保证不会仅凭上界判定命中。
+const TERRAIN_COARSE_MARGIN: f32 = 4.0;
 const SHADOW_MAX_STEPS: i32 = 64;
 const SHADOW_START: f32 = 0.3;
 const SHADOW_MIN_STEP: f32 = 0.2;
-const SHADOW_MAX_STEP: f32 = 6.0;
+// Range of the per-pixel offset of the first shadow step; about one early step.
+const SHADOW_JITTER: f32 = 0.6;
+const SHADOW_MAX_STEP: f32 = 20.0;
+// Highest terrain (TERRAIN_HEIGHT_SCALE + TERRAIN_HEIGHT_OFFSET) plus the tallest rock.
+const SHADOW_CEILING: f32 = 58.0;
+// The terrain distance is scaled down (TERRAIN_STEP_SCALE) so camera rays never
+// pass through a slope. Shadow rays only need an approximate occlusion, so they
+// take longer steps; an overshoot can at worst darken a pixel slightly.
+// 地形距离被缩小（TERRAIN_STEP_SCALE），保证相机光线不会穿过山坡。阴影光线
+// 只需要大致的遮挡，可以走更大的步；偶尔走过头最多让像素稍暗一点。
+const SHADOW_STEP_BOOST: f32 = 2.0;
+// Rocks are at most ~6 m tall; with the sun 10 degrees up their shadows reach ~35 m.
+const ROCK_SHADOW_RANGE: f32 = 40.0;
 const SHADOW_FAR_DISTANCE: f32 = 150.0;
 // Larger is a harder penumbra.
 const SHADOW_SHARPNESS: f32 = 8.0;
@@ -35,8 +55,26 @@ struct SceneSample {
   material: u32,
 };
 
+// Scaled distance to the terrain, or a smaller (still safe) step when the point
+// is clearly above it. Most march steps are far above the ground, where the
+// first octaves plus a bound on the rest already prove the gap; only close to
+// the ground are all octaves evaluated, so hits and shading are unchanged.
+// 到地形的缩放距离；当点明显在地面之上时，返回一个更小但仍然安全的步长。
+// 大多数步进点离地面很远，只算前几层再加上剩余层的上界就足以证明间隙；
+// 只有靠近地面时才算全部层，所以命中点和着色都不变。
+fn terrainDistance(p: vec3f) -> f32 {
+  var fbm = terrainFbmAdd(terrainFbmStart(p.xz), TERRAIN_COARSE_OCTAVES);
+  let ceiling = terrainShape(fbm.sum + terrainFbmRemaining(fbm));
+  let coarseGap = p.y - ceiling;
+  if (coarseGap > TERRAIN_COARSE_MARGIN) {
+    return coarseGap * TERRAIN_STEP_SCALE;
+  }
+  fbm = terrainFbmAdd(fbm, TERRAIN_OCTAVES - TERRAIN_COARSE_OCTAVES);
+  return (p.y - terrainShape(fbm.sum)) * TERRAIN_STEP_SCALE;
+}
+
 fn sampleScene(p: vec3f) -> SceneSample {
-  let terrain = (p.y - terrainHeight(p.xz)) * TERRAIN_STEP_SCALE;
+  let terrain = terrainDistance(p);
   let rock = rockSdf(p, terrain);
   if (rock < terrain) {
     return SceneSample(rock, MATERIAL_ROCK);
@@ -109,11 +147,27 @@ fn trace(origin: vec3f, direction: vec3f) -> Hit {
 // 细小的噪点，放大到屏幕时会被滤掉。
 fn softShadow(origin: vec3f, direction: vec3f, jitter: f32) -> f32 {
   var result = 1.0;
-  var t = SHADOW_START + SHADOW_MIN_STEP * jitter;
+  var t = SHADOW_START + SHADOW_JITTER * jitter;
   for (var i = 0; i < SHADOW_MAX_STEPS; i++) {
-    let h = sampleScene(origin + direction * t).distance;
+    let p = origin + direction * t;
+    // Above the highest possible terrain and rock nothing can block the sun.
+    // 高于地形和石头可能达到的最高点后，不会再有任何东西挡住太阳。
+    if (p.y > SHADOW_CEILING) {
+      break;
+    }
+    // Far along the ray only the terrain can cast a shadow: rocks are at most a
+    // few meters tall, so their shadows are short.
+    // 沿光线走远之后只有地形能投下阴影：石头最高只有几米，影子不会很长。
+    var sample = SceneSample(terrainDistance(p), MATERIAL_TERRAIN);
+    if (t < ROCK_SHADOW_RANGE) {
+      sample = sampleScene(p);
+    }
+    let h = sample.distance;
     result = min(result, SHADOW_SHARPNESS * h / t);
-    t += clamp(h, SHADOW_MIN_STEP, SHADOW_MAX_STEP);
+    // Rock penumbras are small and sharp, so near rocks keep the normal step.
+    // 石头的半影小而清晰，所以靠近石头时仍用正常步长。
+    let boost = select(SHADOW_STEP_BOOST, 1.0, sample.material == MATERIAL_ROCK);
+    t += clamp(h * boost, SHADOW_MIN_STEP, SHADOW_MAX_STEP);
     if (result < 0.01 || t > SHADOW_FAR_DISTANCE) {
       break;
     }

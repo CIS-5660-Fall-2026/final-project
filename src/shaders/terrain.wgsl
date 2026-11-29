@@ -2,6 +2,8 @@ const TERRAIN_OCTAVES: i32 = 7;
 const TERRAIN_BASE_FREQUENCY: f32 = 0.01;
 // 1 + 1/2 + ... + 1/64: divides the FBM sum into [0, 1].
 const TERRAIN_AMPLITUDE_SUM: f32 = 1.984375;
+// 0.5^TERRAIN_OCTAVES: the amplitude an eighth octave would have.
+const TERRAIN_AMPLITUDE_AFTER_LAST: f32 = 0.0078125;
 // The normalized FBM rarely leaves [0.2, 0.8]; this stretches it to fill [0, 1].
 // 归一化后的 FBM 很少超出 [0.2, 0.8]，这里把它拉伸到 [0, 1]。
 const TERRAIN_CONTRAST: f32 = 1.67;
@@ -12,24 +14,51 @@ const TERRAIN_HEIGHT_OFFSET: f32 = -4.0;
 const SNOW_LINE_START: f32 = 24.0;
 const SNOW_LINE_FULL: f32 = 30.0;
 
-fn terrainHeight(p: vec2f) -> f32 {
+// Running state of the terrain FBM, so a caller can evaluate a few octaves,
+// decide whether it needs the rest, and continue without starting over.
+// 地形 FBM 的中间状态：调用者可以先算几层，判断是否需要剩下的层，再接着算。
+struct TerrainFbm {
+  q: vec2f,
+  sum: f32,
+  amplitude: f32,
+};
+
+fn terrainFbmStart(p: vec2f) -> TerrainFbm {
+  return TerrainFbm(p * TERRAIN_BASE_FREQUENCY, 0.0, 1.0);
+}
+
+fn terrainFbmAdd(state: TerrainFbm, octaves: i32) -> TerrainFbm {
   // Rotating each octave hides the axis-aligned grid of value noise.
   // 每层旋转一次，避免值噪声的网格走向过于明显。
   let rotation = mat2x2f(0.8, -0.6, 0.6, 0.8);
-  var q = p * TERRAIN_BASE_FREQUENCY;
-  var height = 0.0;
-  var amplitude = 1.0;
-  for (var i = 0; i < TERRAIN_OCTAVES; i++) {
-    height += amplitude * valueNoise2(q);
-    amplitude *= 0.5;
-    q = rotation * q * 2.1 + 3.1;
+  var next = state;
+  for (var i = 0; i < octaves; i++) {
+    next.sum += next.amplitude * valueNoise2(next.q);
+    next.amplitude *= 0.5;
+    next.q = rotation * next.q * 2.1 + 3.1;
   }
-  let normalized = clamp((height / TERRAIN_AMPLITUDE_SUM - 0.5) * TERRAIN_CONTRAST + 0.5,
+  return next;
+}
+
+// The most the octaves not yet added can contribute: value noise is in [0, 1],
+// so each adds at most its amplitude (a geometric series).
+// 尚未累加的各层最多还能贡献多少：值噪声在 [0, 1]，每层最多加上它的振幅（等比数列）。
+fn terrainFbmRemaining(state: TerrainFbm) -> f32 {
+  return 2.0 * (state.amplitude - TERRAIN_AMPLITUDE_AFTER_LAST);
+}
+
+// Monotonic in `sum`, which makes upper bounds on the sum upper bounds on height.
+fn terrainShape(sum: f32) -> f32 {
+  let normalized = clamp((sum / TERRAIN_AMPLITUDE_SUM - 0.5) * TERRAIN_CONTRAST + 0.5,
                          0.0, 1.0);
   // normalized^2.5: flattens the lowlands into plains and sharpens the peaks.
   // 2.5 次方：低处被压平成平原，高处变成更陡的山峰。
   let shaped = normalized * normalized * sqrt(normalized);
   return shaped * TERRAIN_HEIGHT_SCALE + TERRAIN_HEIGHT_OFFSET;
+}
+
+fn terrainHeight(p: vec2f) -> f32 {
+  return terrainShape(terrainFbmAdd(terrainFbmStart(p), TERRAIN_OCTAVES).sum);
 }
 
 fn terrainNormal(p: vec2f) -> vec3f {
