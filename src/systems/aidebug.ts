@@ -169,9 +169,9 @@ export class JointDebug {
 
 
 // --------------HEATMAP-----------------
-export type HeatMetric = 'mass' | 'area' | 'density';
+export type HeatMetric = 'mass' | 'area' | 'density' | 'rank';
 
-export const HEAT_METRICS = ['mass', 'area', 'density'] as const;
+export const HEAT_METRICS = ['mass', 'area', 'density', 'rank'] as const;
 
 const BLUE = new THREE.Color(0x111166);
 const RED_C = new THREE.Color(0xff2222);
@@ -212,6 +212,10 @@ export class SegmentHeatmap {
         return shapeArea(seg.shape);
       case 'density':
         return mass / shapeArea(seg.shape);
+      case 'rank':
+        if(!seg.creature || !seg.creature.skeleton)
+          return -1;
+        return seg.creature.skeleton.nodes.get(seg).rank ?? -1;
     }
   }
 
