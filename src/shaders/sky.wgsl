@@ -6,6 +6,10 @@ const SKY_DAY_ZENITH: vec3f = vec3f(0.18, 0.45, 0.92);
 const SKY_NIGHT_HORIZON: vec3f = vec3f(0.02, 0.08, 0.18);
 const SKY_NIGHT_ZENITH: vec3f = vec3f(0.004, 0.015, 0.04);
 const SKY_DAWN: vec3f = vec3f(1.0, 0.32, 0.08);
+const SKY_DUSK_HORIZON: vec3f = vec3f(0.95, 0.5, 0.25);
+const SKY_DUSK_ZENITH: vec3f = vec3f(0.12, 0.2, 0.42);
+// Strength of the warm haze toward the sun inside fog.
+const FOG_SUN_SCATTER: f32 = 0.35;
 const SUN_LIGHT_NOON: vec3f = vec3f(1.0, 0.88, 0.7);
 const SUN_LIGHT_LOW: vec3f = vec3f(1.0, 0.45, 0.18);
 const MOON_LIGHT: vec3f = vec3f(0.12, 0.16, 0.26);
@@ -54,24 +58,43 @@ fn stars(direction: vec3f) -> vec3f {
   return tint * disc * (0.5 + 1.5 * h.y);
 }
 
-fn skyColor(direction: vec3f, sun: vec3f) -> vec3f {
+// Sky gradient with the sunrise/sunset glow, without the sun disc or stars.
+fn skyBackground(direction: vec3f, sun: vec3f) -> vec3f {
   let up = max(direction.y, 0.0);
   let toHorizon = pow(1.0 - up, 3.0);
   let day = mix(SKY_DAY_ZENITH, SKY_DAY_HORIZON, toHorizon);
   let night = mix(SKY_NIGHT_ZENITH, SKY_NIGHT_HORIZON, toHorizon);
   var color = mix(night, day, daylight(sun));
 
-  // Dawn glow: strongest low on the horizon, on the side of the sun.
-  // 朝霞：在太阳那一侧、靠近地平线的地方最强。
+  // Dusk: blend to an orange-to-deep-blue gradient, brightest on the sun's side.
+  // 黄昏：过渡到从橙色到深蓝的渐变，太阳那一侧最亮。
+  let dawn = dawnStrength(sun) * smoothstep(-0.12, 0.0, sun.y);
   let sideOfSun = max(dot(normalize(direction.xz + 1e-5), normalize(sun.xz + 1e-5)), 0.0);
-  color += SKY_DAWN * dawnStrength(sun) * toHorizon * pow(sideOfSun, 3.0) * 0.8;
+  let dusk = mix(SKY_DUSK_ZENITH, SKY_DUSK_HORIZON, toHorizon);
+  color = mix(color, dusk, dawn);
+  color += SKY_DAWN * dawn * toHorizon * 1.4 * pow(sideOfSun, 6.0);
+  return color;
+}
 
+fn skyColor(direction: vec3f, sun: vec3f) -> vec3f {
+  var color = skyBackground(direction, sun);
   let towardSun = max(dot(direction, sun), 0.0);
   let sunVisible = smoothstep(-0.05, 0.02, sun.y);
   color += sunLightColor(sun) * (pow(towardSun, 600.0) * 8.0 + pow(towardSun, 12.0) * 0.25) *
       sunVisible;
   color += stars(direction) * (1.0 - daylight(sun)) * smoothstep(0.0, 0.15, direction.y);
   return color;
+}
+
+// Color that fog blends toward: the sky behind it plus light scattered from the
+// sun, but no sun disc or stars, which belong to the sky only. (Using the full
+// sky color drew the sun in front of mountains that hide it.)
+// 雾混合的目标颜色：背后的天空加上太阳的散射光，但不含太阳圆盘和星星；
+// 以前直接用完整天空色，会把太阳画在挡住它的山前面。
+fn fogColor(direction: vec3f, sun: vec3f) -> vec3f {
+  let towardSun = max(dot(direction, sun), 0.0);
+  return skyBackground(direction, sun) +
+      sunLightColor(sun) * pow(towardSun, 8.0) * FOG_SUN_SCATTER;
 }
 
 // Direct sunlight: warm and dim near the horizon, zero once the sun has set.

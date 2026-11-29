@@ -229,12 +229,39 @@ The neural rocks cost only about 10–15% more per frame than the procedural one
 
 ## Final Submission
 
-**Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
-**Fly-through video:** _link to be added_
+![Sunset over the snowy range](images/final_sunset.jpg)
 
-| Final scene: neural hash-grid rocks, instanced grass and mountain terrain (benchmark view) |
-|---|
-| ![Final scene](images/final_benchmark_view.jpg) |
+**Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
+**Fly-through video:** [images/final_flythrough.mp4](images/final_flythrough.mp4) (40 s, from day through sunset and night to the next morning, recorded in real time on an RTX 5070 Laptop GPU).
+
+<p align="center"><img src="images/final_flythrough.gif" width="560" alt="Fly-through from afternoon into sunset"></p>
+
+### Gallery
+One day in the same place: the sun rises, crosses the sky and sets, and the stars come out. Everything is rendered live; nothing is baked.
+
+![Sunrise, noon, sunset and night from the same viewpoint](images/final_day_cycle.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/final_grass.jpg" alt="Grass at golden hour"></td>
+    <td width="50%"><img src="images/final_night.jpg" alt="Stars over the snowy range"></td>
+  </tr>
+  <tr>
+    <td align="center">About 160k 3D grass blades sway in the wind at golden hour</td>
+    <td align="center">Night: stars of varied size and color, moonlit snow</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/final_noon.jpg" alt="Noon over the valley"></td>
+    <td width="50%"><img src="images/final_benchmark_view.jpg" alt="Neural rocks in the benchmark view"></td>
+  </tr>
+  <tr>
+    <td align="center">Noon: snow on the slopes, dark rock where it is too steep</td>
+    <td align="center">Neural hash-grid rocks (benchmark view)</td>
+  </tr>
+</table>
+
+Every shot can be reproduced from the URL, for example the sunset above:
+`?view=-160,35,230,1.212,-0.06&time=0.742`. The options are `view=x,y,z,yaw,pitch` (camera), `time=` (fixed time of day in [0, 1)), `scale=` (render scale), `fly=1` (start the fly-through), `grass=0` and `ui=0` (hide the panel).
 
 ### What is new since Milestone 2
 - **Hash-grid neural rocks.** Each rock species is now a multi-resolution hash grid (12 levels, 2^15 entries per level, 2 features each, resolutions 4 to 256 over the training box) followed by a small 24→32→32→1 SiLU MLP, as in Instant-NGP. Grid features are blended with *smoothstep* weights instead of trilinear ones, so the SDF gradient (the shading normal) stays continuous across cell faces. The WGSL evaluator matches PyTorch to within 1.3e-6.

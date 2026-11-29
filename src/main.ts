@@ -19,6 +19,7 @@ import {
 import {loadRockModels, type RockModels} from './neural/rockModels';
 import {Renderer, type NetworkKind, type RockMode} from './renderer';
 import {FrameStats} from './stats';
+import {parseUrlOptions} from './urlOptions';
 
 const VERTICAL_FOV_RADIANS = (50 * Math.PI) / 180;
 const MAX_CAMERA_STEP_SECONDS = 0.1;
@@ -62,9 +63,11 @@ async function main(): Promise<void> {
       showFatalError(`WebGPU device lost: ${info.message}`);
   });
 
+  const options = parseUrlOptions(window.location.search);
+  options.warnings.forEach(warning => console.warn(warning));
   const networks = await loadNetworks();
   const renderer = new Renderer(gpu, networks);
-  const camera = new FlyCamera(canvas, INITIAL_POSE);
+  const camera = new FlyCamera(canvas, options.view ?? INITIAL_POSE);
   const stats = new FrameStats(document.body, renderer.gpuTimer);
   const settings: {
     renderScale: number;
@@ -75,15 +78,17 @@ async function main(): Promise<void> {
     animateDay: boolean;
     grass: boolean;
   } = {
-    renderScale: 0.5,
-    flyThrough: false,
-    timeOfDay: BENCHMARK_TIME_OF_DAY,
-    animateDay: true,
-    grass: true,
+    renderScale: options.renderScale ?? 0.5,
+    flyThrough: options.flyThrough ?? false,
+    timeOfDay: options.timeOfDay ?? BENCHMARK_TIME_OF_DAY,
+    animateDay: options.timeOfDay === undefined,
+    grass: options.grass ?? true,
     rocks: networks.has('hashGrid') ? 'hashGrid' : 'procedural',
     kernel: 'naive',
   };
   renderer.setRockMode(settings.rocks);
+  renderer.setGrassEnabled(settings.grass);
+  if (options.hideUi) document.body.classList.add('hide-ui');
   const benchmarkOutput = document.createElement('div');
   benchmarkOutput.className = 'benchmark-results';
   document.body.appendChild(benchmarkOutput);

@@ -61,6 +61,11 @@ fn rockFarBound(base: f32) -> f32 {
   return (base - ROCK_MAX_DISPLACEMENT) * ROCK_LIPSCHITZ_SCALE;
 }
 
+// The teacher never exceeds this: its displacement is at most ROCK_MAX_DISPLACEMENT.
+fn rockUpperBound(base: f32) -> f32 {
+  return (base + ROCK_MAX_DISPLACEMENT) * ROCK_LIPSCHITZ_SCALE;
+}
+
 // Procedural SDF of one species in local space. This is the teacher the neural SDF learns.
 // 某一种石头在局部空间的程序化 SDF，也就是神经 SDF 要学习的“老师”。
 fn rockLocalSdf(x: vec3f, species: u32) -> f32 {

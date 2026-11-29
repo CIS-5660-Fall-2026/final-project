@@ -297,7 +297,7 @@ fn renderScene(@builtin(global_invocation_id) id: vec3u,
     }
     info = vec2f(hit.distance, visibility);
     color = albedo * (sunLightColor(sun) * diffuse * 2.2 + ambientLight(sun, n) * 0.5);
-    color = mix(color, sky * 0.95, heightFog(origin, direction, hit.distance));
+    color = mix(color, fogColor(direction, sun) * 0.95, heightFog(origin, direction, hit.distance));
   }
   textureStore(outputTexture, id.xy, vec4f(color, 1.0));
   textureStore(sceneInfo, id.xy, vec4f(info, 0.0, 0.0));

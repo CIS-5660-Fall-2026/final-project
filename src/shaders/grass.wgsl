@@ -132,7 +132,7 @@ fn grassFragment(in: GrassVertex) -> @location(0) vec4f {
   let occlusion = mix(0.45, 1.0, along);
   var color = albedo * (direct + ambientLight(sun, up) * 0.5) * occlusion;
   let direction = toFragment / distance;
-  color = mix(color, skyColor(direction, sun) * 0.95,
+  color = mix(color, fogColor(direction, sun) * 0.95,
               heightFog(frame.cameraPosition, direction, distance));
   return vec4f(color, 1.0);
 }

@@ -14,7 +14,12 @@ fn rockShapeSdf(x: vec3f, species: u32) -> f32 {
   if (base > ROCK_BOUND_MARGIN) {
     return rockFarBound(base);
   }
-  return rockNeuralSdf(x, species);
+  // The teacher always lies between these analytic bounds, so the network is
+  // clamped to them: this removes "floaters", small blobs a network can predict
+  // in empty space, at the cost of one clamp.
+  // 老师函数总在这两个解析界之间，所以把网络输出夹在其中：去掉网络可能在空中
+  // 预测出的小块“漂浮物”，代价只是一次 clamp。
+  return clamp(rockNeuralSdf(x, species), rockFarBound(base), rockUpperBound(base));
 }
 
 // Returns min(best, distance to this cell's rock), skipping the terrain lookup and

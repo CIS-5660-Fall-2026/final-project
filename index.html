@@ -18,6 +18,8 @@
         color: #fff; background: #000c; font: 13px monospace; white-space: pre;
       }
       .benchmark-results:empty { display: none; }
+      /* ?ui=0: clean frames for screenshots and recordings. */
+      .hide-ui .frame-stats, .hide-ui .lil-gui { display: none; }
       .fatal-error {
         position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
         color: #f88; background: #000c; font: 16px sans-serif; text-align: center;
