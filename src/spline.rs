@@ -14,7 +14,7 @@ impl Plugin for SplinePlugin {
     }
 }
 
-fn build_curve(points: &[Vec3]) -> Option<CubicCurve<Vec3>> {
+pub fn build_curve(points: &[Vec3]) -> Option<CubicCurve<Vec3>> {
     CubicCardinalSpline::new_catmull_rom(points.iter().copied())
         .to_curve()
         .ok()
