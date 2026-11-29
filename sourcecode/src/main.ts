@@ -19,7 +19,7 @@ import fadeFragSrc from './shaders/fade-frag.glsl?raw';
 
 const PAPER = [0.96, 0.94, 0.89];
 const CELL_SIZE = 8;
-const MAX_PARTICLES = 50000;
+const MAX_PARTICLES = 150000;
 const IMAGE_MAX_SIZE = 512;
 const FOCUS_RADIUS = 16;
 const FADE_SCALE = 0.0001;
