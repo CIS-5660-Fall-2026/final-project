@@ -1,31 +1,32 @@
 @group(3) @binding(0) var u_DitherTex: texture_3d<f32>;
 @group(3) @binding(1) var u_DitherSampler: sampler;
+@group(3) @binding(2) var<uniform> params: Params;
 
 struct FragmentInput {
     @location(0) fs_Nor: vec3f,
     @location(1) fs_LightVec: vec3f,
-    @location(2) fs_Pos: vec3f
+    @location(2) fs_Pos: vec3f,
+    @location(3) fs_ObjNor: vec3f
 }
 
 @fragment
 fn main(input: FragmentInput) -> @location(0) vec4f
 {
     // tunable parameters
-    let u_DotScale = 10.0;
-    let u_ColorHighlight = vec3f(0.9020, 0.9961, 0.9961);
-    let u_ColorShadow = vec3f(0.204, 0.196, 0.106);
-    //let u_ColorHighlight = vec3f(1.0, 0.0, 0.0);
-    //let u_ColorShadow = vec3f(0.0, 0.0, 1.0);
+    let u_DotScale = params.mesh.dotScale;
+    let u_ColorHighlight = params.mesh.highlightColor.rgb;
+    let u_ColorShadow = params.mesh.shadowColor.rgb;
 
     // lighting
-    let diffuseTerm = dot(normalize(input.fs_Nor), normalize(input.fs_LightVec));
+    let lightVec = normalize(params.mesh.lightDir.xyz);
+    let diffuseTerm = dot(normalize(input.fs_Nor), lightVec);
     let ambientTerm = 0.1;
     let lightIntensity = mix(ambientTerm, 1.0, max(diffuseTerm, 0.0));
     // lightIntensity = 0.5;
 
     // get uv
     let pos = input.fs_Pos;
-    let nor = abs(normalize(input.fs_Nor));
+    let nor = abs(normalize(input.fs_ObjNor));
     var uv0: vec2f;
     if (nor.x > nor.y && nor.x > nor.z) {
         uv0 = pos.yz;

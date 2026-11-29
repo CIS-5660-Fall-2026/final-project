@@ -15,10 +15,11 @@ struct VertexOutput {
     @builtin(position) position: vec4f,
     @location(0) fs_Nor: vec3f,
     @location(1) fs_LightVec: vec3f,
-    @location(2) fs_Pos: vec3f
+    @location(2) fs_Pos: vec3f,
+    @location(3) fs_ObjNor: vec3f
 }
 
-const lightPos = vec3f(10.0, 10.0, 10.0);
+const lightPos = vec3f(-5.0, 1.0, 5.0);
 
 @vertex
 fn main(input: VertexInput) -> VertexOutput {
@@ -31,6 +32,7 @@ fn main(input: VertexInput) -> VertexOutput {
     output.fs_LightVec = lightPos - modelposition.xyz;
 
     output.position = camera.viewProjMat * modelposition;
+    output.fs_ObjNor = input.vs_Nor;
 
     return output;
 }

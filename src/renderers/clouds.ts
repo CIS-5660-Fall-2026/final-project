@@ -2,6 +2,7 @@ import * as renderer from '../renderer';
 import * as shaders from '../shaders/shaders';
 import { Stage } from '../stage/stage';
 import { generateDitherTextureData } from '../textures/ditherTexture';
+import { hexToRgb, sceneParams, PARAMS_BYTES, writeParams } from './parameters';
 
 export class CloudsRenderer extends renderer.Renderer {
     sceneUniformsBindGroupLayout: GPUBindGroupLayout;
@@ -21,6 +22,8 @@ export class CloudsRenderer extends renderer.Renderer {
 
     pipeline: GPURenderPipeline;     // clouds (fullscreen triangle)
     meshPipeline: GPURenderPipeline; // gltf mesh with dither shader
+
+    paramsBuffer: GPUBuffer;
 
     constructor(stage: Stage) {
         super(stage);
@@ -56,6 +59,12 @@ export class CloudsRenderer extends renderer.Renderer {
                     }
                 ]
             });
+
+        this.paramsBuffer = renderer.device.createBuffer({
+            label: "params uniform",
+            size: PARAMS_BYTES,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
 
         // ------------------------------------------------
         // Dither texture and sampler
@@ -146,6 +155,11 @@ export class CloudsRenderer extends renderer.Renderer {
                         sampler: {
                             type: "filtering"
                         }
+                    },
+                    {
+                        binding: 2,
+                        visibility: GPUShaderStage.FRAGMENT,
+                        buffer: { type: "uniform" }
                     }
                 ]
             });
@@ -163,6 +177,10 @@ export class CloudsRenderer extends renderer.Renderer {
                 {
                     binding: 1,
                     resource: this.ditherSampler
+                },
+                {
+                    binding: 2,
+                    resource: { buffer: this.paramsBuffer }
                 }
             ]
         });
@@ -237,7 +255,7 @@ export class CloudsRenderer extends renderer.Renderer {
                     label: "cloud fragment shader",
                     code: shaders.cloudsFragSrc
                 }),
-                entryPoint: "main",
+                entryPoint: "fs_main",
                 targets: [
                     {
                         format: renderer.canvasFormat,
@@ -288,7 +306,7 @@ export class CloudsRenderer extends renderer.Renderer {
                     label: "mesh vertex shader",
                     code: shaders.ditherVertSrc          // TODO: your name
                 }),
-                entryPoint: "vs_main",                   // TODO: your entry point
+                entryPoint: "main",                   // TODO: your entry point
                 buffers: [renderer.vertexBufferLayout]
             },
 
@@ -297,7 +315,7 @@ export class CloudsRenderer extends renderer.Renderer {
                     label: "mesh dither fragment shader",
                     code: shaders.ditherFragSrc          // TODO: your name
                 }),
-                entryPoint: "fs_main",                   // TODO: your entry point
+                entryPoint: "main",                   // TODO: your entry point
                 targets: [
                     {
                         format: renderer.canvasFormat
@@ -318,6 +336,8 @@ export class CloudsRenderer extends renderer.Renderer {
     }
 
     override draw() {
+        const bg = hexToRgb(sceneParams.backgroundColor);
+        writeParams(this.paramsBuffer);
         const encoder = renderer.device.createCommandEncoder();
 
         const canvasTextureView =
@@ -333,7 +353,7 @@ export class CloudsRenderer extends renderer.Renderer {
             colorAttachments: [
                 {
                     view: canvasTextureView,
-                    clearValue: [0.204, 0.196, 0.106, 1],
+                    clearValue: [bg[0], bg[1], bg[2], 1],
                     loadOp: "clear",
                     storeOp: "store"
                 }

@@ -32,6 +32,30 @@ struct CameraUniforms {
     invProjMat: mat4x4f
 }
 
+struct CloudParams {
+    highlightColor: vec4f,
+    shadowColor: vec4f,
+    dotScale: f32,
+    extinction: f32,
+    densityLow: f32,
+    densityHigh: f32,
+}
+
+struct MeshParams {
+    highlightColor: vec4f,
+    shadowColor: vec4f,
+    lightDir: vec4f,
+    dotScale: f32,
+    pad0: f32,
+    pad1: f32,
+    pad2: f32,
+}
+
+struct Params {
+    cloud: CloudParams,
+    mesh: MeshParams,
+}
+
 // CHECKITOUT: this special attenuation function ensures lights don't affect geometry outside the maximum light radius
 fn rangeAttenuation(distance: f32) -> f32 {
     return clamp(1.f - pow(distance / ${lightRadius}, 4.f), 0.f, 1.f) / (distance * distance);

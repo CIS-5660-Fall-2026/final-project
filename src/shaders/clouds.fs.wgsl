@@ -2,6 +2,7 @@
 
 @group(1) @binding(0) var u_DitherTex: texture_3d<f32>;
 @group(1) @binding(1) var u_DitherSampler: sampler;
+@group(1) @binding(2) var<uniform> params: Params;
 
 @group(2) @binding(0) var sceneDepth: texture_depth_2d;
 
@@ -10,23 +11,33 @@ struct FragmentInput {
     @location(0) ndc: vec2f
 }
 
-const NUM_STEPS: u32 = 64;
-const DOT_SCALE: f32 = 10.0;
-const ABSORPTION: f32 = 0.2;
-const SCATTERING: f32 = 0.1;
-const EXTINCTION: f32 = ABSORPTION + SCATTERING;
+var<private> DOT_SCALE: f32;
+var<private> EXTINCTION: f32;
+var<private> LIGHT_VEC: vec3f;
+var<private> HIGHLIGHT_COLOR: vec3f;
+var<private> SHADOW_COLOR: vec3f;
+var<private> DENSITY_LOW: f32;
+var<private> DENSITY_HIGH: f32;
 
-const BB_MIN: vec3f = vec3f(-62.5, -50.75, -62.5);
-const BB_MAX: vec3f = vec3f(12.5, 8.75, 12.5);
-const CLOUD_CENTER: vec3f = vec3f(-25.0, 2.5, -25.0);
+fn loadParams() {
+    DOT_SCALE = params.cloud.dotScale;
+    EXTINCTION = params.cloud.extinction;
+    LIGHT_VEC = normalize(vec3f(-1.0, -1.0, 1.0));
+    HIGHLIGHT_COLOR = params.cloud.highlightColor.rgb;
+    SHADOW_COLOR = params.cloud.shadowColor.rgb;
+    DENSITY_LOW = params.cloud.densityLow;
+    DENSITY_HIGH = params.cloud.densityHigh;
+}
+
+const NUM_STEPS: u32 = 64;
+const BB_MIN: vec3f = vec3f(-1e5, 5, -1e5);
+const BB_MAX: vec3f = vec3f(1e5, 70, 1e5);
+const MAX_MARCH_DIST: f32 = 150.0;
+const CLOUD_CENTER: vec3f = vec3f(0.0, 35.0, 0.0);
 const CLOUD_SCALE: f32 = 0.5;
 
 const SURFACE_THRESHOLD = 0.02;
 const NUM_BISECT_STEPS = 6;
-
-const LIGHT_VEC: vec3f = normalize(vec3f(1.0, 1.0, 1.0));
-const HIGHLIGHT_COLOR: vec3f = vec3f(0.9020, 0.9961, 0.9961);
-const SHADOW_COLOR: vec3f = vec3f(0.204, 0.196, 0.106);
 
 struct March {
     opacity: f32,
@@ -92,7 +103,8 @@ fn cloudDensity(p: vec3f) -> f32 {
     let detail = fbm(noiseP * 0.12);
 
     let density = shape - detail * 0.2;
-    let cloudShape = smoothstep(0.42, 0.62, density);
+    //let cloudShape = smoothstep(0.42, 0.62, density);
+    let cloudShape = smoothstep(DENSITY_LOW, DENSITY_HIGH, density);
 
     let height = (p.y - BB_MIN.y) / (BB_MAX.y - BB_MIN.y);
     let heightShape = smoothstep(0.0, 0.15, height) *(1.0 - smoothstep(0.75, 1.0, height));
@@ -150,7 +162,7 @@ fn rayMarchClouds(ro: vec3f, rd: vec3f, maxT: f32) -> March {
     // get start and end based on bounding box
     let startEndBB = intersectBB(ro, rd);
     let tStart = max(0.0, startEndBB.x);
-    let tEnd = min(startEndBB.y, maxT);
+    let tEnd = min(min(startEndBB.y, maxT), tStart + MAX_MARCH_DIST);
     if (tEnd <= tStart) {
         return finalMarch;
     }
@@ -232,8 +244,10 @@ fn projectUV(p: vec3f, nor: vec3f) -> vec2f {
 @fragment
 fn fs_main(in: FragmentInput) -> @location(0) vec4f
 {
+    loadParams();
+
     // get ray origin and direction
-    let ndc = vec2f(in.ndc.x, -in.ndc.y);
+    let ndc = in.ndc;
     let farPoint = cameraUniforms.invViewProjMat * vec4f(ndc, 1.0, 1.0);
     let worldFar = farPoint.xyz / farPoint.w;
     let ro = (cameraUniforms.invViewMat * vec4f(0.0, 0.0, 0.0, 1.0)).xyz;
