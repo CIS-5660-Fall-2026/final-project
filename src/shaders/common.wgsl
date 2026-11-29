@@ -51,9 +51,15 @@ struct MeshParams {
     pad2: f32,
 }
 
+struct PlaneParams {
+    highlightColor: vec4f,
+    shadowColor: vec4f,
+}
+
 struct Params {
     cloud: CloudParams,
     mesh: MeshParams,
+    plane: PlaneParams,
 }
 
 // CHECKITOUT: this special attenuation function ensures lights don't affect geometry outside the maximum light radius

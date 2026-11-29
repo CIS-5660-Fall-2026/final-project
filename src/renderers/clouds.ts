@@ -1,8 +1,9 @@
+import { mat4 } from 'wgpu-matrix';
 import * as renderer from '../renderer';
 import * as shaders from '../shaders/shaders';
 import { Stage } from '../stage/stage';
 import { generateDitherTextureData } from '../textures/ditherTexture';
-import { hexToRgb, sceneParams, PARAMS_BYTES, writeParams } from './parameters';
+import { hexToRgb, sceneParams, planeParams, PARAMS_BYTES, writeParams } from './parameters';
 
 export class CloudsRenderer extends renderer.Renderer {
     sceneUniformsBindGroupLayout: GPUBindGroupLayout;
@@ -20,10 +21,19 @@ export class CloudsRenderer extends renderer.Renderer {
     depthBindGroupLayout: GPUBindGroupLayout;
     depthBindGroup: GPUBindGroup;
 
-    pipeline: GPURenderPipeline;     // clouds (fullscreen triangle)
-    meshPipeline: GPURenderPipeline; // gltf mesh with dither shader
+    pipeline: GPURenderPipeline;      // clouds (fullscreen triangle)
+    meshPipeline: GPURenderPipeline;  // gltf mesh with dither shader
+    planePipeline: GPURenderPipeline; // same shader, isPlane = true (own colors)
 
     paramsBuffer: GPUBuffer;
+
+    // ground plane under the ship
+    planeVertexBuffer: GPUBuffer;
+    planeIndexBuffer: GPUBuffer;
+    planeModelBuffer: GPUBuffer;
+    planeModelData = new Float32Array(16);
+    planeModelBindGroup: GPUBindGroup;
+    planeMaterialBindGroup: GPUBindGroup;
 
     constructor(stage: Stage) {
         super(stage);
@@ -59,6 +69,10 @@ export class CloudsRenderer extends renderer.Renderer {
                     }
                 ]
             });
+
+        // ------------------------------------------------
+        // GUI parameters uniform buffer
+        // ------------------------------------------------
 
         this.paramsBuffer = renderer.device.createBuffer({
             label: "params uniform",
@@ -282,14 +296,95 @@ export class CloudsRenderer extends renderer.Renderer {
         });
 
         // ------------------------------------------------
-        // Mesh pipeline (gltf scene with the dither shader)
-        //
-        // TODO: the shader names and bind group indices below are
-        // guesses. Match them to your DitherRenderer / dither shaders.
+        // Mesh + plane pipelines (same shaders, different override)
         // ------------------------------------------------
 
-        this.meshPipeline = renderer.device.createRenderPipeline({
-            label: "mesh dither pipeline",
+        this.meshPipeline = this.createMeshPipeline(false);
+        this.planePipeline = this.createMeshPipeline(true);
+
+        // ------------------------------------------------
+        // Ground plane geometry (vertex layout: pos, normal, uv)
+        // ------------------------------------------------
+
+        const half = 500;
+        const planeVerts = new Float32Array([
+            // pos              normal     uv
+            -half, 0, -half,    0, 1, 0,   0, 0,
+             half, 0, -half,    0, 1, 0,   1, 0,
+             half, 0,  half,    0, 1, 0,   1, 1,
+            -half, 0,  half,    0, 1, 0,   0, 1,
+        ]);
+        const planeIndices = new Uint32Array([0, 2, 1, 0, 3, 2]);
+
+        this.planeVertexBuffer = renderer.device.createBuffer({
+            label: "plane vertex buffer",
+            size: planeVerts.byteLength,
+            usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
+        });
+        renderer.device.queue.writeBuffer(this.planeVertexBuffer, 0, planeVerts);
+
+        this.planeIndexBuffer = renderer.device.createBuffer({
+            label: "plane index buffer",
+            size: planeIndices.byteLength,
+            usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST
+        });
+        renderer.device.queue.writeBuffer(this.planeIndexBuffer, 0, planeIndices);
+
+        this.planeModelBuffer = renderer.device.createBuffer({
+            label: "plane model matrix",
+            size: 16 * 4,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST
+        });
+
+        this.planeModelBindGroup = renderer.device.createBindGroup({
+            label: "plane model bind group",
+            layout: renderer.modelBindGroupLayout,
+            entries: [
+                {
+                    binding: 0,
+                    resource: { buffer: this.planeModelBuffer }
+                }
+            ]
+        });
+
+        // The dither shader never reads the material, but the pipeline layout
+        // still needs a bind group in slot 2, so give the plane a 1x1 white one.
+        const whiteTexture = renderer.device.createTexture({
+            label: "plane dummy texture",
+            size: [1, 1],
+            format: "rgba8unorm",
+            usage:
+                GPUTextureUsage.TEXTURE_BINDING |
+                GPUTextureUsage.COPY_DST
+        });
+        renderer.device.queue.writeTexture(
+            { texture: whiteTexture },
+            new Uint8Array([255, 255, 255, 255]),
+            { bytesPerRow: 4 },
+            [1, 1]
+        );
+
+        this.planeMaterialBindGroup = renderer.device.createBindGroup({
+            label: "plane material bind group",
+            layout: renderer.materialBindGroupLayout,
+            entries: [
+                {
+                    binding: 0,
+                    resource: whiteTexture.createView()
+                },
+                {
+                    binding: 1,
+                    resource: renderer.device.createSampler()
+                }
+            ]
+        });
+    }
+
+    // Builds the mesh dither pipeline. The plane uses the exact same shaders;
+    // the `isPlane` override in the fragment shader switches it to the plane colors.
+    private createMeshPipeline(isPlane: boolean): GPURenderPipeline {
+        return renderer.device.createRenderPipeline({
+            label: isPlane ? "plane dither pipeline" : "mesh dither pipeline",
 
             layout: renderer.device.createPipelineLayout({
                 label: "mesh pipeline layout",
@@ -297,25 +392,26 @@ export class CloudsRenderer extends renderer.Renderer {
                     this.sceneUniformsBindGroupLayout,   // group 0: camera
                     renderer.modelBindGroupLayout,       // group 1: model matrix
                     renderer.materialBindGroupLayout,    // group 2: diffuse tex + sampler
-                    this.ditherBindGroupLayout           // group 3: dither texture
+                    this.ditherBindGroupLayout           // group 3: dither texture + params
                 ]
             }),
 
             vertex: {
                 module: renderer.device.createShaderModule({
                     label: "mesh vertex shader",
-                    code: shaders.ditherVertSrc          // TODO: your name
+                    code: shaders.ditherVertSrc
                 }),
-                entryPoint: "main",                   // TODO: your entry point
+                entryPoint: "main",
                 buffers: [renderer.vertexBufferLayout]
             },
 
             fragment: {
                 module: renderer.device.createShaderModule({
                     label: "mesh dither fragment shader",
-                    code: shaders.ditherFragSrc          // TODO: your name
+                    code: shaders.ditherFragSrc
                 }),
-                entryPoint: "main",                   // TODO: your entry point
+                entryPoint: "main",
+                constants: { isPlane: isPlane ? 1 : 0 },
                 targets: [
                     {
                         format: renderer.canvasFormat
@@ -337,14 +433,20 @@ export class CloudsRenderer extends renderer.Renderer {
 
     override draw() {
         const bg = hexToRgb(sceneParams.backgroundColor);
+
+        // upload GUI parameters, and move the plane to its current height
         writeParams(this.paramsBuffer);
+        const m = this.planeModelData;
+        m.set([1, 0, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, planeParams.height, 0, 1]);
+        renderer.device.queue.writeBuffer(this.planeModelBuffer, 0, m);
         const encoder = renderer.device.createCommandEncoder();
 
         const canvasTextureView =
             renderer.context.getCurrentTexture().createView();
 
         // ------------------------------------------------
-        // Pass 1: mesh. Clears color to the sky and writes depth.
+        // Pass 1: ship + plane. Clears color to the background
+        // and writes depth.
         // ------------------------------------------------
 
         const meshPass = encoder.beginRenderPass({
@@ -367,6 +469,7 @@ export class CloudsRenderer extends renderer.Renderer {
             }
         });
 
+        // ship
         meshPass.setPipeline(this.meshPipeline);
 
         meshPass.setBindGroup(
@@ -389,10 +492,27 @@ export class CloudsRenderer extends renderer.Renderer {
             }
         );
 
+        // plane
+        if (planeParams.visible) {
+            meshPass.setPipeline(this.planePipeline);
+
+            meshPass.setBindGroup(
+                shaders.constants.bindGroup_scene,
+                this.sceneUniformsBindGroup
+            );
+            meshPass.setBindGroup(1, this.planeModelBindGroup);
+            meshPass.setBindGroup(2, this.planeMaterialBindGroup);
+            meshPass.setBindGroup(3, this.ditherBindGroup);
+
+            meshPass.setVertexBuffer(0, this.planeVertexBuffer);
+            meshPass.setIndexBuffer(this.planeIndexBuffer, "uint32");
+            meshPass.drawIndexed(6);
+        }
+
         meshPass.end();
 
         // ------------------------------------------------
-        // Pass 2: clouds, raymarched up to the mesh depth and
+        // Pass 2: clouds, raymarched up to the scene depth and
         // blended over the mesh color.
         // ------------------------------------------------
 
@@ -416,7 +536,7 @@ export class CloudsRenderer extends renderer.Renderer {
             this.sceneUniformsBindGroup
         );
 
-        // Group 1: Dither texture
+        // Group 1: Dither texture + params
         cloudPass.setBindGroup(1, this.ditherBindGroup);
 
         // Group 2: Scene depth

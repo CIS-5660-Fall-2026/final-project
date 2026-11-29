@@ -9,13 +9,15 @@ struct FragmentInput {
     @location(3) fs_ObjNor: vec3f
 }
 
+override isPlane: bool = false;
+
 @fragment
 fn main(input: FragmentInput) -> @location(0) vec4f
 {
     // tunable parameters
     let u_DotScale = params.mesh.dotScale;
-    let u_ColorHighlight = params.mesh.highlightColor.rgb;
-    let u_ColorShadow = params.mesh.shadowColor.rgb;
+    let u_ColorHighlight = select(params.mesh.highlightColor.rgb, params.plane.highlightColor.rgb, isPlane);
+    let u_ColorShadow = select(params.mesh.shadowColor.rgb, params.plane.shadowColor.rgb, isPlane);
 
     // lighting
     let lightVec = normalize(params.mesh.lightDir.xyz);

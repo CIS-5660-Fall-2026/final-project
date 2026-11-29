@@ -23,7 +23,14 @@ export const sceneParams = {
     backgroundColor: '#34321b',
 };
 
-const PARAMS_FLOATS = 28;
+export const planeParams = {
+    visible: true,
+    height: -1.0,
+    highlightColor: '#2a2d3c',
+    shadowColor: '#07090e',
+};
+
+const PARAMS_FLOATS = 36;
 export const PARAMS_BYTES = PARAMS_FLOATS * 4;
 
 const packed = new Float32Array(PARAMS_FLOATS);
@@ -51,7 +58,7 @@ export function writeParams(buffer: GPUBuffer) {
     packed[8] = c.dotScale;
     packed[9] = c.extinction;
     packed[10] = c.densityLow;
-    packed[11] = Math.max(c.densityHigh, c.densityLow + 0.01); // smoothstep needs edge0 < edge1
+    packed[11] = Math.max(c.densityHigh, c.densityLow + 0.01);
 
     // mesh
     packColor(12, m.highlightColor);
@@ -61,6 +68,10 @@ export function writeParams(buffer: GPUBuffer) {
     packed[22] = m.lightZ;
     packed[23] = 0;
     packed[24] = m.dotScale;
+
+    // plane
+    packColor(28, planeParams.highlightColor);
+    packColor(32, planeParams.shadowColor);
 
     device.queue.writeBuffer(buffer, 0, packed);
 }
@@ -85,6 +96,13 @@ export function setupGui() {
     mesh.add(meshParams, 'lightY', -2, 2, 0.02);
     mesh.add(meshParams, 'lightZ', -2, 2, 0.02);
     mesh.open();
+
+    const plane = gui.addFolder('Plane');
+    plane.add(planeParams, 'visible').name('Visible');
+    plane.add(planeParams, 'height', -50, 50, 0.1).name('Height');
+    plane.addColor(planeParams, 'highlightColor').name('Highlight');
+    plane.addColor(planeParams, 'shadowColor').name('Shadow');
+    plane.open();
 
     const scene = gui.addFolder('Scene');
     scene.addColor(sceneParams, 'backgroundColor').name('Background');
