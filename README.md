@@ -6,64 +6,116 @@
 
 ## Introduction
 
-I love the visual chaos of celestial bodies pulling each other in, growing, and blowing apart. I also enjoy GPU programming, so this project is a chance to build a tiny universe while exploring parallel simulation and performance optimization!
+CosmicChaos is a 3D gravity sandbox built with WebGPU. Rocks clump together, grow into stars, and burst into pieces that start the cycle again.
 
-## Goal
+Click the scene to look around with the mouse and fly with **WASD**. Try a new seed or body count, and switch algorithms under **Performance → Simulation**.
 
-Build a 3D gravity sandbox in WebGPU where bodies attract each other, collide, merge, and eventually explode into smaller fragments. A tiny universe with plenty of opportunities for chaos!
+## Gallery
+
+| Before ignition | Starlight on nearby rocks |
+| --- | --- |
+| ![A dark initial cloud of rocks with glowing red cracks](img/bodies-init.png) | ![A blue-white star illuminating nearby cracked rocks](img/stars-rocks.png) |
+| Faint cracks are already visible in the dark. | A blue-white star lights up the rocks around it. |
+
+| Warm star | Hotter blue-white star |
+| --- | --- |
+| ![An orange star among dark rocks and smaller stars](img/stars-1.png) | ![A blue-white star with a mottled surface](img/stars-2.png) |
+| Each star gets its own color when it lights up. | The hottest patches glow almost white. |
+
+| 10,000 starting bodies, wide view | 10,000 starting bodies, inside the cloud |
+| --- | --- |
+| ![Wide view of a dense cloud of colorful stars and rocks](img/bodies-10k-far.png) | ![Close view of glowing stars and rocks in the dense cloud](img/bodies-10k-close.png) |
+
+- Watch stars pull in nearby rocks and then burst. [Collapse and explosions (17 s MP4)](img/explosions.mp4)
+- Start among the rocks and pull back to see the whole cloud. [From close up to the whole cloud (14 s MP4)](img/close-to-far.mp4)
+
+## Simulation
+
+The simulation runs in fixed **1/120 s** leapfrog steps. Bodies move half a step, get a kick from softened gravity, then move the other half.
+
+- **Gravity.** In the naive solver, each thread loads every other body. Tiling lets threads in a workgroup share those reads. Source splitting gives workgroups eight ranges of tiles to process in parallel. A final pass adds up their partial accelerations.
+- **Collision.** The baseline checks every pair. A spatial grid narrows the sphere tests to nearby cells. Cluster pairs spread crowded cells across more workgroups and let threads share candidate data.
+- **Absorption.** Bigger bodies gradually absorb smaller ones they overlap. The baseline scans the whole buffer for donors. Packing donors into lists gives each receiver just the bodies it needs to check.
+- **Compaction.** The serial version packs survivors one at a time. A prefix scan gives each survivor a slot so they can all move in parallel.
+- **Explosion.** Stars pull their neighbors in before they burst. The baseline handles each explosion in turn. The parallel version packs active events, uses a scan to make room for fragments, and uses a reduction to work out each fragment's share of the mass.
+
+Scans find write offsets for packed lists and stream compaction. Reductions combine grid bounds, partial accelerations, and fragment weights. Indirect dispatch and drawing use the live body count right on the GPU.
+
+### Simulation performance
+
+The final benchmark uses the Milestone 2 setup at **2560 × 1440** on an **RTX 3090** in headless **Chrome 158**. Each run used seed 0, 5,000 bodies, default settings, and a fixed camera. Stage times come from WebGPU timestamps over 900 frames, from simulated seconds 10 to 25. Each frame had two physics steps and one surface render.
+
+**Tiled + Grid** runs the Milestone 2 algorithms in the final build. **All Optimizations** turns on source splitting and cluster pairs too.
+
+| Timing (ms/frame) | Baseline | Tiled + Grid | All Optimizations |
+| --- | ---: | ---: | ---: |
+| Half-step drift | 0.018 | 0.013 | 0.024 |
+| Gravity and integration | 2.862 | 0.841 | 0.291 |
+| Collision detection | 2.761 | 0.763 | 0.331 |
+| Absorption | 2.255 | 0.211 | 0.258 |
+| Compaction | 6.718 | 0.093 | 0.116 |
+| Explosion | 8.045 | 0.171 | 0.250 |
+| Dispatch size and step counter | 0.005 | 0.003 | 0.004 |
+| **Simulation total** | **22.666** | **2.128** | **1.319** |
+| **Mean whole-frame GPU time** | **27.051** | **6.451** | **5.646** |
+| **Median whole-frame GPU time** | **21.14** | **5.66** | **5.17** |
+
+- The simulation runs **17.2× faster** than Baseline. Compaction and explosions saved the most time.
+- All Optimizations spends **38% less time in simulation** than Tiled + Grid. Average gravity time fell from **0.841 to 0.291 ms**, and the 95th-percentile collision time fell from **2.640 to 0.901 ms**.
+
+## Rendering
+
+Rocks and stars share an instanced sphere mesh. Seeded hashes give each body its own look, and 3D Perlin noise adds patterns that spin with it.
+
+- **Rocks.** Layered fBm noise varies the color, and bump mapping makes the surface look rough. Noise shapes the cracks, which glow brighter as the rock gains mass.
+- **Stars.** The shader picks an HSV color from each star's seed and converts it to linear RGB. The hottest patches glow whiter. Each star also acts as a point light that fades with distance.
+- **Post-processing.** Bloom blurs the bright areas in two passes at half resolution. The final pass adds the glow back in, then applies exposure and tone mapping.
+
+| Bloom strength 0 | Bloom strength 0.5 | Bloom strength 1 |
+| --- | --- | --- |
+| ![Stars with no bloom](img/bloom-0.png) | ![Stars with a soft bloom halo](img/bloom-0.5.png) | ![Stars with a stronger bloom halo](img/bloom-1.png) |
+
+### Rendering performance
+
+With the final preset, rendering took about three quarters of the GPU time. Most of that went into drawing and shading the bodies.
+
+| Stage | Baseline (mean ms/frame) | Tiled + Grid (mean ms/frame) | All Optimizations (mean ms/frame) |
+| --- | ---: | ---: | ---: |
+| Collect star lights | 0.009 | 0.007 | 0.008 |
+| Body drawing and surface shading | 3.964 | 3.911 | 3.914 |
+| Bloom | 0.326 | 0.321 | 0.321 |
+| Compositing and tone mapping | 0.040 | 0.039 | 0.039 |
+| **Rendering total** | **4.377** | **4.318** | **4.322** |
+
+The lighting test renders the same **60 snapshots** at three **Star Mass** settings. Lower the threshold and more bodies light up, so each rock pixel has more lights to check.
+
+| Star Mass | Mean star lights per frame | Mean rendering time | 95th percentile |
+| ---: | ---: | ---: | ---: |
+| 80 | 20.8 | 4.56 ms | 6.51 ms |
+| 40 | 74.2 | 5.96 ms | 10.00 ms |
+| 20 | 452.1 | 14.58 ms | 18.21 ms |
+
+## Postmortem
+
+I hit the core goal of building an explorable scene where rocks attract, grow into stars, and burst back into fragments. I also reached the 10,000-body scene I was aiming for.
+
+After Milestone 2, I had planned to spend most of my time on a new lighting pipeline. Profiling showed that tiled gravity launched relatively few workgroups and that dense grid cells could leave collision threads with very different amounts of work. So, I spent the remaining simulation time on source splitting and cluster pairs, and used procedural bump mapping to give rocks more surface detail for the final render.
+
+### Future improvements
+
+- **Performance.** Cull lights with clustered Forward+ or deferred lighting, simplify distant bodies with LOD, and try Barnes–Hut gravity for bigger scenes.
+- **Simulation.** Add black holes, let tidal forces tear bodies apart, and give fragments more varied orbits.
+- **Visuals.** Use vertex displacement for rougher rock silhouettes, add craters, and try blackbody colors for stars.
 
 ## Inspiration / Reference
 
-**[Collider — Robert Hodgin](https://roberthodgin.com/project/collider)** is my main visual and behavioral reference. I like its cycle of attraction, growth, ignition, and explosion, especially how glowing bodies stand out among smaller particles.
+Robert Hodgin's *Collider* gave me the idea for the cycle of attraction, growth, and explosions. [Collider](https://roberthodgin.com/project/collider)
 
-![Collider by Robert Hodgin](https://roberthodgin.com/v2/wp-content/uploads/2020/05/collider_screen_shot_02.png)
+The WGSL gravity solver draws on the softening and shared-memory tiling in Lars Nyland, Mark Harris, and Jan Prins's CUDA chapter. [Fast N-Body Simulation with CUDA, GPU Gems 3](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-31-fast-n-body-simulation-cuda)
 
-*Reference image: Robert Hodgin, Collider.*
+The cluster-pair idea comes from Szilárd Páll and Berk Hess's work on GROMACS. [A flexible algorithm for calculating pair interactions on SIMD architectures](https://arxiv.org/abs/1306.1737)
 
-**[Fast N-Body Simulation with CUDA — GPU Gems 3, Chapter 31](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-31-fast-n-body-simulation-cuda)** by Lars Nyland, Mark Harris, and Jan Prins is my main technical reference. I'll adapt its gravitational softening and tiled shared-memory computation to WGSL.
-
-![Tiled N-body computation](https://developer.download.nvidia.com/books/gpugems3/31fig02.jpg)
-
-*Reference diagram: GPU Gems 3, Figure 31-2.*
-
-## Specification
-
-The core simulation features are mutual gravity, collisions, merging, and explosions. I’m aiming for around 10k+ planets and stars, depending on performance. I’ll compare a naive all-pairs solver with a tiled solver that reuses data in workgroup memory.
-
-Planets and stars will have procedurally generated appearances inspired by real celestial bodies, with varied colors, surface patterns, and glowing effects.
-
-### Presentation
-
-The final product will run in a web browser, allowing users to explore the tiny universe with a movable camera. Controls will adjust simulation speed, gravity strength, the explosion threshold, and the initial number of bodies.
-
-If time allows, I’ll add interactions such as clicking a body to trigger an explosion or using the mouse to apply an external force.
-
-### Visual Assets
-
-No external visual assets are needed. Planets and stars will be generated procedurally using mass, color, and a random seed. Noise-based shaders will create surface patterns and variation.
-
-## Techniques
-
-- **Gravity and integration:** Use softened Newtonian gravity and fixed-timestep leapfrog integration, following the GPU Gems chapter linked above.
-- **Parallel computation:** Compare naive all-pairs gravity with a tiled version that loads body data into WGSL workgroup memory for reuse.
-- **Collisions and merging:** Detect overlapping spheres, select non-conflicting pairs, and apply merges in separate compute passes.
-- **Explosions:** Split bodies above a mass threshold into fragments, distributing the parent's mass and reusing inactive slots in a fixed-capacity GPU pool.
-- **Rendering:** Read body data directly from GPU buffers for instanced rendering. Noise-based surface patterns, emission, and bloom will give planets and stars their appearance.
-
-## Design
-
-Compute passes update the body state on the GPU. The rendering pipeline reads the updated buffers directly to draw the bodies and apply bloom.
-
-![Program Structure](program-structure.svg)
-
-## Timeline
-
-This is a solo project, so I'll handle simulation, rendering, interaction, and performance testing.
-
-- **Week 1 — by Nov 11:** Set up WebGPU, camera controls, and procedural body generation. Implement the naive gravity solver, motion integration, and basic collision detection.
-- **Week 2 — by Nov 18:** Implement merging, explosions, and fragment recycling. Add the tiled gravity solver and compare its performance with the naive version.
-- **Week 3 — by Nov 23:** Finish procedural surfaces, glow, and simulation controls. Test larger body counts, fix simulation issues, and finalize the core features.
-- **Week 4 — by Nov 30:** Polish the visuals and scene presets, add optional interactions if time permits, and prepare the browser demo, video, and final writeup.
+The 3D gradient hash comes from my fireball assignment. The seed hash uses Chris Wellons's `lowbias32`. [Procedural Fireball](https://github.com/JamesLiu12/hw01-fireball) · [Prospecting for Hash Functions](https://nullprogram.com/blog/2018/07/31/)
 
 ## Milestone #1
 
