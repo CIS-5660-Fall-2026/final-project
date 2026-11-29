@@ -11,8 +11,8 @@ const historyBlendWeightStill: f32 = 0.95;
 const historyBlendWeightMoving: f32 = 0.7;
 const motionSensitivity: f32 = 8.0;
 
-const sunStepCount: u32 = 6u;
-const sunMarchLength: f32 = 5.0;
+const sunStepCount: u32 = 200u;
+const sunMarchLength: f32 = 20.0;
 const sunStepSize: f32 = sunMarchLength / f32(sunStepCount);
 
 // Henyey-Greenstein phase function -- calculates the proportion of light that
@@ -29,7 +29,7 @@ fn sampleExtinction(worldPos: vec3f) -> f32 {
     let clip: vec4f = camera.viewProjMat * vec4f(worldPos, 1.0);
     let viewZ: f32 = clip.w;
 
-    var extinction: f32 = 0.0;
+    var extinction: f32 = -1.0;
 
     // Is this world position at a depth where we store volumetric data?
     if (viewZ >= volume.volumeNearZ
@@ -64,7 +64,19 @@ fn computeSunTransmittance(worldPos: vec3f) -> f32 {
 
     for (var i = 0u; i < sunStepCount; i++) {
         let rayPos: vec3f = worldPos + (sunStepSize * (f32(i) + volume.sampleJitter) * volume.sunDirection);
-        opticalThickness += sunStepSize * sampleExtinction(rayPos);
+        let extinction: f32 = sampleExtinction(rayPos);
+
+        if (extinction < 0.0)
+        {
+            break;
+        }
+
+        opticalThickness += sunStepSize * extinction;
+
+        if (opticalThickness > 5.0)
+        {
+            break;
+        }
     }
 
     return exp(-opticalThickness);
