@@ -7,7 +7,7 @@
 @group(${bindGroup_volumetric}) @binding(6) var lightingHistory: texture_3d<f32>;
 @group(${bindGroup_volumetric}) @binding(7) var volumeSampler: sampler;
 
-const historyBlendWeightStill: f32 = 0.95;
+const historyBlendWeightStill: f32 = 0.98;
 const historyBlendWeightMoving: f32 = 0.7;
 const motionSensitivity: f32 = 8.0;
 
@@ -59,11 +59,11 @@ fn sampleExtinction(worldPos: vec3f) -> f32 {
 
 // Using Beer-Lambert's Law, compute the fraction of sunlight that traverses our ray march 
 // distance without being absorbed or scattered away
-fn computeSunTransmittance(worldPos: vec3f) -> f32 {
+fn computeSunTransmittance(worldPos: vec3f, sampleJitter: f32) -> f32 {
     var opticalThickness: f32 = 0.0;
 
     for (var i = 0u; i < sunStepCount; i++) {
-        let rayPos: vec3f = worldPos + (sunStepSize * (f32(i) + volume.sampleJitter) * volume.sunDirection);
+        let rayPos: vec3f = worldPos + (sunStepSize * (f32(i) + sampleJitter) * volume.sunDirection);
         let extinction: f32 = sampleExtinction(rayPos);
 
         if (extinction < 0.0)
@@ -149,11 +149,12 @@ fn computeScatteredLight(@builtin(global_invocation_id) id: vec3u) {
         }
         
         if (volume.sunIntensity * volume.fogSunScale > 0.0) {
-            totalLightContrib += volume.sunColor 
-            * volume.sunIntensity
-            * volume.fogSunScale
-            * computeSunTransmittance(jitteredWorldPos)
-            * phase(volume.sunDirection, vecToCamera, volume.phaseG);
+            let sunContrib: vec3f = volume.sunColor 
+                * volume.sunIntensity
+                * volume.fogSunScale
+                * computeSunTransmittance(jitteredWorldPos, volume.sampleJitter)
+                * phase(volume.sunDirection, vecToCamera, volume.phaseG);
+            totalLightContrib += clamp(sunContrib, vec3f(0.0), vec3f(1.0));
         }
 
         totalLightContrib += volume.ambientLightColor;
