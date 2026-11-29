@@ -40,18 +40,22 @@ fn hashGridLevel(unit: vec3f, level: u32, levelBase: u32) -> vec2f {
   return sum;
 }
 
+// Maps local rock space to [0, 1]^3 over the training box.
+fn hashGridUnit(x: vec3f) -> vec3f {
+  return clamp((x / HG_BOX_HALF_EXTENT + 1.0) * 0.5, vec3f(0.0), vec3f(1.0));
+}
+
+fn hashGridLevelBase(species: u32, level: u32) -> u32 {
+  return (species * HG_LEVELS + level) * HG_TABLE_SIZE;
+}
+
 fn hashGridEncoding(x: vec3f, species: u32) -> array<f32, NN_INPUT_DIM> {
   var features: array<f32, NN_INPUT_DIM>;
-  let unit = clamp((x / HG_BOX_HALF_EXTENT + 1.0) * 0.5, vec3f(0.0), vec3f(1.0));
+  let unit = hashGridUnit(x);
   for (var level = 0u; level < HG_LEVELS; level++) {
-    let levelBase = (species * HG_LEVELS + level) * HG_TABLE_SIZE;
-    let value = hashGridLevel(unit, level, levelBase);
+    let value = hashGridLevel(unit, level, hashGridLevelBase(species, level));
     features[2u * level] = value.x;
     features[2u * level + 1u] = value.y;
   }
   return features;
-}
-
-fn rockNeuralSdf(x: vec3f, species: u32) -> f32 {
-  return mlpForward(hashGridEncoding(x, species), species);
 }

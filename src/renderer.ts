@@ -3,7 +3,7 @@ import type {GpuContext} from './gpu/context';
 import {GpuTimer} from './gpu/gpuTimer';
 import {createShaderModule} from './gpu/shader';
 import {
-  isKernelSupported,
+  isKernelPracticalForRendering,
   KERNEL_NAMES,
   KERNEL_VARIANTS,
   networkShader,
@@ -189,7 +189,11 @@ export class Renderer {
   supportedKernels(mode: RockMode): KernelName[] {
     const network = this.network(mode);
     return KERNEL_NAMES.filter(name =>
-      isKernelSupported(network.models, KERNEL_VARIANTS[name], this.device),
+      isKernelPracticalForRendering(
+        network.models,
+        KERNEL_VARIANTS[name],
+        this.device,
+      ),
     );
   }
 

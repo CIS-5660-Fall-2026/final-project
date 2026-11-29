@@ -29,7 +29,3 @@ fn positionalEncoding(x: vec3f) -> array<f32, NN_INPUT_DIM> {
   }
   return features;
 }
-
-fn rockNeuralSdf(x: vec3f, species: u32) -> f32 {
-  return mlpForward(positionalEncoding(x), species);
-}

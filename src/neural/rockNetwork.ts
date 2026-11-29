@@ -8,6 +8,7 @@ import mlpSource from '../shaders/neural/mlp.wgsl?raw';
 import positionalSource from '../shaders/neural/positional.wgsl?raw';
 import {toFloat16Array} from './float16';
 import type {NetworkArchitecture, RockModels} from './rockModels';
+import {rockNeuralSdfWgsl} from './unrolledShader';
 
 export type Precision = 'f32' | 'f16';
 export type WeightLocation = 'storage' | 'workgroup';
@@ -18,13 +19,17 @@ export interface KernelVariant {
   readonly weights: WeightLocation;
   /** Storage precision of all parameters; arithmetic is always f32. */
   readonly precision: Precision;
+  /** Loops over arrays, or straight-line code generated per network. */
+  readonly unrolled: boolean;
 }
 
 export const KERNEL_VARIANTS = {
-  naive: {weights: 'storage', precision: 'f32'},
-  'shared weights': {weights: 'workgroup', precision: 'f32'},
-  fp16: {weights: 'storage', precision: 'f16'},
-  'fp16 + shared': {weights: 'workgroup', precision: 'f16'},
+  naive: {weights: 'storage', precision: 'f32', unrolled: false},
+  'shared weights': {weights: 'workgroup', precision: 'f32', unrolled: false},
+  fp16: {weights: 'storage', precision: 'f16', unrolled: false},
+  'fp16 + shared': {weights: 'workgroup', precision: 'f16', unrolled: false},
+  unrolled: {weights: 'storage', precision: 'f32', unrolled: true},
+  'unrolled + fp16': {weights: 'storage', precision: 'f16', unrolled: true},
 } as const satisfies Readonly<Record<string, KernelVariant>>;
 
 export type KernelName = keyof typeof KERNEL_VARIANTS;
@@ -68,6 +73,26 @@ export function isKernelSupported(
   );
 }
 
+// The ray marcher inlines the rock SDF at several call sites, so an unrolled
+// network multiplies shader size. The 64-wide positional MLP (6785 weights)
+// already takes minutes to compile unrolled in a standalone kernel.
+// 光线步进器会在多个调用点内联石头 SDF，展开后的网络会让 shader 体积成倍增长。
+// 64 宽的位置编码 MLP（6785 个权重）即使在单独的 kernel 里展开编译也要几分钟。
+const MAX_UNROLLED_MLP_FLOATS_FOR_RENDERING = 4096;
+
+/** Supported, and small enough to compile into the full renderer. */
+export function isKernelPracticalForRendering(
+  models: RockModels,
+  variant: KernelVariant,
+  device: GPUDevice,
+): boolean {
+  return (
+    isKernelSupported(models, variant, device) &&
+    (!variant.unrolled ||
+      models.architecture.mlpFloats <= MAX_UNROLLED_MLP_FLOATS_FOR_RENDERING)
+  );
+}
+
 /**
  * WGSL for one network and kernel variant. `workgroupThreads` is the size of
  * the workgroup that calls nnPrepareWeights() at the start of its entry point.
@@ -97,6 +122,7 @@ export function networkShader(
       weightAccess(variant),
       mlpSource,
       arch.encoding.type === 'positional' ? positionalSource : hashGridSource,
+      rockNeuralSdfWgsl(arch, variant.unrolled),
     ].join('\n'),
   };
 }

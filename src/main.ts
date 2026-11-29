@@ -9,7 +9,12 @@ import {FlyCamera, type CameraPose} from './camera';
 import {flyThroughPose} from './flyThrough';
 import {observeCanvasSize} from './gpu/canvasSize';
 import {initGpu} from './gpu/context';
-import type {KernelName} from './neural/rockNetwork';
+import {
+  isKernelSupported,
+  KERNEL_NAMES,
+  KERNEL_VARIANTS,
+  type KernelName,
+} from './neural/rockNetwork';
 import {loadRockModels, type RockModels} from './neural/rockModels';
 import {Renderer, type NetworkKind, type RockMode} from './renderer';
 import {FrameStats} from './stats';
@@ -130,7 +135,7 @@ async function main(): Promise<void> {
           benchmarking = true;
           benchmarkController.disable();
           benchmarkOutput.textContent = 'Benchmarking network kernels...';
-          runKernelBenchmarks(gpu.device, renderer, networks)
+          runKernelBenchmarks(gpu.device, networks)
             .then(text => (benchmarkOutput.textContent = text))
             .catch((error: unknown) => {
               console.error(error);
@@ -196,18 +201,17 @@ async function loadNetworks(): Promise<Map<NetworkKind, RockModels>> {
   return new Map(loaded.filter(entry => entry !== null));
 }
 
+/** Includes kernels too large to use in the renderer (see rockNetwork.ts). */
 async function runKernelBenchmarks(
   device: GPUDevice,
-  renderer: Renderer,
   networks: ReadonlyMap<NetworkKind, RockModels>,
 ): Promise<string> {
   const sections: string[] = [];
   for (const [kind, models] of networks) {
-    const results = await benchmarkKernels(
-      device,
-      models,
-      renderer.supportedKernels(kind),
+    const kernels = KERNEL_NAMES.filter(name =>
+      isKernelSupported(models, KERNEL_VARIANTS[name], device),
     );
+    const results = await benchmarkKernels(device, models, kernels);
     console.table(results);
     sections.push(formatBenchmark(ROCK_MODE_LABELS[kind], results));
   }

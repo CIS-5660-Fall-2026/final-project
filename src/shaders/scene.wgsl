@@ -65,12 +65,23 @@ fn softShadow(origin: vec3f, direction: vec3f) -> f32 {
   return clamp(result, 0.0, 1.0);
 }
 
+const ROCK_NORMAL_STEP: f32 = 0.01;
+
+// Central differences written as a loop with a single rockSdf() call: shader
+// compilers inline every call site, and six inlined copies of a large
+// (e.g. unrolled neural) rock SDF make compilation slow or fail.
+// 中心差分写成只调用一次 rockSdf() 的循环：shader 编译器会内联每个调用点，
+// 如果石头 SDF 很大（比如展开后的神经网络），内联 6 份会让编译很慢甚至失败。
 fn rockNormal(p: vec3f) -> vec3f {
-  let e = vec2f(0.01, 0.0);
-  return normalize(vec3f(
-      rockSdf(p + e.xyy, ROCK_NO_LIMIT) - rockSdf(p - e.xyy, ROCK_NO_LIMIT),
-      rockSdf(p + e.yxy, ROCK_NO_LIMIT) - rockSdf(p - e.yxy, ROCK_NO_LIMIT),
-      rockSdf(p + e.yyx, ROCK_NO_LIMIT) - rockSdf(p - e.yyx, ROCK_NO_LIMIT)));
+  var gradient = vec3f(0.0);
+  for (var i = 0u; i < 6u; i++) {
+    let axis = i / 2u;
+    let sign = select(1.0, -1.0, (i & 1u) == 1u);
+    var offset = vec3f(0.0);
+    offset[axis] = sign * ROCK_NORMAL_STEP;
+    gradient[axis] += sign * rockSdf(p + offset, ROCK_NO_LIMIT);
+  }
+  return normalize(gradient);
 }
 
 fn skyColor(direction: vec3f, sun: vec3f) -> vec3f {

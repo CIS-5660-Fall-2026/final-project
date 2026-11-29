@@ -222,4 +222,79 @@ The neural rocks cost only about 10–15% more per frame than the procedural one
 - GUI kernel switch (naive / optimized / fp16), visual polish, fly-through video, GitHub Pages demo and a final performance report.
 
 ## Final Submission
-_TBD_
+
+**Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
+**Fly-through video:** _link to be added_
+
+| Final scene: neural hash-grid rocks on the procedural terrain (benchmark view) |
+|---|
+| ![Final scene](images/final_benchmark_view.jpg) |
+
+### What is new since Milestone 2
+- **Hash-grid neural rocks.** Each rock species is now a multi-resolution hash grid (12 levels, 2^15 entries per level, 2 features each, resolutions 4 to 256 over the training box) followed by a small 24→32→32→1 SiLU MLP, as in Instant-NGP. Grid features are blended with *smoothstep* weights instead of trilinear ones, so the SDF gradient (the shading normal) stays continuous across cell faces. The WGSL evaluator matches PyTorch to within 1.3e-6.
+- **Normal-aware training.** The loss adds an L1 term on the SDF gradient near the surface, against the analytic gradient of the procedural teacher. Computing the network gradient by finite differences instead of autograd double backward made training 13× faster (the double backward through the hash-table gather is very slow on the GPU).
+- **Kernel variants and an isolated benchmark.** The GUI switches the network evaluator between naive, shared-memory weights, fp16 weights, and unrolled (generated straight-line WGSL) kernels. A "benchmark network kernels" button times each variant on 2^18 points outside the ray marcher, and reports its largest output difference from the naive kernel.
+- **Optimization 2: one call site for rock normals.** Shader compilers inline every call, and the normal used to call the rock SDF six times. Writing it as a loop with one call made the procedural scene pass 1.69× faster (31.6 → 18.7 ms) with pixel-identical output.
+- **Fly-through camera** that follows the terrain (a float32-exact CPU port of the terrain height, checked against the GPU to 5e-6), and **GitHub Pages deployment** through GitHub Actions.
+- **Tests:** PyTorch teacher vs. WGSL golden data, export round trips for both encodings (pytest); float16 conversion (Vitest); WGSL vs. PyTorch parity for every kernel variant (headless WebGPU).
+
+### Quality
+| Procedural teacher vs. Milestone 2 MLP vs. final hash grid (same close-up) |
+|---|
+| ![Rock comparison](images/final_rock_compare.jpg) |
+
+| Network | Parameters per species | Mean abs. error | Error near surface | Sign accuracy | Normal error |
+|---|---|---|---|---|---|
+| Positional encoding + MLP (M2) | 6,785 | 0.0264 | 0.0147 | 98.4% | 39.5° |
+| Hash grid + MLP (Final) | 788,321 | **0.0077** | **0.0027** | **99.7%** | **25.3°** |
+
+Held-out samples, averaged over the 4 species (`python training/evaluate.py public/models/positional public/models/hash_grid`). "Normal error" is the mean angle between the network's and the teacher's SDF gradients near the surface. For scale: keeping only the first 4 of the teacher's 6 noise octaves gives 25.6° (species 0), so the hash grid captures roughly the first 4 octaves of detail.
+
+### Performance
+RTX 5070 Laptop GPU, Chrome, benchmark view, render scale 0.5 (1280×631), one session. Full log: `perf/benchmarks.md`.
+
+| Rock SDF | Best kernel | Scene pass |
+|---|---|---|
+| Procedural teacher | — | 17.5 ms |
+| Neural MLP (M2) | naive | 39.3 ms |
+| Neural hash grid | naive | 23.5 ms |
+
+Network alone, 2^18 evaluations (speed-up over the naive kernel):
+
+| Kernel | MLP, RTX 5070 | Hash grid, RTX 5070 | MLP, AMD RDNA 3 iGPU | Hash grid, AMD RDNA 3 iGPU |
+|---|---|---|---|---|
+| naive | 2.84 ms | 1.01 ms | 9.69 ms | 3.39 ms |
+| shared weights | — (does not fit) | 0.83× | — | 0.11× |
+| fp16 weights | 1.00× | 1.05× | 1.12× | 0.78× |
+| unrolled | **1.46×** | 0.96× | **2.77×** | 1.12× |
+
+What the numbers say:
+- **Unrolling helps when the MLP dominates.** In the loop version, hidden activations live in arrays indexed at run time, which compilers often keep in slow local memory. Generated straight-line code turns every index into a constant, so values stay in registers: 1.46× on NVIDIA and 2.77× on AMD for the 64-wide MLP. The hash-grid network is dominated instead by its 96 hash-table lookups per evaluation, so unrolling its small MLP changes little.
+- **Shared memory makes it slower.** All threads of a workgroup read the same weight at the same time, which the hardware already serves as a cached broadcast. Copying all four species' weights into workgroup memory (about 30 KB) adds a copy and a barrier per workgroup and limits how many workgroups fit on a core, which hurts most on the AMD iGPU.
+- **fp16 storage is not worth it here.** It halves the bytes per lookup and keeps the error below 7e-4, but the gain is at most 5% on NVIDIA and it is slower on AMD.
+- **Micro-benchmark gains do not always survive in the renderer.** Inside the full ray marcher the naive kernel stays the fastest for the hash grid: the larger kernels add register pressure to a shader that is already big. Measuring in context is what decided the final default.
+- **Compile time is a real cost.** The unrolled 64-wide MLP takes minutes to compile, so the renderer only offers unrolled kernels for networks up to 4096 weights; the benchmark still measures it.
+
+### How to run
+```
+npm install
+npm run dev                         # http://localhost:5173
+npm test                            # Vitest
+python training/train.py --steps 5000 --batch-size 32768   # retrain the hash-grid rocks (CUDA recommended)
+cd training && python -m pytest -q  # PyTorch tests
+```
+
+### Post mortem
+**Overall.** The main goal worked: procedural rocks are distilled into neural SDFs that are trained in PyTorch, evaluated by my own WGSL kernels inside a real-time ray marcher, tested against the teacher, and measured with GPU timestamps. The hash grid recovered most of the surface detail that the Milestone 2 network lost.
+
+**What changed from the plan.**
+- I first planned a different project (a "cosmic journey" from planet to black hole) and switched to this one after the design doc, because it fits the GPU and ML-inference work I want to do.
+- I built the simpler positional-encoding MLP first (the fallback in my risk plan) to get the whole pipeline working and tested, and added the hash grid in the final week.
+- Most of the optimizations I planned (shared memory, fp16) did not speed things up on my GPUs. I kept them as switchable variants and report the measurements honestly instead of dropping them. The biggest wins came from changes I did not plan: exact cell culling (2.2×), a single call site for normals (1.7× for procedural rocks), and unrolling (up to 2.8× for the MLP alone).
+
+**What I learned.**
+- Distance error is the wrong quality metric for rendering; normal error is what you see.
+- How a GPU kernel performs depends on where its data lives (registers, local memory, caches) more than on how many bytes it reads, and this differs between vendors.
+- A neural field is not automatically cheaper. My procedural teacher is only 6 octaves of value noise, so after optimization it is still faster than the network. Neural SDFs pay off when the original shape is expensive or has no procedural form (for example scanned meshes), which is the natural next step.
+
+**If I had more time:** level of detail (switch to the procedural bound or a smaller network far away), batching network queries across a workgroup to use subgroup or cooperative-matrix operations once WebGPU exposes them, and neural assets distilled from meshes instead of procedural shapes.
