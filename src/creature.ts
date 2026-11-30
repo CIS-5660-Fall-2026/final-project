@@ -18,6 +18,19 @@ export interface CreatureJoint {
   damping: number;
 }
 
+export function flipJoint(cj : CreatureJoint){
+  return{
+    joint: cj.joint,
+    segA: cj.segB,
+    segB: cj.segA,
+    anchorA: cj.anchorB,
+    anchorB: cj.anchorA,
+    restAngle: -cj.restAngle,
+    targetAngle: -cj.targetAngle,
+    stiffness: cj.stiffness,
+    damping: cj.damping
+  }
+}
 //should be in physics but im lazy
 
 /**

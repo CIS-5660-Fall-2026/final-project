@@ -1,11 +1,10 @@
-import type { CreatureJoint } from './creature';
+import { flipJoint, type CreatureJoint } from './creature';
 import type { Segment } from './segment';
 
 export interface TreeNode{
   segment: Segment
-  parent: TreeNode | null
-  parentBoneLength: number
-  parentJoint: CreatureJoint | null
+  parent?: TreeNode | null
+  parentJoint?: CreatureJoint | null
   children: TreeNode[]
   rank : number
 }
@@ -14,7 +13,7 @@ type Pair<T, U> = [T, U];
 type SegmentConnection = {joint: CreatureJoint,segment: Segment};
 
 export class Skeleton {
-  readonly segmentJoints = new Map<Segment, SegmentConnection[]>();   //Changes when segments are added
+  readonly segmentJoints = new Map<Segment, Map<Segment,CreatureJoint>>();   //Changes when segments are added
   readonly nodes = new Map<Segment, TreeNode>();              //Changes when the root is changed / segments added
   readonly leafNodes = new Set<TreeNode>;
   root: Segment | null = null;
@@ -24,7 +23,9 @@ export class Skeleton {
   }
 
   addSegment(s: Segment) {
-    if (!this.segmentJoints.has(s)) this.segmentJoints.set(s, []);
+    //might not be necessary OPTIM
+    if (!this.segmentJoints.has(s)) this.segmentJoints.set(s, new Map<Segment,CreatureJoint>());
+    //TODO: temp code:
     if(!this.root){
       this.setRoot(s);
     }
@@ -35,8 +36,8 @@ export class Skeleton {
     this.addSegment(j.segA);
     this.addSegment(j.segB);
     //Add to joints:
-    this.segmentJoints.get(j.segA)!.push({joint:j,segment:j.segB});
-    this.segmentJoints.get(j.segB)!.push({joint:j,segment:j.segA});
+    this.segmentJoints.get(j.segA)!.set(j.segB, j);
+    this.segmentJoints.get(j.segB)!.set(j.segA,flipJoint(j));
     this.rebuildHierarchy();
   }
 
@@ -53,7 +54,7 @@ export class Skeleton {
   }
 
   rebuildHierarchy() {
-    //technically i dont need to reclear every time but ill just eat the time complexity for now.
+    //technically i dont need to reclear every time but ill just eat the time complexity for now. OPTIM
     this.nodes.clear();
     this.leafNodes.clear();
     if(!this.root){
@@ -66,23 +67,23 @@ export class Skeleton {
     // console.log(this);
     while(pool.length > 0){
       const node = pool.pop();
-      for(const childConnection of this.segmentJoints.get(node.segment)){
-        if(node.parent && childConnection.segment === node.parent.segment)
-          continue;
-        if (this.nodes.has(childConnection.segment)) {
+      for(const [childSeg, childJoint] of this.segmentJoints.get(node.segment)){
+        if(node.parent && childSeg === node.parent.segment)
+          continue;   //graph is bidirectional
+        if (this.nodes.has(childSeg)) {
           console.error("Cyclic loop?")
           continue;
         }
         const childNode : TreeNode = {
-          segment: childConnection.segment,
+          segment: childSeg,
           parent: node,
-          parentJoint: childConnection.joint,
+          parentJoint: flipJoint(childJoint),
           rank: node.rank+1,
           children:[]
         }
         node.children.push(childNode);
         pool.push(childNode);
-        this.nodes.set(childConnection.segment, childNode);
+        this.nodes.set(childSeg, childNode);
       }
       if(node.children.length === 0){
         this.leafNodes.add(node);
