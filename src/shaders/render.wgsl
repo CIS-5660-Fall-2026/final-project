@@ -113,10 +113,15 @@ fn cloudColor(pKm: vec2f) -> vec3f {
     let surface = floorColor * mix(1.0, shadow, U.reliefMix);
     var c = mix(surface, vec3f(light), ir);
 
-    // Convective activity debug view: orange where the coarse field drives the cell texture.
+    // Debug views: orange where convective activity drives the cell texture; cyan where the
+    // cirrus is fresh and drawn smooth.
     if (U.viewMode > 1.5) {
-        let act = textureSampleLevel(heightTex, heightSampler, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0).b;
-        c = mix(c, vec3f(1.0, 0.45, 0.1), 0.75 * act);
+        let fields = textureSampleLevel(heightTex, heightSampler, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0);
+        if (U.viewMode > 2.5) {
+            c = mix(c, vec3f(0.1, 0.8, 1.0), 0.75 * fields.a);
+        } else {
+            c = mix(c, vec3f(1.0, 0.45, 0.1), 0.75 * fields.b);
+        }
     }
     return clamp(c, vec3f(0.0), vec3f(1.0));
 }

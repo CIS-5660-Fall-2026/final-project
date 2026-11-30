@@ -30,7 +30,7 @@ struct Params {
     outflowSpeed: f32,  // peak radial outflow at cloud-top level (m/s)
     cloudLife: f32,     // e-folding decay time of cloud-top height (s)
     simDt: f32,         // fixed simulation tick (storm s)
-    viewMode: f32,      // 0 = clouds, 1 = wind debug, 2 = convective activity debug
+    viewMode: f32,      // 0 = clouds, 1 = wind, 2 = convective activity, 3 = fresh cirrus (debug views)
     terrace: f32,       // 0..1 blend from smooth detail to flat stepped plates
     burstCount: f32,    // entries of `bursts` in use
     burstSizeKm: f32,   // mean radius of an overshooting top (km)
@@ -54,6 +54,9 @@ struct Params {
     eyePolygon: f32,    // 0..1 blend from a round eye to the polygon
     mesoVortexMs: f32,  // peak swirl of each mesovortex (m/s)
     streakPitchDeg: f32, // angle of the streak spiral with circles at the eyewall (degrees)
+    freshSmooth: f32,   // how much smoother fresh cirrus is than aged cirrus (0..1)
+    freshLife: f32,     // time for fresh cirrus to age and break up (s)
+    freshRadiusKm: f32, // how far the smooth fresh cirrus spreads from the center (km)
 };
 
 // One overshooting top, written by bursts.ts (BurstField.pack) for every simulation tick and frame.

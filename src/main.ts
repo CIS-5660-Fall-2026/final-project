@@ -197,7 +197,7 @@ async function main() {
     }
     demo.add(params, 'deltaPhPa', 5, 110, 1).name('Intensity (hPa)').listen().onChange(() => applyPhysics());
     demo.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
-    demo.add(params, 'viewMode', { 'Clouds': 0, 'Wind field': 1, 'Convective activity': 2 }).name('View').listen().onChange(markDirty);
+    demo.add(params, 'viewMode', { 'Clouds': 0, 'Wind field': 1, 'Convective activity': 2, 'Fresh cirrus': 3 }).name('View').listen().onChange(markDirty);
     demo.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
     demo.add(params, 'viewHalfKm', 100, 800, 5).name('Zoom (km)').listen().onChange(markDirty);
     demo.add(params, 'tiltDeg', 0, 70, 1).name('Tilt (°)').listen().onChange(markDirty);
@@ -261,6 +261,9 @@ async function main() {
     detail.add(params, 'detailStrength', 0, 4, 0.05).name('Strength (km)').onChange(markDirty);
     detail.add(params, 'streak', 1, 12, 0.1).name('Streakiness (length/width)').onChange(markDirty);
     detail.add(params, 'streakPitchDeg', 0, 40, 0.5).name('Streak spiral (°)').onChange(markDirty);
+    detail.add(params, 'freshSmooth', 0, 1, 0.01).name('Fresh cirrus smoothness').onChange(markDirty);
+    detail.add(params, 'freshLifeH', 0.5, 12, 0.1).name('Fresh cirrus life (h)').onChange(markDirty);
+    detail.add(params, 'freshRadiusKm', 50, 500, 5).name('Fresh cirrus radius (km)').onChange(markDirty);
     detail.add(params, 'terrace', 0, 1, 0.01).name('Terracing').onChange(markDirty);
     detail.add(params, 'turbMs', 0, 15, 0.1).name('Turbulence (m/s)').onChange(markDirty);
     detail.add(params, 'turbScaleKm', 30, 400, 5).name('Eddy size (km)').onChange(markDirty);
@@ -271,7 +274,7 @@ async function main() {
     detail.add(params, 'seed', 0, 100, 1).name('Seed').onChange(markDirty);
 
     const lighting = advanced.addFolder('Lighting & view').close();
-    lighting.add(params, 'viewMode', { 'Clouds': 0, 'Wind field (debug)': 1, 'Convective activity (debug)': 2 }).name('View').listen().onChange(markDirty);
+    lighting.add(params, 'viewMode', { 'Clouds': 0, 'Wind field (debug)': 1, 'Convective activity (debug)': 2, 'Fresh cirrus (debug)': 3 }).name('View').listen().onChange(markDirty);
     lighting.add(params, 'sunElevDeg', 2, 89, 0.5).name('Sun elevation (°)').onChange(markDirty);
     lighting.add(params, 'sunAzimDeg', 0, 360, 1).name('Sun azimuth (°)').listen().onChange(markDirty);
     lighting.add(params, 'exaggeration', 0.5, 20, 0.1).name('Relief exaggeration').onChange(markDirty);

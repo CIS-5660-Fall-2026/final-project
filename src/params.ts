@@ -34,6 +34,9 @@ export interface Params {
     detailStrength: number;
     streak: number;           // length / width of the detail streaks along the flow
     streakPitchDeg: number;   // angle of the streak spiral with circles at the eyewall (degrees)
+    freshSmooth: number;      // how much smoother fresh cirrus is than aged cirrus (0..1)
+    freshLifeH: number;       // time for fresh cirrus to age and break up (h)
+    freshRadiusKm: number;    // how far the smooth fresh cirrus spreads from the center (km)
     terrace: number;          // 0..1 blend from smooth detail to flat stepped plates
     turbMs: number;           // typical speed of the curl-noise turbulence (m/s)
     turbScaleKm: number;      // size of the largest turbulent eddies
@@ -52,7 +55,7 @@ export interface Params {
     relief3d: boolean;        // tilted 3D relief mesh instead of the top-down view
     tiltDeg: number;          // camera tilt away from straight down (3D relief view)
     viewHeadingDeg: number;   // direction the camera looks, clockwise from screen-up (3D relief view)
-    viewMode: number;         // 0 = clouds, 1 = wind debug, 2 = convective activity debug
+    viewMode: number;         // 0 = clouds, 1 = wind, 2 = convective activity, 3 = fresh cirrus (debug views)
     autoOrbit: boolean;       // turn the view heading slowly (3D relief view)
     // Simulation
     timeScale: number;        // storm seconds per real second
@@ -76,7 +79,7 @@ export function defaultParams(): Params {
         outflowTurn: 0.7,
         outflowSpeed: 9,
         cloudLifeH: 24,
-        eyeRatio: 0.5,
+        eyeRatio: 0.3,
         // Weak shear toward the east-northeast, as under typical upper-level westerlies.
         shearMs: 4,
         shearDirDeg: 60,
@@ -90,10 +93,10 @@ export function defaultParams(): Params {
         eyePolygon: 0.3,
         mesoVortexMs: 12,
         // Overshooting tops rise 1-3 km above the anvil for 15-60 min (Nyassor et al. 2022).
-        burstRate: 1,
-        burstLifeMin: 33,
-        burstSizeKm: 14,
-        overshootKm: 1.2,
+        burstRate: 2,
+        burstLifeMin: 32,
+        burstSizeKm: 20,
+        overshootKm: 2,
         // Nyassor et al. measured 30-55 km wavelengths and 70-90 m/s in airglow at ~87 km altitude,
         // not at cloud top; the speed is lowered so the rings stay on screen for a few seconds.
         ringAmpKm: 0,
@@ -103,8 +106,11 @@ export function defaultParams(): Params {
         detailStrength: 1.3,
         streak: 3,
         streakPitchDeg: 12,
+        freshSmooth: 0.85,
+        freshLifeH: 5,
+        freshRadiusKm: 500,
         terrace: 0.7,
-        turbMs: 2.5,
+        turbMs: 1.5,
         turbScaleKm: 250,
         cellSizeKm: 14,
         cellStrengthKm: 1.2,
@@ -122,8 +128,9 @@ export function defaultParams(): Params {
         viewHeadingDeg: 0,
         viewMode: 0,
         autoOrbit: false,
-        // The reference GIF covers ~9.5 storm hours in 10 s of playback, so ~1 s = 1 h.
-        timeScale: 3600,
+        // 40 storm minutes per second: slower than the reference GIF (~1 h per second), so the
+        // detail is easier to follow.
+        timeScale: 2400,
         paused: false,
         texSize: 2048,
     };
@@ -242,7 +249,7 @@ export function meshSize(p: Params): number {
     return Math.max(128, Math.min(p.texSize / 2, 1024));
 }
 
-export const UNIFORM_FLOATS = 51;
+export const UNIFORM_FLOATS = 54;
 
 // Packing order must match `struct Params` in common.wgsl.
 export function packUniforms(
@@ -300,6 +307,9 @@ export function packUniforms(
         p.eyePolygon,
         p.mesoVortexMs,
         p.streakPitchDeg,
+        p.freshSmooth,
+        p.freshLifeH * 3600,
+        p.freshRadiusKm,
     ];
     out.set(v);
 }

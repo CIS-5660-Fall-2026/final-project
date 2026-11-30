@@ -1,6 +1,7 @@
 // Composes the cloud-top height field H(x, y) in km: the coarse simulated field, upsampled, plus
 // fine detail that moves with the flow.
-// Output texel: r = height (km), g = eyewall mask, b = convective activity (debug view).
+// Output texel: r = height (km), g = eyewall mask, b = convective activity, a = cirrus freshness
+// (b and a for the debug views).
 
 @group(0) @binding(0) var<uniform> U: Params;
 @group(0) @binding(1) var simTex: texture_2d<f32>;
@@ -348,8 +349,12 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     // Streaks on the deck. Convective cloud is lumpy rather than streaked, and an active top
     // stands above it, so the streaks fade over both (over a top only partly, along its lumps).
     let underDeck = (1.0 - 0.5 * clamp(2.0 * burst.x, 0.0, 1.0)) * (1.0 - 0.6 * cellMask);
+    // Fresh cirrus is a smooth canopy: weaker streaks and no terraces; aged cirrus is rough.
+    // The threshold gives distinct smooth and rough regions rather than a gradual blend.
+    let smoothness = U.freshSmooth * smoothstep(0.25, 0.7, sim.g);
     let bump = clamp(2.2 * base, -1.2, 1.2);
-    h += U.detailStrength * highMask * underDeck * mix(bump, terraced(bump, 0.45), U.terrace);
+    h += U.detailStrength * highMask * underDeck * (1.0 - 0.8 * smoothness)
+        * mix(bump, terraced(bump, 0.45), U.terrace * (1.0 - smoothness));
 
     h += U.cellStrengthKm * cellMask * cells;
     h += highMask * U.cirrusAmpKm * cirrus;
@@ -357,6 +362,6 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     h += highMask * (sim.a + 0.4 * U.overshootKm * burst.x + U.ringAmpKm * burst.y);
     h = max(h, 0.0) * domainFade(p);
 
-    // b carries the convective activity on to the debug view.
-    textureStore(outTex, gid.xy, vec4f(h, wall, convAct, 1.0));
+    // b and a carry the convective activity and the freshness on to the debug views.
+    textureStore(outTex, gid.xy, vec4f(h, wall, convAct, sim.g));
 }
