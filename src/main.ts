@@ -1,170 +1,805 @@
-import './style.css';
-import { generateDungeon } from './generator.ts';
-import { validateDungeon } from './validation.ts';
-import { mapTitle, renderDungeon } from './renderer.ts';
-import { DEFAULT_DRAWING, DEFAULT_PARAMETERS } from './types.ts';
-import type { DrawingSettings, Dungeon, Parameters } from './types.ts';
-import { readSettings, writeSettings } from './settings.ts';
-import { hasBend } from './corridors.ts';
+import "./style.css";
+import type { DrawingSettings, Dungeon, Parameters } from "./types.ts";
+import { DEFAULT_DRAWING, DEFAULT_PARAMETERS } from "./types.ts";
+import { generateDungeon, normalizeParameters } from "./generator.ts";
+import { validateDungeon } from "./validation.ts";
+import {
+  bestRotation,
+  escapeXml,
+  PALETTES,
+  renderDungeon,
+} from "./renderer.ts";
+import { normalizeDrawing, readSettings, writeSettings } from "./settings.ts";
+import { exportJSON, exportMarkdown, exportVOX, importJSON } from "./export.ts";
+import { SHAPE_LABELS } from "./shapes.ts";
+import { random } from "./random.ts";
+import { roomCells } from "./grid.ts";
 
-const icon=(name:string)=> {
- const paths:Record<string,string>={dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="3" stroke-linecap="round"/>',
- download:'<path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/>',
- arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>',
- map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15"/>',
- check:'<path d="m5 12 4 4L19 6"/>',
- reset:'<path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/>'};
- return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">'+paths[name]+'</svg>';
+const initial = readSettings(location.search);
+let parameters = initial.parameters,
+  drawing = initial.drawing,
+  dungeon: Dungeon;
+let selected: number | undefined,
+  zoom = 1,
+  viewCenter = { x: 600, y: 450 },
+  generationMs = 0,
+  edited = false,
+  animation: ReturnType<typeof setInterval> | undefined;
+const presets: Record<string, Parameters> = {
+  sanctuary: { ...DEFAULT_PARAMETERS, seed: "1473" },
+  rotundas: {
+    ...DEFAULT_PARAMETERS,
+    seed: "2306",
+    layout: "radial",
+    shapes: "round",
+    rooms: 18,
+    water: 0,
+  },
+  necropolis: {
+    ...DEFAULT_PARAMETERS,
+    seed: "5660",
+    theme: "crypt",
+    layout: "clusters",
+    rooms: 24,
+    water: 0.23,
+    secrets: 0.6,
+  },
+  citadel: {
+    ...DEFAULT_PARAMETERS,
+    seed: "8117",
+    theme: "fortress",
+    layout: "axial",
+    shapes: "polygonal",
+    rooms: 22,
+    water: 0,
+    backdoor: true,
+  },
+  ruins: {
+    ...DEFAULT_PARAMETERS,
+    seed: "9841",
+    theme: "ruins",
+    layout: "organic",
+    rooms: 26,
+    symmetry: 0.15,
+    water: 0.45,
+    compactness: 0.8,
+  },
+  pilgrimage: {
+    ...DEFAULT_PARAMETERS,
+    seed: "path-42",
+    layout: "string",
+    theme: "temple",
+    rooms: 15,
+    symmetry: 0,
+    winding: 0.8,
+    loops: 0.1,
+  },
 };
-let {parameters,drawing}=readSettings(location.search);
-let dungeon:Dungeon;
-let generationMs=0;
-const presets:Record<string,Parameters>={compact:{seed:'2306',rooms:8,symmetry:1,loops:.25},
- balanced:{...DEFAULT_PARAMETERS},winding:{seed:'5660',rooms:24,symmetry:.2,loops:.85}};
-const app=document.querySelector<HTMLDivElement>('#app')!;
-app.innerHTML=`
-<header class="masthead">
- <a class="brand" href="./" aria-label="Dungeon Atlas home"><span class="brand-mark">${icon('map')}</span><span>Dungeon Atlas<small>PROCEDURAL CARTOGRAPHY</small></span></a>
- <div class="edition">A study in rooms &amp; passages <span class="edition-number">CIS 5660 · Milestone 2</span></div>
-</header>
-<main class="workspace">
- <aside class="sidebar" aria-label="Map controls">
-  <div class="side-intro"><p class="eyebrow">THE GENERATOR</p><h1>Every seed,<br>a new story.</h1><p>Shape a connected dungeon.<br>Give it a little character.</p></div>
-  <label class="field-label" for="preset">Starting point</label><select id="preset" aria-label="Map preset"><option value="">Custom settings</option><option value="compact">Compact sanctuary</option><option value="balanced">Balanced chambers</option><option value="winding">Winding vaults</option></select>
-  <form id="seed-form"><label class="field-label" for="seed">Map seed</label>
-   <div class="seed-row"><input id="seed" name="seed" aria-label="Map seed" maxlength="120" autocomplete="off" spellcheck="false"/><button id="randomize" class="icon-button" type="button" title="Choose a new seed" aria-label="Choose a new seed">${icon('dice')}</button></div>
-   <button class="primary" type="submit">Draw map</button>
-  </form>
-  <section class="control-section" aria-label="Layout parameters">
-   <div class="section-label">LAYOUT</div>
-   <label class="range-label" for="rooms">Chambers <output id="rooms-value" for="rooms"></output></label><input id="rooms" type="range" min="8" max="24" step="1"/>
-   <div class="range-ends"><span>Small expedition</span><span>Deep exploration</span></div>
-   <label class="range-label" for="symmetry">Symmetry <output id="symmetry-value" for="symmetry"></output></label><input id="symmetry" type="range" min="0" max="100" step="5"/><p class="control-hint">How often rooms grow in mirrored pairs.</p>
-   <label class="range-label" for="loops">Extra passages <output id="loops-value" for="loops"></output></label><input id="loops" type="range" min="0" max="100" step="5"/><p class="control-hint">Straight or turning links where space allows.</p>
-  </section>
-  <section class="control-section appearance" aria-label="Drawing parameters">
-   <div class="section-label">INK &amp; PAPER</div>
-   <label class="range-label" for="hatch">Hatching <output id="hatch-value" for="hatch"></output></label><input id="hatch" type="range" min="0" max="100" step="5"/>
-   <label class="check-label"><input id="grid" type="checkbox" checked/> Floor grid <span class="hint-inline">1 square = 1 unit</span></label>
-  </section>
-  <button id="reset" class="text-button" type="button">${icon('reset')} Reset parameters</button>
-  <p class="sidebar-foot">Built with rules. Drawn with a seed.<br><a href="https://watabou.itch.io/one-page-dungeon" target="_blank" rel="noreferrer">Inspired by Watabou</a></p>
- </aside>
- <section class="studio" aria-label="Dungeon map">
-  <div class="studio-toolbar">
-   <div class="view-switch" role="group" aria-label="Map view"><button data-view="ink" aria-pressed="true">Ink plan</button><button data-view="geometry" aria-pressed="false">Floor plan</button><button data-view="graph" aria-pressed="false">Room graph</button></div>
-   <label class="route-toggle"><input type="checkbox" id="route"/><span class="route-dot"></span> Trace route</label>
-  </div>
-  <div class="map-tools"><span id="map-details"></span><div class="zoom-controls" role="group" aria-label="Map zoom"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit map</button></div></div>
-  <div class="map-surface" id="map-surface" tabindex="0" aria-label="Generated map. Zoom with plus or minus; reset with zero; use arrow keys or drag to pan."></div>
-  <div class="map-caption"><div class="map-caption-left"><span class="live-dot"></span><span id="map-summary" role="status" aria-live="polite"></span></div><span id="timing" title="Generation and SVG serialization time; excludes browser painting"></span></div>
-  <p class="map-hint">Zoom in to inspect ink and doorways. Drag or use arrow keys to pan.</p>
-  <div class="export-bar"><div><p class="eyebrow">TAKE YOUR MAP WITH YOU</p><p class="export-description">The full drawing and its structure.</p></div><div class="export-actions"><button id="export-svg" class="secondary">${icon('download')} Export SVG</button><button id="export-json" class="secondary subtle">JSON</button><button id="copy-link" class="secondary subtle">Copy link</button></div></div>
-  <input id="share-url" aria-label="Map link" readonly hidden/>
-  <div id="notice" class="notice" role="status" aria-live="polite"></div>
- </section>
-</main>`;
-const input=(id:string)=>document.getElementById(id) as HTMLInputElement;
-const el=(id:string)=>document.getElementById(id)!;
-function syncControls(){
- input('rooms').value=String(parameters.rooms);
- input('symmetry').value=String(Math.round(parameters.symmetry*100));input('loops').value=String(Math.round(parameters.loops*100));
- input('hatch').value=String(Math.round(drawing.hatch*100));input('grid').checked=drawing.grid;input('route').checked=drawing.route;
- for(const id of ['rooms','symmetry','loops','hatch'])el(id+'-value').textContent=input(id).value+(id==='rooms'?'':'%');
- document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===drawing.view)));
- input('hatch').disabled=drawing.view!=='ink';input('grid').disabled=drawing.view==='graph';
- input('preset').value=Object.entries(presets).find(([,p])=>JSON.stringify(p)===JSON.stringify(parameters))?.[0]??'';
+const options = (values: Record<string, string>) =>
+  Object.entries(values)
+    .map(([value, label]) => `<option value="${value}">${label}</option>`)
+    .join("");
+const select = (id: string, label: string, values: Record<string, string>) =>
+  `<div class="field"><label for="${id}">${label}</label><select id="${id}">${options(values)}</select></div>`;
+const range = (id: string, label: string, min = 0, max = 100, step = 5) =>
+  `<label class="field range-label" for="${id}"><span>${label}</span><output id="${id}-value"></output></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}"/>`;
+const check = (id: string, label: string) =>
+  `<label class="check"><input id="${id}" type="checkbox"/>${label}</label>`;
+document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
+<header class="masthead"><a class="brand" href="${location.pathname}"><span class="brand-mark">◈</span><span>2D Dungeon Generator<small>PROCEDURAL CARTOGRAPHY STUDIO</small></span></a><div class="header-actions"><button id="load-map" class="quiet">Import map</button><button id="save-map" class="quiet">Save locally</button><button id="restore-map" class="quiet">Restore saved</button><a href="https://watabou.github.io/one-page-dungeon/" target="_blank" rel="noreferrer">Reference ↗</a></div></header>
+<main class="workspace"><aside class="sidebar">
+<div class="sidebar-heading"><span class="eyebrow">MAKE A PLACE WORTH EXPLORING</span><h1>Every room has a reason.</h1><p>Choose an architectural rule. Grow a connected world.</p></div>
+${select("preset", "Start from a composition", { "": "Custom composition", sanctuary: "The ceremonial axis", rotundas: "Rotundas around a central hall", necropolis: "Clusters of buried tombs", citadel: "The fortified citadel", ruins: "Waterlogged ruins", pilgrimage: "A winding pilgrimage" })}
+<form id="seed-form"><label class="field" for="seed"><span>Seed</span></label><div class="seed-row"><input id="seed" maxlength="120" spellcheck="false" aria-label="Map seed"/><button id="randomize" type="button" title="Random seed" aria-label="Random seed">⤨</button><button class="primary" type="submit">Generate</button></div></form>
+<nav class="control-tabs" aria-label="Generator controls"><button data-tab="layout" aria-selected="true">Layout</button><button data-tab="contents" aria-selected="false">Contents</button><button data-tab="drawing" aria-selected="false">Drawing</button></nav>
+<section data-panel="layout">
+${select("layout", "Spatial organization", { axial: "Ceremonial axis", radial: "Central hub and wings", clusters: "Connected room clusters", organic: "Organic branching", string: "Linear sequence" })}
+<p class="hint" id="layout-help"></p>
+${select("shapes", "Room geometry", { mixed: "Mixed architectural forms", rectangular: "Rectangular chambers", round: "Rotundas and apses", polygonal: "Hexagons and octagons" })}
+${range("rooms", "Rooms", 4, 48, 1)}${range("variety", "Shape & scale variety")}${range("symmetry", "Paired growth")}${range("compactness", "Compactness")}${range("winding", "Lateral offsets")}${range("loops", "Shortcut connections")}
+<p class="hint">Loops favor nearby rooms that are far apart along existing passages. Corridors route around occupied space.</p>
+</section><section data-panel="contents" hidden>
+${select("theme", "Architectural theme", { temple: "Temple & sanctuary", crypt: "Tombs & catacombs", fortress: "Fortress & garrison", ruins: "Abandoned ruins" })}
+${range("props", "Furnishing density")}${range("water", "Water level")}${range("secrets", "Secret chambers")}${range("danger", "Trap frequency")}
+${check("colonnades", "Architectural columns")}${check("levels", "Stairs & elevation markers")}${check("backdoor", "Secondary entrance")}
+<div class="field"><label for="map-name">Map name</label><input id="map-name" maxlength="140"/></div><div class="field"><label for="map-story">Map description</label><textarea id="map-story" rows="4" maxlength="2000"></textarea></div><button id="apply-story" class="secondary full">Apply title & description</button>
+</section><section data-panel="drawing" hidden>
+${select("style", "Style preset", { parchment: "Parchment & ink", graphite: "Graphite survey", blueprint: "Blueprint", ancient: "Ancient manuscript", minimal: "Clean linework" })}
+${select("shading", "Wall shading", { hatching: "Dyson-inspired hatching", stone: "Stonework", bricks: "Brickwork", dots: "Stippled dots", none: "None" })}${range("hatch", "Shading density")}${range("lineWidth", "Wall weight", 40, 250, 10)}
+${select("gridMode", "Floor grid", { dotted: "Dotted", solid: "Solid", dashed: "Dashed", broken: "Broken flagstones" })}${check("grid", "Show floor grid")}${check("smallGrid", "Half-size floor tiles")}
+${select("notes", "Annotations", { symbols: "Noted rooms only", numbers: "Number every room", floating: "Floating notes", tailed: "Notes with leader lines", legend: "Bottom legend", off: "No labels" })}${select("font", "Typography", { serif: "Book serif", sans: "Clean sans serif", mono: "Survey monospace" })}${range("fontSize", "Note text size", 11, 22, 1)}
+<div class="color-fields"><label>Ink<input id="inkColor" type="color"/></label><label>Paper<input id="paperColor" type="color"/></label><label>Floor<input id="floorColor" type="color"/></label><label>Water<input id="waterColor" type="color"/></label></div>
+${check("showProps", "Show furnishings")}${check("showWater", "Show water")}${check("showSecrets", "Reveal secret rooms")}${check("showTitle", "Title & description")}${check("showExits", "Entrance & exit stairs")}${check("shadows", "Interior wall shadows")}${check("monochrome", "Monochrome")}
+<div class="button-pair"><button id="save-style" class="secondary">Save style</button><button id="load-style" class="secondary">Load style</button></div>
+</section>
+<section id="room-editor" class="room-editor" hidden><div class="editor-heading"><h2 id="room-heading"></h2><button id="close-room" aria-label="Close room details">×</button></div><p id="room-info" class="hint"></p><label class="field" for="room-role">Room name<input id="room-role" maxlength="100"/></label><label class="field" for="room-note">Room note<textarea id="room-note" maxlength="1500" rows="4"></textarea></label>${check("note-visible", "Include in map annotations")}<div class="button-pair"><button id="apply-note" class="primary">Save note</button><button id="delete-note" class="secondary">Delete note</button></div></section>
+<button id="reset" class="text-button">Reset generation parameters</button><p class="sidebar-foot">Independent implementation · Inspired by Watabou<br/>Seeded geometry, constrained routing, procedural ink.</p>
+</aside><section class="studio" aria-label="Generated dungeon">
+<div class="studio-toolbar"><div class="view-switch" role="group" aria-label="Map view"><button data-view="ink">Illustrated map</button><button data-view="geometry">Floor geometry</button><button data-view="graph">Room graph</button></div><div class="toolbar-right">${check("route", "Trace route")}<button id="fullscreen" class="quiet" title="Toggle full-screen canvas">Expand</button></div></div>
+<div class="map-tools"><span id="map-details"></span><div class="zoom-controls"><button id="rotate-left" aria-label="Rotate left">↶</button><button id="rotate-right" aria-label="Rotate right">↷</button><button id="auto-rotate">Best fit</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit</button></div></div>
+<div class="map-surface" id="map-surface" tabindex="0" aria-label="Dungeon map. Select a room to inspect it. Drag to pan when zoomed. Drag note boxes to rearrange them."></div>
+<div class="pipeline"><span class="eyebrow">GENERATION STAGES</span><div class="stage-buttons"><button data-stage="0">Rooms</button><button data-stage="1">Tree</button><button data-stage="2">Shortcuts</button><button data-stage="3">Contents</button><button data-stage="4">Ink</button></div><button id="animate" class="quiet">Animate</button></div>
+<div class="map-caption"><span id="map-summary" role="status"></span><span id="timing"></span></div>
+<div class="export-bar"><span class="hint">Click a room to inspect its role, shape and contents.</span><div class="export-actions"><select id="png-scale" aria-label="PNG resolution"><option value="1">1200 px</option><option value="2" selected>2400 px</option><option value="4">4800 px</option></select><button id="export-png" class="primary">PNG</button><button id="export-svg" class="secondary">SVG</button><button id="export-json" class="secondary">JSON</button><button id="export-md" class="secondary">Markdown</button><button id="export-vox" class="secondary">VOX</button><button id="copy-link" class="secondary">Copy recipe</button></div></div>
+<div class="annotation-actions"><button id="rearrange-notes" class="text-button">Rearrange notes</button><button id="reroll-notes" class="text-button">Vary note details</button><span id="notice" role="status" aria-live="polite"></span></div>
+</section></main><input id="map-file" type="file" accept="application/json,.json" hidden/><input id="style-file" type="file" accept="application/json,.json" hidden/>`;
+const el = (id: string) => document.getElementById(id)!,
+  input = (id: string) => el(id) as HTMLInputElement;
+const numericParams = [
+  "rooms",
+  "variety",
+  "symmetry",
+  "compactness",
+  "winding",
+  "loops",
+  "props",
+  "water",
+  "secrets",
+  "danger",
+] as const;
+const selectParams = ["layout", "shapes", "theme"] as const,
+  booleanParams = ["colonnades", "levels", "backdoor"] as const;
+const selectDrawing = [
+    "style",
+    "shading",
+    "gridMode",
+    "notes",
+    "font",
+  ] as const,
+  booleanDrawing = [
+    "grid",
+    "smallGrid",
+    "showProps",
+    "showWater",
+    "showSecrets",
+    "showTitle",
+    "showExits",
+    "shadows",
+    "monochrome",
+    "route",
+  ] as const;
+const layoutHelp = {
+  axial:
+    "A main spine with mirrored side chambers and larger ceremonial halls.",
+  radial: "A central rotunda branches into outward-growing wings.",
+  clusters: "Groups of chambers grow locally, linked by longer connectors.",
+  organic: "Branching growth balances central infill and outward expansion.",
+  string:
+    "Each new room extends the last. Sparse optional shortcuts preserve the sequence.",
+};
+function syncControls() {
+  input("preset").value =
+    Object.entries(presets).find(
+      ([, p]) =>
+        JSON.stringify(normalizeParameters(p)) === JSON.stringify(parameters),
+    )?.[0] ?? "";
+  input("seed").value = parameters.seed;
+  for (const name of numericParams) {
+    const v = parameters[name] ?? 0;
+    input(name).value = String(name === "rooms" ? v : Math.round(v * 100));
+    el(name + "-value").textContent =
+      input(name).value + (name === "rooms" ? "" : "%");
+  }
+  for (const name of selectParams) input(name).value = String(parameters[name]);
+  for (const name of booleanParams)
+    input(name).checked = parameters[name] === true;
+  for (const name of selectDrawing) input(name).value = String(drawing[name]);
+  for (const name of booleanDrawing)
+    input(name).checked = drawing[name] === true;
+  for (const name of ["hatch", "lineWidth", "fontSize"] as const) {
+    input(name).value = String(
+      (drawing[name] ?? 1) * (name === "fontSize" ? 1 : 100),
+    );
+    el(name + "-value").textContent =
+      input(name).value + (name === "fontSize" ? " px" : "%");
+  }
+  const colors = PALETTES[drawing.style ?? "parchment"];
+  for (const name of ["ink", "paper", "floor", "water"] as const)
+    input(name + "Color").value = drawing[`${name}Color`] ?? colors[name];
+  el("layout-help").textContent = layoutHelp[parameters.layout ?? "axial"];
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-view]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.view === drawing.view)),
+    );
+  document
+    .querySelectorAll<HTMLButtonElement>("[data-stage]")
+    .forEach((b) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(Number(b.dataset.stage) === drawing.stage),
+      ),
+    );
+  input("map-name").value = dungeon.title;
+  input("map-story").value = dungeon.story;
 }
-function updateAddress(){
- history.replaceState(null,'',location.pathname+'?'+writeSettings(parameters,drawing));
+function address() {
+  history.replaceState(
+    null,
+    "",
+    location.pathname + "?" + writeSettings(parameters, drawing),
+  );
 }
-function paint(){
- const start=performance.now();const svg=renderDungeon(dungeon,drawing);
- el('map-surface').innerHTML=svg;
- const drawingMs=performance.now()-start, checkStart=performance.now(), checks=validateDungeon(dungeon), validationMs=performance.now()-checkStart;
- el('map-summary').textContent=checks.valid?`${dungeon.rooms.length} chambers connected · ${checks.loops} extra passage${checks.loops===1?'':'s'}`:'Validation issue: '+checks.errors.join('; ');
- el('map-summary').classList.toggle('error',!checks.valid);
- el('map-details').textContent=`${dungeon.connections.filter(e=>hasBend(e.cells)).length} turning passages · ${dungeon.route.length-1} steps to exit`;
- el('timing').textContent=Math.round(generationMs+drawingMs+validationMs)+' ms';
- Object.assign(el('timing').dataset,{generationMs:String(generationMs),drawingMs:String(drawingMs),validationMs:String(validationMs)});
- el('notice').textContent=dungeon.warnings.join(' ');
- document.title=mapTitle(parameters.seed)+' — Dungeon Atlas';
- updateAddress();syncControls();applyZoom();
+function paint(sync = true) {
+  const seedDraft = input("seed").value,
+    start = performance.now();
+  el("map-surface").innerHTML = renderDungeon(dungeon, {
+    ...drawing,
+    selectedRoom: selected,
+  });
+  const checks = validateDungeon(dungeon),
+    ms = performance.now() - start;
+  const secrets = dungeon.rooms.filter((r) => r.secret).length;
+  el("map-summary").textContent = checks.valid
+    ? `${dungeon.rooms.length} rooms connected · ${checks.loops} shortcut${checks.loops === 1 ? "" : "s"} · ${dungeon.props.length} furnishings · ${secrets} secret room${secrets === 1 ? "" : "s"}`
+    : "Validation: " + checks.errors.join("; ");
+  el("map-summary").classList.toggle("error", !checks.valid);
+  const bends = (cells: { x: number; y: number }[]) =>
+    cells.reduce(
+      (n, p, i) =>
+        n +
+        (i > 1 &&
+        (p.x - cells[i - 1].x !== cells[i - 1].x - cells[i - 2].x ||
+          p.y - cells[i - 1].y !== cells[i - 1].y - cells[i - 2].y)
+          ? 1
+          : 0),
+      0,
+    );
+  el("map-details").textContent =
+    `${new Set(dungeon.rooms.map((r) => r.shape)).size} room forms · ${dungeon.connections.filter((e) => bends(e.cells) > 1).length} multi-bend passages · ${dungeon.route.length - 1} route steps`;
+  el("timing").textContent =
+    `${Math.round(generationMs)} ms generation · ${Math.round(ms)} ms drawing/checks`;
+  document.title = dungeon.title + " — 2D Dungeon Generator";
+  address();
+  if (sync) {
+    syncControls();
+    input("seed").value = seedDraft;
+  }
+  applyZoom();
 }
-function regenerate(){
- const start=performance.now();dungeon=generateDungeon(parameters);generationMs=performance.now()-start;parameters={...dungeon.parameters};input('seed').value=parameters.seed;zoom=1;viewCenter={x:500,y:370};paint();
+function regenerate() {
+  if (timer) {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+  stopAnimation();
+  selected = undefined;
+  el("room-editor").hidden = true;
+  const start = performance.now();
+  dungeon = generateDungeon(parameters);
+  generationMs = performance.now() - start;
+  parameters = { ...dungeon.parameters };
+  edited = false;
+  zoom = 1;
+  viewCenter = { x: 600, y: 450 };
+  drawing.stage = 4;
+  input("seed").value = parameters.seed;
+  paint();
+  notice(dungeon.warnings.join(" "));
 }
-let timer:ReturnType<typeof setTimeout>|undefined;
-let pendingLayout=false;
-function cancelPending(){if(timer)clearTimeout(timer);timer=undefined;pendingLayout=false;}
-function schedule(layout:boolean){
- pendingLayout ||= layout;
- if(timer)clearTimeout(timer);
- timer=setTimeout(()=>{const needsLayout=pendingLayout;cancelPending();needsLayout?regenerate():paint();},100);
+function notice(message: string) {
+  el("notice").textContent = message;
 }
-function flush(){if(timer){const needsLayout=pendingLayout;cancelPending();needsLayout?regenerate():paint();}}
-el('seed-form').addEventListener('submit',event=>{event.preventDefault();cancelPending();parameters.seed=input('seed').value;regenerate();});
-el('randomize').addEventListener('click',()=>{cancelPending();parameters.seed=String(crypto.getRandomValues(new Uint32Array(1))[0]);regenerate();});
-for(const id of ['rooms','symmetry','loops'])input(id).addEventListener('input',()=>{
- const value=Number(input(id).value);parameters={...parameters,[id]:id==='rooms'?value:value/100};
- el(id+'-value').textContent=value+(id==='rooms'?'':'%');schedule(true);
+let timer: ReturnType<typeof setTimeout> | undefined;
+function schedule() {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => {
+    timer = undefined;
+    regenerate();
+  }, 180);
+}
+function flush() {
+  if (timer) {
+    clearTimeout(timer);
+    timer = undefined;
+    regenerate();
+  }
+}
+el("seed-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  parameters.seed = input("seed").value;
+  regenerate();
 });
-input('hatch').addEventListener('input',()=>{drawing.hatch=Number(input('hatch').value)/100;el('hatch-value').textContent=input('hatch').value+'%';schedule(false);});
-input('grid').addEventListener('change',()=>{const checked=input('grid').checked;flush();drawing.grid=checked;paint();});
-input('route').addEventListener('change',()=>{const checked=input('route').checked;flush();drawing.route=checked;paint();});
-document.querySelectorAll<HTMLButtonElement>('[data-view]').forEach(b=>b.addEventListener('click',()=>{flush();drawing.view=b.dataset.view as DrawingSettings['view'];paint();}));
-el('reset').addEventListener('click',()=>{cancelPending();parameters={...DEFAULT_PARAMETERS,seed:parameters.seed};drawing={...DEFAULT_DRAWING};regenerate();});
-input('preset').addEventListener('change',()=>{const selected=presets[input('preset').value];if(!selected)return;cancelPending();parameters={...selected};drawing={...DEFAULT_DRAWING};regenerate();});
-function download(data:string,type:string,extension:string){
- const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),link=document.createElement('a');
- link.href=url;link.download='dungeon-'+parameters.seed.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,50)+'.'+extension;link.click();
- setTimeout(()=>URL.revokeObjectURL(url),1000);el('notice').textContent=extension.toUpperCase()+' exported for seed '+parameters.seed+'.';
+el("randomize").addEventListener("click", () => {
+  parameters.seed = String(crypto.getRandomValues(new Uint32Array(1))[0]);
+  regenerate();
+});
+for (const name of numericParams)
+  input(name).addEventListener("input", () => {
+    parameters = {
+      ...parameters,
+      [name]: Number(input(name).value) / (name === "rooms" ? 1 : 100),
+    };
+    el(name + "-value").textContent =
+      input(name).value + (name === "rooms" ? "" : "%");
+    schedule();
+  });
+for (const name of selectParams)
+  input(name).addEventListener("change", () => {
+    parameters = { ...parameters, [name]: input(name).value };
+    regenerate();
+  });
+for (const name of booleanParams)
+  input(name).addEventListener("change", () => {
+    parameters = { ...parameters, [name]: input(name).checked };
+    regenerate();
+  });
+for (const name of selectDrawing)
+  input(name).addEventListener("change", () => {
+    flush();
+    drawing = { ...drawing, [name]: input(name).value };
+    if (name === "style") {
+      delete drawing.inkColor;
+      delete drawing.paperColor;
+      delete drawing.floorColor;
+      delete drawing.waterColor;
+    }
+    paint();
+  });
+for (const name of booleanDrawing)
+  input(name).addEventListener("change", () => {
+    const checked = input(name).checked;
+    flush();
+    drawing = { ...drawing, [name]: checked };
+    paint();
+  });
+for (const name of ["hatch", "lineWidth", "fontSize"] as const)
+  input(name).addEventListener("input", () => {
+    drawing[name] = Number(input(name).value) / (name === "fontSize" ? 1 : 100);
+    paint();
+  });
+for (const name of [
+  "inkColor",
+  "paperColor",
+  "floorColor",
+  "waterColor",
+] as const)
+  input(name).addEventListener("input", () => {
+    drawing[name] = input(name).value;
+    paint();
+  });
+input("preset").addEventListener("change", () => {
+  const p = presets[input("preset").value];
+  if (p) {
+    parameters = { ...p };
+    drawing = { ...DEFAULT_DRAWING };
+    regenerate();
+  }
+});
+el("reset").addEventListener("click", () => {
+  parameters = { ...DEFAULT_PARAMETERS, seed: parameters.seed };
+  drawing = { ...DEFAULT_DRAWING };
+  regenerate();
+});
+document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
+  b.addEventListener("click", () => {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-tab]")
+      .forEach((tab) => tab.setAttribute("aria-selected", String(tab === b)));
+    document
+      .querySelectorAll<HTMLElement>("[data-panel]")
+      .forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+  }),
+);
+document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((b) =>
+  b.addEventListener("click", () => {
+    flush();
+    drawing.view = b.dataset.view as DrawingSettings["view"];
+    paint();
+  }),
+);
+function stopAnimation() {
+  if (animation) clearInterval(animation);
+  animation = undefined;
+  el("animate").textContent = "Animate";
 }
-el('export-svg').addEventListener('click',()=>{flush();download(renderDungeon(dungeon,drawing),'image/svg+xml;charset=utf-8','svg');});
-el('export-json').addEventListener('click',()=>{flush();download(JSON.stringify({...dungeon,drawing},null,2),'application/json','json');});
-el('copy-link').addEventListener('click',async()=>{
- flush();const url=location.href;
- try{await navigator.clipboard.writeText(url);el('notice').textContent='Map link copied with all drawing settings.';}
- catch{input('share-url').hidden=false;input('share-url').value=url;input('share-url').select();el('notice').textContent='Select and copy this map link.';}
+document.querySelectorAll<HTMLButtonElement>("[data-stage]").forEach((b) =>
+  b.addEventListener("click", () => {
+    stopAnimation();
+    drawing.stage = Number(b.dataset.stage);
+    paint();
+  }),
+);
+el("animate").addEventListener("click", () => {
+  if (animation) {
+    stopAnimation();
+    return;
+  }
+  drawing.stage = 0;
+  paint();
+  el("animate").textContent = "Pause";
+  animation = setInterval(() => {
+    drawing.stage = (drawing.stage ?? 0) + 1;
+    paint();
+    if (drawing.stage >= 4) stopAnimation();
+  }, 1100);
 });
-
-// Zoom is a view-only transform: SVG downloads retain the complete map.
-let zoom=1, viewCenter={x:500,y:370};
-function applyZoom(){
- const width=1000/zoom,height=740/zoom;
- viewCenter.x=Math.max(width/2,Math.min(1000-width/2,viewCenter.x));
- viewCenter.y=Math.max(height/2,Math.min(740-height/2,viewCenter.y));
- el('map-surface').querySelector('svg')?.setAttribute('viewBox',`${viewCenter.x-width/2} ${viewCenter.y-height/2} ${width} ${height}`);
- el('zoom-value').textContent=Math.round(zoom*100)+'%';
- (el('zoom-out') as HTMLButtonElement).disabled=zoom<=1;
- (el('zoom-in') as HTMLButtonElement).disabled=zoom>=3;
- el('map-surface').classList.toggle('zoomed',zoom>1);
+function selectRoom(id: number) {
+  selected = id;
+  const r = dungeon.rooms[id],
+    note = dungeon.notes.find((n) => n.room === id);
+  el("room-editor").hidden = false;
+  el("room-heading").textContent = `Room ${id + 1}`;
+  el("room-info").textContent =
+    `${SHAPE_LABELS[r.shape ?? "rectangle"]} · ${roomCells(r).length} floor cells · ${dungeon.connections.filter((e) => e.from === id || e.to === id).length} connections${r.secret ? " · Secret" : ""}`;
+  input("room-role").value = r.role ?? "";
+  input("room-note").value = note?.text ?? "";
+  input("note-visible").checked = note?.visible ?? false;
+  paint(false);
+  el("room-editor").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
-function changeZoom(delta:number){zoom=Math.max(1,Math.min(3,zoom+delta));applyZoom();}
-el('zoom-out').addEventListener('click',()=>changeZoom(-.5));
-el('zoom-in').addEventListener('click',()=>changeZoom(.5));
-el('zoom-fit').addEventListener('click',()=>{zoom=1;applyZoom();});
-el('map-surface').addEventListener('keydown',event=>{
- if(event.key==='+'||event.key==='=')changeZoom(.5);
- else if(event.key==='-')changeZoom(-.5);
- else if(event.key==='0'){zoom=1;applyZoom();}
- else if(event.key.startsWith('Arrow')){
-  viewCenter.x+=event.key==='ArrowRight'?40/zoom:event.key==='ArrowLeft'?-40/zoom:0;
-  viewCenter.y+=event.key==='ArrowDown'?40/zoom:event.key==='ArrowUp'?-40/zoom:0;applyZoom();
- }else return;
- event.preventDefault();
+el("close-room").addEventListener("click", () => {
+  selected = undefined;
+  el("room-editor").hidden = true;
+  paint();
 });
-let drag:{x:number;y:number;center:{x:number;y:number}}|undefined;
-el('map-surface').addEventListener('pointerdown',event=>{
- if(zoom<=1||event.button!==0)return;
- drag={x:event.clientX,y:event.clientY,center:{...viewCenter}};
- el('map-surface').setPointerCapture(event.pointerId);event.preventDefault();
+el("apply-note").addEventListener("click", () => {
+  if (selected === undefined) return;
+  dungeon.rooms[selected].role = input("room-role").value;
+  let note = dungeon.notes.find((n) => n.room === selected);
+  if (!note) {
+    note = { room: selected, text: "", visible: true };
+    dungeon.notes.push(note);
+  }
+  note.text = input("room-note").value;
+  note.visible = input("note-visible").checked;
+  edited = true;
+  paint();
+  notice("Room annotation saved. Export JSON to preserve edits.");
 });
-el('map-surface').addEventListener('pointermove',event=>{
- if(!drag)return;
- const rect=el('map-surface').getBoundingClientRect();
- viewCenter={x:drag.center.x-(event.clientX-drag.x)*1000/(rect.width*zoom),
-  y:drag.center.y-(event.clientY-drag.y)*740/(rect.height*zoom)};applyZoom();
+el("delete-note").addEventListener("click", () => {
+  if (selected === undefined) return;
+  const n = dungeon.notes.find((n) => n.room === selected);
+  if (n) {
+    n.text = "";
+    n.visible = false;
+  }
+  input("room-note").value = "";
+  input("note-visible").checked = false;
+  edited = true;
+  paint();
 });
-for(const name of ['pointerup','pointercancel','lostpointercapture'])el('map-surface').addEventListener(name,()=>{drag=undefined;});
+el("apply-story").addEventListener("click", () => {
+  dungeon.title = input("map-name").value.trim() || "Untitled dungeon";
+  dungeon.story = input("map-story").value;
+  edited = true;
+  paint();
+});
+el("rearrange-notes").addEventListener("click", () => {
+  dungeon.notes.forEach((n) => delete n.position);
+  edited = true;
+  paint();
+});
+let noteVariation = 0;
+el("reroll-notes").addEventListener("click", () => {
+  const rng = random(parameters.seed + ":note-variation:" + ++noteVariation),
+    details = [
+      "A draft passes through the stonework.",
+      "Old marks have been scratched into the walls.",
+      "The air smells faintly of rain.",
+      "A faded inscription survives above the doorway.",
+      "Footsteps echo unusually far here.",
+      "Dust preserves the tracks of a recent visitor.",
+    ];
+  for (const n of dungeon.notes)
+    n.text =
+      n.text.split("\n\n")[0] +
+      "\n\n" +
+      details[Math.floor(rng() * details.length)];
+  edited = true;
+  paint();
+});
+function download(data: BlobPart, type: string, extension: string) {
+  const url = URL.createObjectURL(new Blob([data], { type })),
+    a = document.createElement("a");
+  a.href = url;
+  a.download =
+    "dungeon-" +
+    parameters.seed.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40) +
+    "." +
+    extension;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  notice(extension.toUpperCase() + " exported.");
+}
+el("export-svg").addEventListener("click", () => {
+  flush();
+  download(renderDungeon(dungeon, drawing), "image/svg+xml", "svg");
+});
+el("export-json").addEventListener("click", () => {
+  flush();
+  download(exportJSON(dungeon, drawing), "application/json", "json");
+});
+el("export-md").addEventListener("click", () => {
+  flush();
+  download(
+    exportMarkdown(dungeon, drawing, location.href),
+    "text/markdown",
+    "md",
+  );
+});
+el("export-vox").addEventListener("click", () => {
+  flush();
+  const bytes = exportVOX(dungeon);
+  download(bytes.buffer as ArrayBuffer, "application/octet-stream", "vox");
+});
+el("export-png").addEventListener("click", async () => {
+  const button = el("export-png") as HTMLButtonElement;
+  button.disabled = true;
+  flush();
+  const svg = renderDungeon(dungeon, drawing),
+    url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Number(input("png-scale").value),
+      canvas = document.createElement("canvas");
+    canvas.width = 1200 * scale;
+    canvas.height = 900 * scale;
+    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/png"),
+    );
+    if (!blob) throw new Error("PNG encoding failed");
+    download(blob, "image/png", "png");
+  } catch (e) {
+    notice("PNG export failed: " + String(e));
+  } finally {
+    URL.revokeObjectURL(url);
+    button.disabled = false;
+  }
+});
+el("copy-link").addEventListener("click", async () => {
+  flush();
+  try {
+    await navigator.clipboard.writeText(location.href);
+    notice(
+      edited
+        ? "Recipe copied. Save JSON to include your custom text and note positions."
+        : "Generation recipe and drawing settings copied.",
+    );
+  } catch {
+    notice("Copy the browser address to share this generation recipe.");
+  }
+});
+function loadMap(text: string) {
+  const imported = importJSON(text);
+  if (timer) {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+  stopAnimation();
+  dungeon = imported.dungeon;
+  parameters = normalizeParameters(dungeon.parameters);
+  drawing = imported.drawing;
+  generationMs = 0;
+  zoom = 1;
+  viewCenter = { x: 600, y: 450 };
+  selected = undefined;
+  edited = true;
+  el("room-editor").hidden = true;
+  input("seed").value = parameters.seed;
+  paint();
+}
+el("load-map").addEventListener("click", () => input("map-file").click());
+input("map-file").addEventListener("change", async () => {
+  const file = input("map-file").files?.[0];
+  if (!file) return;
+  try {
+    loadMap(await file.text());
+    notice("Complete map restored, including edited notes.");
+  } catch (e) {
+    notice(String(e));
+  }
+  input("map-file").value = "";
+});
+el("save-map").addEventListener("click", () => {
+  flush();
+  try {
+    localStorage.setItem(
+      "dungeon-generator:saved",
+      exportJSON(dungeon, drawing),
+    );
+    notice("Map saved in this browser.");
+  } catch (e) {
+    notice("Could not save locally: " + String(e));
+  }
+});
+el("restore-map").addEventListener("click", () => {
+  try {
+    const text = localStorage.getItem("dungeon-generator:saved");
+    if (text) {
+      loadMap(text);
+      notice("Saved map restored.");
+    } else notice("No saved map in this browser yet.");
+  } catch (e) {
+    notice(String(e));
+  }
+});
+el("save-style").addEventListener("click", () =>
+  download(
+    JSON.stringify(
+      { kind: "dungeon-style", drawing: normalizeDrawing(drawing) },
+      null,
+      2,
+    ),
+    "application/json",
+    "style.json",
+  ),
+);
+el("load-style").addEventListener("click", () => input("style-file").click());
+input("style-file").addEventListener("change", async () => {
+  try {
+    const file = input("style-file").files?.[0];
+    if (!file) return;
+    const value = JSON.parse(await file.text());
+    if (value.kind !== "dungeon-style" || !value.drawing)
+      throw new Error("Choose a saved dungeon style.");
+    drawing = normalizeDrawing(value.drawing);
+    paint();
+    notice("Drawing style loaded.");
+  } catch (e) {
+    notice(String(e));
+  }
+  input("style-file").value = "";
+});
+function applyZoom() {
+  const w = 1200 / zoom,
+    h = 900 / zoom;
+  viewCenter.x = Math.max(w / 2, Math.min(1200 - w / 2, viewCenter.x));
+  viewCenter.y = Math.max(h / 2, Math.min(900 - h / 2, viewCenter.y));
+  el("map-surface")
+    .querySelector("svg")
+    ?.setAttribute(
+      "viewBox",
+      `${viewCenter.x - w / 2} ${viewCenter.y - h / 2} ${w} ${h}`,
+    );
+  el("zoom-value").textContent = Math.round(zoom * 100) + "%";
+  el("map-surface").classList.toggle("zoomed", zoom > 1);
+}
+function changeZoom(delta: number) {
+  zoom = Math.min(4, Math.max(1, zoom + delta));
+  applyZoom();
+}
+el("zoom-in").addEventListener("click", () => changeZoom(0.5));
+el("zoom-out").addEventListener("click", () => changeZoom(-0.5));
+el("zoom-fit").addEventListener("click", () => {
+  zoom = 1;
+  viewCenter = { x: 600, y: 450 };
+  applyZoom();
+});
+for (const [id, delta] of [
+  ["rotate-left", -15],
+  ["rotate-right", 15],
+] as const)
+  el(id).addEventListener("click", () => {
+    drawing.rotate =
+      (((drawing.autoRotate ? bestRotation(dungeon) : (drawing.rotate ?? 0)) +
+        delta +
+        540) %
+        360) -
+      180;
+    drawing.autoRotate = false;
+    paint();
+  });
+el("auto-rotate").addEventListener("click", () => {
+  const points = dungeon.floor;
+  let best = Infinity,
+    angle = 0;
+  for (let deg = -90; deg <= 90; deg += 5) {
+    const a = (deg * Math.PI) / 180,
+      x = points.map((p) => p.x * Math.cos(a) - p.y * Math.sin(a)),
+      y = points.map((p) => p.x * Math.sin(a) + p.y * Math.cos(a));
+    const score = Math.max(
+      (Math.max(...x) - Math.min(...x)) / 1085,
+      (Math.max(...y) - Math.min(...y)) / 700,
+    );
+    if (score < best) {
+      best = score;
+      angle = deg;
+    }
+  }
+  drawing.rotate = angle;
+  drawing.autoRotate = true;
+  paint();
+});
+el("fullscreen").addEventListener("click", () => {
+  document.body.classList.toggle("expanded");
+  el("fullscreen").textContent = document.body.classList.contains("expanded")
+    ? "Exit expanded"
+    : "Expand";
+});
+function svgPoint(event: PointerEvent): { x: number; y: number } {
+  const svg = el("map-surface").querySelector("svg")!,
+    matrix = svg.getScreenCTM()!;
+  return new DOMPoint(event.clientX, event.clientY).matrixTransform(
+    matrix.inverse(),
+  );
+}
+let drag:
+  | {
+      x: number;
+      y: number;
+      center: { x: number; y: number };
+      note?: number;
+      pos?: { x: number; y: number };
+      moved: boolean;
+      room?: number;
+    }
+  | undefined;
+el("map-surface").addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  const target = event.target as Element,
+    note = target.closest("[data-note]"),
+    room = target.closest("[data-room]");
+  const point = svgPoint(event);
+  drag = {
+    x: point.x,
+    y: point.y,
+    center: { ...viewCenter },
+    moved: false,
+    room: room ? Number(room.getAttribute("data-room")) : undefined,
+  };
+  if (note) {
+    drag.note = Number(note.getAttribute("data-note"));
+    const rect = note.querySelector(":scope > rect")!;
+    drag.pos = {
+      x: Number(rect.getAttribute("x")),
+      y: Number(rect.getAttribute("y")),
+    };
+  }
+  el("map-surface").setPointerCapture(event.pointerId);
+});
+el("map-surface").addEventListener("pointermove", (event) => {
+  if (!drag) return;
+  const q = svgPoint(event),
+    dx = q.x - drag.x,
+    dy = q.y - drag.y;
+  if (Math.hypot(dx, dy) > 3) drag.moved = true;
+  if (drag.note !== undefined) {
+    const n = dungeon.notes.find((n) => n.room === drag!.note)!;
+    n.position = {
+      x: Math.max(0, Math.min(1020, drag.pos!.x + dx)),
+      y: Math.max(120, Math.min(740, drag.pos!.y + dy)),
+    };
+    paint(false);
+    edited = true;
+  } else if (zoom > 1 && drag.moved) {
+    viewCenter = { x: drag.center.x - dx, y: drag.center.y - dy };
+    applyZoom();
+    drag.x = q.x;
+    drag.y = q.y;
+    drag.center = { ...viewCenter };
+  }
+});
+el("map-surface").addEventListener("pointerup", () => {
+  if (drag && !drag.moved && drag.room !== undefined) selectRoom(drag.room);
+  drag = undefined;
+});
+for (const event of ["pointercancel", "lostpointercapture"])
+  el("map-surface").addEventListener(event, () => (drag = undefined));
+el("map-surface").addEventListener("keydown", (event) => {
+  if (event.key === "+" || event.key === "=") changeZoom(0.5);
+  else if (event.key === "-") changeZoom(-0.5);
+  else if (event.key === "0") {
+    zoom = 1;
+    applyZoom();
+  } else if (event.key.startsWith("Arrow")) {
+    viewCenter.x +=
+      event.key === "ArrowRight"
+        ? 35 / zoom
+        : event.key === "ArrowLeft"
+          ? -35 / zoom
+          : 0;
+    viewCenter.y +=
+      event.key === "ArrowDown"
+        ? 35 / zoom
+        : event.key === "ArrowUp"
+          ? -35 / zoom
+          : 0;
+    applyZoom();
+  } else return;
+  event.preventDefault();
+});
 regenerate();
