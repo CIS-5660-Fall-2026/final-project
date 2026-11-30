@@ -1,7 +1,7 @@
 import type { CreatureJoint } from './creature';
 import type { Segment } from './segment';
 
-interface TreeNode{
+export interface TreeNode{
   segment: Segment
   parent: TreeNode | null
   parentBoneLength: number
