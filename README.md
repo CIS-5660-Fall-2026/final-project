@@ -3,6 +3,15 @@
 
 **Live Demo:** [Try it here](https://leo-luo-lzy.github.io/final-project/)
 
+<p align="center">
+  <img src="result/r5.png" width="62%">
+  <img src="result/r15-2.png" width="35.3%">
+</p>
+<p align="center">
+  <img src="result/r4-2.png" width="49%">
+  <img src="result/r6.png" width="49%">
+</p>
+
 ## Design Doc  
 
 ### Introduction
