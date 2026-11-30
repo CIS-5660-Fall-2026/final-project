@@ -65,7 +65,7 @@ struct Params {
     envCover: f32,      // 0..1 amount of ordinary low cloud around the storm
     envCirrus: f32,     // 0..1 amount of thin cirrus around the storm
     envCellKm: f32,     // size of a low cloud cell around the storm (km)
-    envInfluence: f32,  // 0..2 how strongly the storm's circulation carries the clouds around it
+    envInfluence: f32,  // 0..2 how strongly the storm's outflow carries the clouds around it
     envReachKm: f32,    // distance beyond the canopy over which that influence fades (km)
     eyeTurb: f32,       // 0..1 how ragged the eye's edge is
     eyeEllipse: f32,    // largest stretch of the eye into an ellipse (aspect ratio - 1)

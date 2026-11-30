@@ -17,7 +17,7 @@ export interface Params {
     envCover: number;         // 0..1 amount of ordinary low cloud around the storm
     envCirrus: number;        // 0..1 amount of thin cirrus around the storm
     envCellKm: number;        // size of a low cloud cell around the storm (km)
-    envInfluence: number;     // 0..2 how strongly the storm's circulation carries the clouds around it
+    envInfluence: number;     // 0..2 how strongly the storm's outflow carries the clouds around it
     envReachKm: number;       // distance beyond the canopy over which that influence fades (km)
     // Structure
     bandCount: number;

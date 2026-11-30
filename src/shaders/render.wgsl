@@ -66,16 +66,16 @@ fn windDebug(pKm: vec2f) -> vec3f {
 //  - low cloud: cells a few tens of km across (cumulus and stratocumulus), gathered into patches
 //    hundreds of km wide with clear ocean between them and lined up along the low-level wind;
 //  - cirrus: sparse, thin sheets of fibrous high cloud drawn out along the upper-level wind.
-// Both drift with the environment's wind relative to the storm. The storm's circulation reaches
-// out into them, weakening with distance: the low cloud is carried around the storm and spirals
-// in along trailing feeder bands, the cirrus bends around it the other way with the outflow. The
+// Both drift with the environment's wind relative to the storm. The storm's outflow reaches out
+// into them, weakening with distance: near the storm the clouds move on with the canopy's outer
+// edge (turning with it and spreading outward) and are wound into spirals the same way. The
 // low cloud moves by two-phase flow maps like the storm's detail; each phase starts from a new
 // noise offset, so cells form and dissolve as the phases cross-fade. Under the storm's canopy the
 // storm's own cloud takes over.
 
 const ENV_PERIOD: f32 = 14400.0;    // life of one phase of the low cloud cells (s)
 const ENV_PATCH_PERIOD: f32 = 43200.0;  // life of one phase of the cloud patches (s)
-const ENV_SPIRAL: f32 = 0.8;        // how tightly the patterns wind into the storm (rad at the canopy edge)
+const ENV_SPIRAL_TIME: f32 = 43200.0;  // swirl time that sets how tightly the fields wind around the storm (s)
 
 struct Env {
     low: f32,       // cover of the low cloud (0..1)
@@ -114,37 +114,53 @@ fn envCells(q: vec2f, along: vec2f, coarse: f32, grain: f32) -> f32 {
     return mix(fine, wide, coarse) - 0.56 + turrets;
 }
 
-// The storm's outer circulation at low level (m/s): x = tangential (positive = counter-clockwise),
-// y = inflow (positive = inward). Beyond the canopy the storm's swirl still reaches far out,
-// weakening gradually: ~25% of Vmax at the canopy edge (~12 m/s, typical of a typhoon's outer
-// winds), falling off as r^-0.6 and fading over U.envReachKm. Air spirals in at ~25 degrees.
-// U.envInfluence scales it (0 = the environment ignores the storm).
-fn envSwirlWind(r: f32) -> vec2f {
-    let R = U.cdoRadiusKm;
-    let reach = exp(-max(r - R, 0.0) / max(U.envReachKm, 1.0));
-    let vt = U.envInfluence * 0.25 * hollandV(U.rmaxKm) * pow(R / max(r, 0.5 * R), 0.6) * reach;
-    return vec2f(hemi() * vt, 0.45 * vt);
+// How much of the storm's motion reaches radius r (0..1): all of it under the canopy, fading
+// over U.envReachKm beyond its edge, scaled by U.envInfluence.
+fn envReach(r: f32) -> f32 {
+    return min(U.envInfluence, 1.0) * exp(-max(r - U.cdoRadiusKm, 0.0) / max(U.envReachKm, 1.0));
 }
 
-// Where the low cloud now at p was tau seconds earlier (km): turned back by the circulation (with
-// the swing in spin), moved back out along the inflow, and moved back against the drift. Used as
-// a flow map, like the storm's detail.
+// The storm's flow carried out into the environment (m/s): x = tangential (positive =
+// counter-clockwise), y = radial (positive = outward). It continues the cloud-top wind of the
+// canopy (windPolar), so clouds around the storm move on with its outer edge rather than
+// against it: the outflow turns anticyclonic at large radius with U.outflowTurn, and spreads
+// outward with U.outflowSpeed. Under the canopy it is the canopy's own wind (with the mean shield
+// radius); beyond the edge the swirl weakens as r^-0.5 and the outflow, which the canopy tapers
+// to zero at its edge so its cloud does not pile up, carries on at 40% of U.outflowSpeed,
+// spreading as 1/r. Both fade with envReach.
+fn envStormWind(r: f32) -> vec2f {
+    let R = U.cdoRadiusKm;
+    let re = min(r, R);
+    let vt = hemi() * cloudTopV(re) * sqrt(R / max(r, R));
+    let vr = max(radialVR(r, R), 0.4 * U.outflowSpeed * smoothstep(0.5 * R, 0.9 * R, r) * (R / max(r, R)));
+    let k = envReach(r) * max(U.envInfluence, 1.0);
+    return vec2f(vt, vr) * k;
+}
+
+// Drift of the environment relative to the storm at radius r (m/s): near the storm the same
+// shear drift as the canopy (shearWind), easing far away into the low-level environmental wind.
+fn envDriftAt(r: f32) -> vec2f {
+    return mix(envDrift(false), shearWind(r), envReach(r));
+}
+
+// Where the cloud now at p was tau seconds earlier (km): turned back by the storm's swirl (with
+// the swing in spin), moved back along the outflow, and moved back against the drift. Used as a
+// flow map, like the storm's detail.
 fn envTrace(p: vec2f, tau: f32) -> vec2f {
     let r = max(length(p), 1.0);
-    let w = envSwirlWind(r);
+    let w = envStormWind(r);
     let om = w.x / (r * 1000.0);
-    let q = rot2(p, -om * spinTime(r, tau)) * ((r + w.y * 0.001 * tau) / r);
-    return q - envDrift(false) * 0.001 * tau;
+    let q = rot2(p, -om * spinTime(r, tau)) * (max(r - w.y * 0.001 * tau, 1.0) / r);
+    return q - envDriftAt(r) * 0.001 * tau;
 }
 
-// Angle (rad) by which envSpiral turns the pattern at radius r. It grows toward the storm, so the
-// pattern is sheared into trailing spirals there: the steady shape of cloud lines carried by a
-// swirl that is faster inside, and spiraling in, as the storm's feeder bands. The shear fades out
-// with the circulation.
+// Angle (rad) by which envSpiral turns the pattern at radius r: the turn the storm's swirl there
+// makes in ENV_SPIRAL_TIME, capped. Because the swirl differs with radius, this shears the
+// fields into spirals winding the way the flow turns them, the steady shape of cloud lines in a
+// sheared swirl; it fades with the flow.
 fn envSpiralAngle(r: f32) -> f32 {
-    let R = U.cdoRadiusKm;
-    let reach = exp(-max(r - R, 0.0) / max(U.envReachKm, 1.0));
-    return hemi() * ENV_SPIRAL * U.envInfluence * (R / max(r, 0.5 * R)) * reach;
+    let om = envStormWind(max(r, 1.0)).x / (max(r, 1.0) * 1000.0);
+    return clamp(om * ENV_SPIRAL_TIME, -1.2, 1.2);
 }
 
 fn envSpiral(q: vec2f) -> vec2f {
@@ -161,8 +177,8 @@ fn envClouds(p: vec2f, foot: f32) -> Env {
 
     // Low cloud. Patches: large, smooth noise that sets how much of each region is cloudy, with
     // a mid-sized noise gathering the cells into clumps and streets ~100 km across. Both patches
-    // and cells move with the storm's outer circulation (envTrace) and are drawn into its spiral
-    // (envSpiral); the patches change over a day, the cells over a few hours.
+    // and cells move with the storm's outflow (envTrace) and are wound into its spiral
+    // (envSpiral); the patches change over half a day, the cells over a few hours.
     let dLow = envDrift(false);
     let along = dirOr(dLow, vec2f(1.0, 0.0));
     let alongPerp = vec2f(-along.y, along.x);
@@ -221,9 +237,8 @@ fn envClouds(p: vec2f, foot: f32) -> Env {
     let dHigh = envDrift(true);
     let ac = dirOr(dHigh, vec2f(0.8660, 0.5));
     let acPerp = vec2f(-ac.y, ac.x);
-    // Near the storm the sheets bend around it the other way from the low cloud, with the
-    // anticyclonic outflow at the top of the storm.
-    let pc = rot2(p, 0.5 * envSpiralAngle(r));
+    // Near the storm the sheets bend around it with the outflow, like the low cloud.
+    let pc = envSpiral(p);
     let ph1 = pc - dHigh * 0.001 * t;
     let ph2 = pc - (1.3 * dHigh + 0.8 * acPerp) * 0.001 * t;
     let region = fbm(ph1 / 900.0 + vec2f(U.seed * 1.7, 41.0), 3)
