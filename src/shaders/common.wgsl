@@ -59,6 +59,7 @@ struct Params {
     freshRadiusKm: f32, // how far the smooth fresh cirrus spreads from the center (km)
     viewCenterX: f32,   // point the view is centered on, storm frame (km)
     viewCenterY: f32,
+    eyeWallKm: f32,     // width of the sloping eyewall face, from the eye floor to the deck (km)
 };
 
 // One overshooting top, written by bursts.ts (BurstField.pack) for every simulation tick and frame.

@@ -19,6 +19,7 @@ export interface Params {
     eyeClear: number;         // 0..1 strength of the eye clearing (0 = cloud-filled center)
     // Inner core
     eyeSides: number;         // corners of the polygonal eye, one mesovortex at each (3..8)
+    eyeWallKm: number;        // width of the sloping eyewall face, from the eye floor to the deck (km)
     eyePolygon: number;       // 0..1 blend from a round eye to the polygon
     mesoVortexMs: number;     // peak swirl of each mesovortex (m/s)
     // Convection
@@ -92,6 +93,7 @@ export function defaultParams(): Params {
         eyeClear: 1,
         // A slightly hexagonal eye, as in the reference.
         eyeSides: 6,
+        eyeWallKm: 40,
         eyePolygon: 0.3,
         mesoVortexMs: 12,
         // Overshooting tops rise 1-3 km above the anvil for 15-60 min (Nyassor et al. 2022).
@@ -254,7 +256,7 @@ export function meshSize(p: Params): number {
     return Math.max(128, Math.min(p.texSize / 2, 1024));
 }
 
-export const UNIFORM_FLOATS = 56;
+export const UNIFORM_FLOATS = 57;
 
 // Packing order must match `struct Params` in common.wgsl.
 export function packUniforms(
@@ -317,6 +319,7 @@ export function packUniforms(
         p.freshRadiusKm,
         p.viewCenterXKm,
         p.viewCenterYKm,
+        p.eyeWallKm,
     ];
     out.set(v);
 }

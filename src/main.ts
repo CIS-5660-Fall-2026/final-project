@@ -265,6 +265,7 @@ async function main() {
     convection.add(params, 'ringSpeed', 10, 100, 1).name('Wave speed (m/s)').onChange(markDirty);
 
     const innerCore = advanced.addFolder('Inner core').close();
+    innerCore.add(params, 'eyeWallKm', 5, 80, 1).name('Eyewall width (km)').onChange(markDirty);
     innerCore.add(params, 'eyeSides', 3, 8, 1).name('Eye corners (mesovortices)').onChange(markDirty);
     innerCore.add(params, 'eyePolygon', 0, 1, 0.01).name('Polygonal eye').onChange(markDirty);
     innerCore.add(params, 'mesoVortexMs', 0, 30, 0.5).name('Mesovortex wind (m/s)').onChange(markDirty);

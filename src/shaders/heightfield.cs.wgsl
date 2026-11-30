@@ -294,13 +294,17 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let extra = shearWind(r) + turb.yz;
     let base = 0.45 * advectedDetail(p, r, extra, turb.x);
 
-    // Eye and eyewall: the cloud top climbs from the eye floor to the tropopause at ~45 degrees
-    // (the "stadium" in Houze 2010). A little angular noise keeps the eye from being a perfect circle.
+    // Eye and eyewall. A little angular noise keeps the eye from being a perfect circle.
     let wobble = 1.0 + 0.06 * gnoise(vec2f(cos(theta), sin(theta)) * 2.0 + vec2f(U.time * 2e-4, U.seed));
     let rEye = rmax * U.eyeRatio * wobble;
     // Distance outside the eye, which may be a polygon with a mesovortex at each corner.
     let dEye = eyeDistance(p, rEye);
-    let wall = smoothstep(0.0, 14.0, dEye);
+    // The cloud top falls from the deck to the eye floor across the sloping face of the eyewall,
+    // the "stadium" of Houze (2010), not in a vertical cut. The face is an S-curve with a long,
+    // rounded lip that bends over gently from the deck and a foot that rounds into the floor, so
+    // the eye reads as a soft-edged bowl shading from white through grey to dark, not a shaft.
+    let face = clamp(dEye / max(U.eyeWallKm, 1.0), 0.0, 1.0);
+    let wall = smoothstep(0.0, 1.0, 1.0 - pow(1.0 - face, 1.5));
 
     // Coarse simulated cloud field: r = deck height, b = convective activity, a = overshoot.
     let sim = textureSampleLevel(simTex, simSampler, uv, 0.0);
@@ -333,7 +337,8 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     var h = max(hCore, hLow);
 
     // Everything below is texture on the high cloud, kept out of the eye.
-    let highMask = smoothstep(2.5, 7.0, h) * mix(1.0, smoothstep(0.0, 20.0, dEye), U.eyeClear);
+    // The eyewall face stays smooth; the texture starts above its lip.
+    let highMask = smoothstep(2.5, 7.0, h) * mix(1.0, smoothstep(0.3 * U.eyeWallKm, 1.2 * U.eyeWallKm, dEye), U.eyeClear);
 
     // Overshooting tops: the smooth, flow-carried lift from the coarse field plus a lumpy dome.
     let burst = burstDetail(p);
