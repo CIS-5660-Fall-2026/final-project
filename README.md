@@ -59,11 +59,15 @@ I got a small start on decorations - I am going to pare down the scope and focus
 As can be seen in the demo image, there are slight hitches in the tracing of the borders - namely, with the top border, it doesn't fully adhere to it. Hopefully this can be ironed out by the final submission.
 
 ## Final submission (due 11/30)
-Time to polish! Spen this last week of your project using your generator to produce beautiful output. Add textures, tune parameters, play with colors, play with camera animation. Take the feedback from class critques and use it to take your project to the next level.
+<img width=350 src="images/m3_img1.png">
 
-Submission:
-- Push all your code / files to your repository
-- Come to class ready to present your finished project
-- Update your README with two sections 
-  - final results with images and a live demo if possible
-  - post mortem: how did your project go overall? Did you accomplish your goals? Did you have to pivot?
+I was able to improve on the tracing of the borders, but it is not perfect. Aside from that, I was able to remedy the issue of overlapping and extraneous elements. I did not end up implementing more border types, but I added border element scale to the controls.
+
+A lot of my time was spent consolidating sets of nodes that were repeated for the same purpose (i.e., getting the curve for the border elements to be chained across) into `compile` blocks. I also converted the Cake Layer HDA into a compile block as well (so that I would not have to repeat changes across the two instances).
+
+## Post Mortem
+I was able to get the core features done (the cake structure itself), but had to pivot away from adding as many options for decorations as I would have liked (e.g. more border types).
+
+The main complication was time: I found that I was unable to dedicate as much time as I would have liked to this project, and thus many of the "extra" features were cut in the end.
+
+In the end, I am a bit frustrated with how much I was able to accomplish, but in the end it is a lesson for the next project to budge time more.
