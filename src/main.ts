@@ -18,6 +18,8 @@ const ORBIT_DEG_PER_S = 5;
 // Mouse controls: zoom range (view half-width, km) and drag sensitivity (degrees per pixel).
 const ZOOM_MIN_KM = 40;
 const ZOOM_MAX_KM = 800;
+// Vertices of the projected ground grid; must match GROUND_GRID in render.wgsl.
+const GROUND_GRID = [480, 300];
 const TURN_DEG_PER_PX = 0.3;
 const TILT_DEG_PER_PX = 0.25;
 
@@ -77,15 +79,15 @@ async function main() {
         primitive: { topology: 'triangle-list', cullMode: 'none' },
         depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
     });
-    // Sea level out to the horizon behind the mesh, with the clouds around the storm. Drawn first,
-    // without depth, so the mesh covers it.
+    // Sea level out to the horizon around the mesh, with the low clouds around the storm standing
+    // on it: a projected grid (render.wgsl, vsGround), depth-tested against the mesh.
     const groundPipeline = device.createRenderPipeline({
         label: 'ground',
         layout: 'auto',
-        vertex: { module: renderModule, entryPoint: 'vs' },
-        fragment: { module: renderModule, entryPoint: 'fsGround', targets: [{ format }] },
-        primitive: { topology: 'triangle-list' },
-        depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: false, depthCompare: 'always' },
+        vertex: { module: renderModule, entryPoint: 'vsGround' },
+        fragment: { module: renderModule, entryPoint: 'fsMesh', targets: [{ format }] },
+        primitive: { topology: 'triangle-list', cullMode: 'none' },
+        depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
     });
     let depthTex: GPUTexture | null = null;
 
@@ -519,7 +521,7 @@ async function main() {
             if (relief) {
                 rpass.setPipeline(groundPipeline);
                 rpass.setBindGroup(0, groundBindGroup);
-                rpass.draw(3);
+                rpass.draw((GROUND_GRID[0] - 1) * (GROUND_GRID[1] - 1) * 6);
                 const n = meshSize(params);
                 rpass.setPipeline(meshPipeline);
                 rpass.setBindGroup(0, meshBindGroup);
