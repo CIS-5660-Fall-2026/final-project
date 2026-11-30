@@ -6,7 +6,7 @@
 
 ## Introduction
 
-CosmicChaos is a 3D gravity sandbox built with WebGPU. Rocks clump together, grow into stars, and burst into pieces that start the cycle again.
+CosmicChaos is a Tiny Universe Simulator in WebGPU. Rocks clump together, grow into stars, and burst into pieces that start the cycle again.
 
 Click the scene to look around with the mouse and fly with **WASD**. Try a new seed or body count, and switch algorithms under **Performance → Simulation**.
 
