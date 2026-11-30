@@ -98,8 +98,8 @@ let cometPos = vec3.clone(cometStart);
 const TONEMAPS: Record<string, number> = {'None': 0, 'ACES': 2, 'Reinhard': 3};
 const DEBUG_VIEWS: Record<string, number> = {'Final': 0, 'Noise texture': 2, 'Noise 3D': 3, 'Blue noise': 4};
 const CLOUD_DEBUG: Record<string, number> = {
-  'Final': 0, '1 SDF BB': 2, '2 Density': 3,
-  '3 Beer': 4, '4 Lightmarch': 5, '5 Phase (no ambient)': 6, '6 No blue noise': 7,
+  'Final': 0, 'SDF BB': 2, 'Density': 3,
+  'Beer': 4, 'Lightmarch': 5, 'Phase (no ambient)': 6, 'No blue noise': 7,
 };
 
 //Elevation/azimuth sliders to unit direction vector (spherical to cartesian)
