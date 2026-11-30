@@ -11,6 +11,8 @@ export interface Params {
     eyeRatio: number;
     shearMs: number;          // deep-layer vertical wind shear (m/s)
     shearDirDeg: number;      // direction the shear vector points (downshear), clockwise from screen-up
+    spinVar: number;          // relative swing of the swirl speed over time (0 = steady)
+    spinPeriodH: number;      // main period of that swing (h)
     // Structure
     bandCount: number;
     bandPitchDeg: number;
@@ -87,6 +89,9 @@ export function defaultParams(): Params {
         // Weak shear toward the east-northeast, as under typical upper-level westerlies.
         shearMs: 4,
         shearDirDeg: 60,
+        // Winds strengthen and weaken by ~10-20% over hours as the convection waxes and wanes.
+        spinVar: 0.2,
+        spinPeriodH: 8,
         bandCount: 3,
         bandPitchDeg: 18,
         bandStrength: 1.0,
@@ -219,6 +224,36 @@ export function omega(p: Params, rKm: number): number {
     return hemi * cloudTopV(p, rKm) / (Math.max(rKm, 0.05) * 1000);
 }
 
+// Swing of the swirl speed over time, as spinFactor() and spinTime() in common.wgsl.
+const SPIN_SPREAD = 20;
+const SPIN_FREQ = [1.0, 1.71, 0.59];
+const SPIN_AMP = [0.5, 0.3, 0.2];
+const SPIN_SEED = [1.3, 2.9, 0.7];
+const SPIN_OFFSET = [0.0, 2.1, 4.4];
+
+function spinArg(p: Params, i: number, tLocal: number): number {
+    return (2 * Math.PI / (p.spinPeriodH * 3600)) * SPIN_FREQ[i] * tLocal + p.seed * SPIN_SEED[i] + SPIN_OFFSET[i];
+}
+
+// Factor on the swirl at radius rKm and storm time t.
+export function spinFactor(p: Params, rKm: number, t: number): number {
+    const tl = t - rKm * 1000 / SPIN_SPREAD;
+    let s = 0;
+    for (let i = 0; i < 3; i++) s += SPIN_AMP[i] * Math.sin(spinArg(p, i, tl));
+    return 1 + p.spinVar * s;
+}
+
+// Integral of spinFactor over [t - tau, t] at radius rKm (s).
+export function spinTime(p: Params, rKm: number, t: number, tau: number): number {
+    const tl = t - rKm * 1000 / SPIN_SPREAD;
+    let s = 0;
+    for (let i = 0; i < 3; i++) {
+        const w = (2 * Math.PI / (p.spinPeriodH * 3600)) * SPIN_FREQ[i];
+        s += SPIN_AMP[i] / w * (Math.cos(spinArg(p, i, tl - tau)) - Math.cos(spinArg(p, i, tl)));
+    }
+    return tau + p.spinVar * s;
+}
+
 // Radial outflow at cloud-top level (m/s), as radialV() in common.wgsl but with the noisy
 // shield radius replaced by its mean.
 export function radialOutflow(p: Params, rKm: number): number {
@@ -258,7 +293,7 @@ export function meshSize(p: Params): number {
     return Math.max(128, Math.min(p.texSize / 2, 1024));
 }
 
-export const UNIFORM_FLOATS = 57;
+export const UNIFORM_FLOATS = 59;
 
 // Packing order must match `struct Params` in common.wgsl.
 // The settings as the simulation uses them: every length of the storm's layout multiplied by
@@ -342,6 +377,8 @@ export function packUniforms(
         p.viewCenterXKm,
         p.viewCenterYKm,
         p.eyeWallKm,
+        p.spinVar,
+        p.spinPeriodH * 3600,
     ];
     out.set(v);
 }

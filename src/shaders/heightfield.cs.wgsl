@@ -78,8 +78,9 @@ fn streakPattern(angleTurns: f32, rKm: f32, offset: vec2f) -> f32 {
 }
 
 // Detail that moves with the flow.
-//  - Two-phase flow map (Vlachos 2010): each layer is rotated by the local angular velocity and
-//    shifted by the shear and turbulence wind `extra` (m/s), times its time since reset, and the
+//  - Two-phase flow map (Vlachos 2010): each layer is rotated by the local angular velocity times
+//    its time since reset (spinTime, which follows the swing in spin), shifted by the shear and
+//    turbulence wind `extra` (m/s) times its time since reset, and the
 //    layers are cross-faded so a reset is never visible. A noise phase offset hides the global pulse.
 //  - The reset period halves wherever the rotational shear doubles (Neyret 2003), so the motion
 //    never smears the pattern, from the eyewall to the calm outer shield.
@@ -112,7 +113,7 @@ fn advectedDetail(p: vec2f, rKm: f32, extra: vec2f, psiTurb: f32) -> f32 {
             let tau = (fr - 0.5) * per;
             let q = p - extra * 0.001 * tau;
             let rq = max(length(q) + dr, rEye);
-            let a = atan2(q.y, q.x) - om * tau;
+            let a = atan2(q.y, q.x) - om * spinTime(r, tau);
             let offset = hash22(vec2i(i32(cycle), k + 2 * i32(lv) + 64 * i32(U.seed))) * 64.0;
             let w = wLevel * (1.0 - abs(2.0 * fr - 1.0));
             acc += w * streakPattern(a / (2.0 * PI), rq, offset);
@@ -179,7 +180,8 @@ const CELL_PERIOD: f32 = 2400.0;
 // two-phase flow map (Vlachos 2010) like the streaks. One phase lasts about a cell's lifetime:
 // long enough for the fast inner flow to shear the cells into short arcs, too short to smear them.
 fn convectiveCells(p: vec2f, rKm: f32, extra: vec2f) -> f32 {
-    let om = omega(max(rKm, U.rmaxKm * U.eyeRatio));
+    let rc = max(rKm, U.rmaxKm * U.eyeRatio);
+    let om = omega(rc);
     let phaseJitter = 0.35 * fbm(p / 350.0 + vec2f(U.seed, 4.1), 2);
     var acc = 0.0;
     var norm = 0.0;
@@ -189,7 +191,7 @@ fn convectiveCells(p: vec2f, rKm: f32, extra: vec2f) -> f32 {
         let fr = ph - cycle;
         let offset = hash22(vec2i(i32(cycle), k + 7 + 64 * i32(U.seed))) * 97.0;
         let tau = (fr - 0.5) * CELL_PERIOD;
-        let q = rot2(p - extra * 0.001 * tau, -om * tau) / U.cellSizeKm + offset;
+        let q = rot2(p - extra * 0.001 * tau, -om * spinTime(rc, tau)) / U.cellSizeKm + offset;
         let w = 1.0 - abs(2.0 * fr - 1.0);
         acc += w * (cauliflower(q) - 0.4);
         norm += w * w;

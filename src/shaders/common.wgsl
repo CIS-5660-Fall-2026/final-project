@@ -60,6 +60,8 @@ struct Params {
     viewCenterX: f32,   // point the view is centered on, storm frame (km)
     viewCenterY: f32,
     eyeWallKm: f32,     // width of the sloping eyewall face, from the eye floor to the deck (km)
+    spinVar: f32,       // relative swing of the swirl speed over time (0 = steady)
+    spinPeriod: f32,    // main period of that swing (s)
 };
 
 // One overshooting top, written by bursts.ts (BurstField.pack) for every simulation tick and frame.
@@ -216,6 +218,41 @@ fn omega(rKm: f32) -> f32 {
     return hemi() * cloudTopV(rKm) / (max(rKm, 0.05) * 1000.0);
 }
 
+// ---------------------------------------------------------------- spin variation
+
+// A real storm's winds are not steady: they strengthen and weaken over hours as its convection
+// waxes and wanes, and a change in the core spreads out through the vortex. The swirl is scaled
+// by 1 + U.spinVar * pulse(t - r / SPIN_SPREAD): three sines at unrelated periods around
+// U.spinPeriod, so the swing never repeats exactly, each reaching radius r a little later than the
+// core. Being sines, the factor has an exact time integral (spinTime), which everything that turns
+// with the flow uses in place of the elapsed time, so the detail texture, the eye and the bursts
+// speed up and slow down together with the cloud deck.
+const SPIN_SPREAD: f32 = 20.0;                  // speed at which a change spreads outward (m/s)
+const SPIN_FREQ = vec3f(1.0, 1.71, 0.59);       // frequencies, relative to 1 / U.spinPeriod
+const SPIN_AMP = vec3f(0.5, 0.3, 0.2);
+
+fn spinArgs(tLocal: f32) -> vec3f {
+    return (2.0 * PI / U.spinPeriod) * SPIN_FREQ * tLocal + U.seed * vec3f(1.3, 2.9, 0.7) + vec3f(0.0, 2.1, 4.4);
+}
+
+// Storm time as the swing reaches radius rKm (s).
+fn spinLocalTime(rKm: f32) -> f32 {
+    return U.time - rKm * 1000.0 / SPIN_SPREAD;
+}
+
+// Factor on the swirl at radius rKm right now.
+fn spinFactor(rKm: f32) -> f32 {
+    return 1.0 + U.spinVar * dot(SPIN_AMP, sin(spinArgs(spinLocalTime(rKm))));
+}
+
+// How far (in seconds of steady swirl) the flow at radius rKm has turned during the last tau
+// seconds: the integral of spinFactor over [t - tau, t]. Equals tau when U.spinVar = 0.
+fn spinTime(rKm: f32, tau: f32) -> f32 {
+    let t = spinLocalTime(rKm);
+    let w = (2.0 * PI / U.spinPeriod) * SPIN_FREQ;
+    return tau + U.spinVar * dot(SPIN_AMP / w, cos(spinArgs(t - tau)) - cos(spinArgs(t)));
+}
+
 // ---------------------------------------------------------------- vertical shear
 
 // Unit vector pointing downshear (screen frame, +y up). The heading is clockwise from screen-up.
@@ -329,7 +366,7 @@ fn eyeCorners() -> f32 {
 // Angle the polygon has turned through (rad). It turns with the storm, at half the angular speed
 // of the maximum wind.
 fn eyeTurn() -> f32 {
-    return 0.5 * omega(U.rmaxKm) * U.time;
+    return 0.5 * omega(U.rmaxKm) * spinTime(U.rmaxKm, U.time);
 }
 
 // Apothem (center-to-side distance) of the regular polygon with the same mean radius as a circle
@@ -430,7 +467,7 @@ fn radialV(p: vec2f, rKm: f32) -> f32 {
 // Cloud-top wind in polar form (m/s): x = tangential (positive = counter-clockwise), y = radial.
 fn windPolar(p: vec2f) -> vec2f {
     let r = length(p);
-    return vec2f(hemi() * cloudTopV(r), radialV(p, r));
+    return vec2f(hemi() * cloudTopV(r) * spinFactor(r), radialV(p, r));
 }
 
 // Strength of an overshooting updraft over its life: a quick rise, a plateau, then a slower

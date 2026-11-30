@@ -3,7 +3,7 @@ import { BURST_FLOATS, BurstField, MAX_BURSTS } from './bursts';
 import { checkShader, initWebGPU, showError } from './gpu';
 import {
     applyPreset, defaultParams, DOMAIN_KM, hollandFromPhysics, hollandV, meshSize, packUniforms, PRESETS, SIM_DT, SIM_SIZE,
-    sizedParams,
+    sizedParams, spinFactor,
     UNIFORM_FLOATS, type Params,
 } from './params';
 import { advectWGSL, heightfieldWGSL, renderWGSL } from './shaders/shaders';
@@ -207,6 +207,7 @@ async function main() {
     // go the storm restarts and spins up at that size.
     demo.add(params, 'stormSize', 0.5, 1.5, 0.05).name('Storm size (×)').listen().onChange(markDirty).onFinishChange(restart);
     demo.add(params, 'eyeRatio', 0.2, 0.9, 0.01).name('Eye radius / Rmax').listen().onChange(markDirty);
+    demo.add(params, 'spinVar', 0, 0.5, 0.01).name('Spin variation').listen().onChange(markDirty);
     demo.add(params, 'viewMode', { 'Clouds': 0, 'Wind field': 1, 'Convective activity': 2, 'Fresh cirrus': 3 }).name('View').listen().onChange(markDirty);
     demo.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
     // Zoom, viewing angle and panning are on the mouse (see below); this puts them back.
@@ -250,6 +251,8 @@ async function main() {
     storm.add(params, 'outflowSpeed', 0, 20, 0.1).name('Outflow speed (m/s)').onChange(markDirty);
     storm.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
     storm.add(params, 'shearDirDeg', 0, 360, 1).name('Shear heading (°)').onChange(markDirty);
+    storm.add(params, 'spinVar', 0, 0.5, 0.01).name('Spin variation').listen().onChange(markDirty);
+    storm.add(params, 'spinPeriodH', 2, 24, 0.5).name('Spin variation period (h)').onChange(markDirty);
     applyPhysics();
 
     const structure = advanced.addFolder('Structure').close();
@@ -410,10 +413,12 @@ async function main() {
         const day = Math.floor(total / 1440);
         const hh = String(Math.floor(total / 60) % 24).padStart(2, '0');
         const mm = String(total % 60).padStart(2, '0');
-        const vmax = hollandV(p, p.rmaxKm);
+        // The wind right now, with the slow swing in spin.
+        const spin = spinFactor(p, p.rmaxKm, stormTime);
+        const vmax = hollandV(p, p.rmaxKm) * spin;
         hud.textContent =
             `storm time  day ${day} ${hh}:${mm}\n` +
-            `Vmax ${vmax.toFixed(0)} m/s   Δp ${p.deltaPhPa} hPa   Rmax ${p.rmaxKm.toFixed(0)} km\n` +
+            `Vmax ${vmax.toFixed(0)} m/s (spin ×${spin.toFixed(2)})   Δp ${p.deltaPhPa} hPa   Rmax ${p.rmaxKm.toFixed(0)} km\n` +
             `overshooting tops ${bursts.activeTops(stormTime)}\n` +
             `${fps.toFixed(0)} fps` + (warmupSteps > 0 ? '   spinning up…' : '');
     }

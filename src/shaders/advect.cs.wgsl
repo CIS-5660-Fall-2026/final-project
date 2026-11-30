@@ -64,7 +64,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     // Source: eyewall. A ring at Rmax pushes cloud up to the tropopause; the top height varies
     // around the ring and in time, and the outflow winds those variations into spirals.
     let ring = sw * exp(-pow((r - rmax) / (0.45 * rmax), 2.0));
-    let qe = rot2(p, -0.5 * omega(rmax) * U.time) / (0.9 * rmax) + seedOff;
+    let qe = rot2(p, -0.5 * omega(rmax) * spinTime(rmax, U.time)) / (0.9 * rmax) + seedOff;
     let wallTop = min(TROPOPAUSE_KM - 1.5 + 3.0 * evolving(qe, U.time / 5400.0) + 1.5 * (sw - 1.0),
         TROPOPAUSE_KM + 1.0);
     h += (1.0 - exp(-dt / WALL_TAU * ring)) * max(wallTop - h, 0.0);
@@ -79,7 +79,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let wave = 0.5 + 0.5 * cos(round(U.bandCount) * spiral + 2.2 * bandWarp);
     let envelope = smoothstep(1.5 * rmax, 3.5 * rmax, r) * (1.0 - smoothstep(0.6 * R, 1.0 * R, r));
     let band = pow(wave, 3.0) * envelope;
-    let qc = rot2(p, -omega(6.0 * rmax) * U.time) / 40.0 + seedOff;
+    let qc = rot2(p, -omega(6.0 * rmax) * spinTime(6.0 * rmax, U.time)) / 40.0 + seedOff;
     let cells = evolving(qc, U.time / 7200.0);
     let bandTop = 11.5 + 4.5 * cells;
     let bandSrc = U.bandStrength * sw * band * smoothstep(-0.3, 0.4, cells);

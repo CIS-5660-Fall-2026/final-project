@@ -3,7 +3,7 @@
 // Nyassor et al. 2022). They are kept as a short event list on the CPU, carried along by the
 // cloud-top wind, and uploaded to a storage buffer for the advection and compose passes.
 
-import { omega, radialOutflow, shearWeight, shearWind, type Params } from './params';
+import { omega, radialOutflow, shearWeight, shearWind, spinTime, type Params } from './params';
 
 export const MAX_BURSTS = 64;       // must match MAX_BURSTS in common.wgsl
 export const BURST_FLOATS = 8;      // floats per entry; must match `struct Burst` in common.wgsl
@@ -113,9 +113,9 @@ export class BurstField {
     private advance(p: Params, b: Burst, t: number): void {
         const dt = t - b.t;
         if (dt <= 0) return;
-        const om = omega(p, b.r);
-        b.theta += om * dt;
-        b.spin += om * dt;
+        const turn = omega(p, b.r) * spinTime(p, b.r, t, dt);
+        b.theta += turn;
+        b.spin += turn;
         b.r = Math.max(b.r + radialOutflow(p, b.r) * dt / 1000, 0);
         const [sx, sy] = shearWind(p, b.r);
         if (sx !== 0 || sy !== 0) {
