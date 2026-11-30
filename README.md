@@ -308,9 +308,9 @@ Overall the sky pass is about **230× faster** at high cloud coverage. The desig
 
 ## Final Results
 
-![Skyward: volumetric clouds over the demo valley](img/final_day.jpg)
+[![Skyward demo video: click to watch on YouTube](img/final_day.jpg)](https://youtu.be/9PCz2eaRYIo)
 
-**Demo video (2 min):** [img/final_demo.mp4](img/final_demo.mp4). It shows a sunset flythrough, a full day-night cycle, the four weather presets, the physically based and toon cloud modes, and every optimization switched off one by one.
+**▶ Demo video (2 min): [watch on YouTube](https://youtu.be/9PCz2eaRYIo)** (click the image above; also in the repo as [img/final_demo.mp4](img/final_demo.mp4)). It shows a sunset flythrough, a full day-night cycle, the four weather presets, the physically based and toon cloud modes, and every optimization switched off one by one.
 
 **Run it yourself:** open [`Skyward/`](Skyward/) in Unity 6.2 (6000.2.14f1), open `Assets/Scenes/SampleScene`, and press Play. The panel on the left controls everything, and **Play demo** replays the video's sequence. A WebGL build is not possible, because WebGL has no compute shaders.
 
