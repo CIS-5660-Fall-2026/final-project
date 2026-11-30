@@ -40,7 +40,7 @@ export class Koi extends Group {
   swim(time: number) {
     const angle = this.phase + (this.speed * time) / this.lane.radius
     const beat = time * 5 + this.phase
-    this.position.set(this.lane.x + this.lane.radius * Math.cos(angle), 0, this.lane.z + this.lane.radius * Math.sin(angle))
+    this.position.set(this.lane.x + this.lane.radius * Math.cos(angle), 0.03, this.lane.z + this.lane.radius * Math.sin(angle))
     const turn = Math.sign(this.speed)
     this.rotation.y = Math.atan2(-turn * Math.cos(angle), -turn * Math.sin(angle)) + 0.1 * Math.sin(beat)
     this.tail.rotation.y = 0.5 * Math.sin(beat - 1)

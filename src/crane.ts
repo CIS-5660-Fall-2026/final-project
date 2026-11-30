@@ -2,25 +2,31 @@ import { Group, Material, MathUtils, Mesh } from 'three'
 import { sheet } from './paper'
 
 const SPEED = 4.5
+const BACK = 0.06
+const LEG = 0.025
+const UNFOLDED = ['1 13', '1 14']
 
-const BACK = 0.18
-const RIDGE = 0.18
-
-// An origami crane facing +x, with the wings hinged on the ridge of its back
+// A traditional crane facing +x, laid out from its crease pattern with the paper side as 1
 const BODY = sheet(
   [
-    BACK, RIDGE, 0, -BACK, RIDGE, 0, 0.38, 0, 0, -0.38, 0, 0, 0, -0.06, 0.14, 0, -0.06, -0.14,
-    0.24, 0.126, 0.04, 0.24, 0.126, -0.04, 0.82, 0.54, 0, 1.04, 0.4, 0, 0.76, 0.45, 0,
-    -0.24, 0.126, 0.04, -0.24, 0.126, -0.04, -0.87, 0.52, 0,
+    0, 0.11, 0, 0, 0, 0, 0, 0, BACK, 0, 0, -BACK,
+    0.1, 0, BACK, 0.1, 0, -BACK, -0.1, 0, BACK, -0.1, 0, -BACK,
+    0.09, -0.04, LEG, 0.09, -0.04, -LEG, -0.09, -0.04, LEG, -0.09, -0.04, -LEG,
+    0.25, 0.22, 0, 0.3, 0.22, 0.01, 0.3, 0.22, -0.01, 0.4, 0.15, 0, -0.38, 0.33, 0,
   ],
   [
-    2, 0, 4, 0, 1, 4, 1, 3, 4, 2, 5, 0, 0, 5, 1, 1, 5, 3,
-    2, 8, 6, 2, 7, 8, 8, 9, 10, 3, 11, 13, 3, 13, 12,
+    0, 4, 2, 0, 2, 6, 0, 7, 3, 0, 3, 5, 0, 4, 1, 0, 1, 5, 0, 6, 1, 0, 1, 7,
+    1, 8, 4, 1, 5, 9, 1, 10, 6, 1, 7, 11,
+    1, 8, 13, 1, 13, 12, 1, 14, 9, 1, 12, 14, 12, 13, 15, 12, 15, 14, 1, 10, 16, 1, 16, 11,
   ],
-  () => true,
+  (a, b) => !UNFOLDED.includes(`${Math.min(a, b)} ${Math.max(a, b)}`),
 )
 
-const WING = sheet([BACK, 0, 0, -BACK, 0, 0, 0.2, 0.03, 0.5, -0.02, 0, 1.1], [0, 2, 1, 2, 3, 1], () => true)
+const WING = sheet(
+  [0, 0, 0, 0, 0, 0.5, 0.1, 0, 0, 0.14, 0, 0.18, -0.14, 0, 0.18, -0.1, 0, 0],
+  [0, 2, 3, 0, 3, 1, 0, 1, 4, 0, 4, 5],
+  (a, b) => a + b === 1,
+)
 
 export class Crane extends Group {
   heading = 0
@@ -29,10 +35,10 @@ export class Crane extends Group {
   constructor(paper: Material) {
     super()
     this.rotation.order = 'YXZ'
-    this.scale.setScalar(1.3)
+    this.scale.setScalar(2.6)
     this.wings = [1, -1].map((side) => {
       const wing = new Mesh(WING, paper)
-      wing.position.y = RIDGE
+      wing.position.z = side * BACK
       wing.scale.z = side
       return wing
     })
@@ -52,7 +58,7 @@ export class Crane extends Group {
     this.position.y = MathUtils.clamp(this.position.y + 2 * climb * dt, 0.8, 7)
 
     this.rotation.set(MathUtils.lerp(this.rotation.x, 0.5 * turn, 3 * dt), -this.heading, 0.25 * climb)
-    const flap = 0.2 + 0.6 * Math.sin(8 * time)
+    const flap = 0.5 + 0.35 * Math.sin(6 * time)
     this.wings[0].rotation.x = -flap
     this.wings[1].rotation.x = flap
   }

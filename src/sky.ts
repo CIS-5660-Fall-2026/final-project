@@ -1,4 +1,20 @@
-import { BackSide, BufferGeometry, Color, DoubleSide, Group, MathUtils, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import {
+  BackSide,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  EqualStencilFunc,
+  IncrementStencilOp,
+  Group,
+  Material,
+  MathUtils,
+  Mesh,
+  NotEqualStencilFunc,
+  ReplaceStencilOp,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector3,
+} from 'three'
 import { light, sheet } from './paper'
 import { dome } from './rock'
 import craftVertex from './shaders/craft.vert?raw'
@@ -15,6 +31,7 @@ const sunColor = new Color()
 const cloudColor = new Color()
 const solid = { value: 1 }
 const starlight = { value: 0 }
+const shadowDepth = { value: 0.4 }
 
 const uniforms = {
   ...light,
@@ -27,22 +44,29 @@ const backdrop = new Mesh(
   new ShaderMaterial({ uniforms, vertexShader: skyVertex, fragmentShader: skyFragment, side: BackSide, depthWrite: false }),
 )
 
-function craft(color: Color, opacity = solid) {
+function craft(color: Color, opacity = solid, shade = 0.62, stencil = {}) {
   return new ShaderMaterial({
-    uniforms: { color: { value: color }, opacity },
+    uniforms: { color: { value: color }, opacity, shade: { value: shade } },
     vertexShader: craftVertex,
     fragmentShader: craftFragment,
     side: DoubleSide,
     transparent: opacity !== solid,
     depthWrite: opacity === solid,
+    ...stencil,
   })
 }
 
-const SHADOW = craft(new Color(0x000000), { value: 0.2 })
-function shadowed(model: Mesh): Mesh {
+// The sun and moon mark their pixels with 1. A shadow darkens a pixel once, then marks it so the next one skips it
+const BLACK = new Color(0x000000)
+const MARK = { stencilWrite: true, stencilRef: 1, stencilZPass: ReplaceStencilOp }
+const SHADOW = craft(BLACK, shadowDepth, 0, { stencilWrite: true, stencilRef: 2, stencilFunc: NotEqualStencilFunc, stencilZPass: ReplaceStencilOp })
+const SHADE = craft(BLACK, { value: 0.45 }, 0, { stencilWrite: true, stencilRef: 1, stencilFunc: EqualStencilFunc, stencilZPass: IncrementStencilOp })
+
+function shadowed(model: Mesh, size: number): Mesh {
   const shadow = new Mesh(model.geometry, SHADOW)
-  shadow.position.set(0.09, -0.12, -0.5)
-  shadow.frustumCulled = false
+  shadow.position.set(0.3, -0.4, -FAR / size)
+  shadow.scale.setScalar(2)
+  model.scale.setScalar(size)
   return model.add(shadow)
 }
 
@@ -112,10 +136,8 @@ function cloud(random: () => number): BufferGeometry {
 }
 
 const STAR = star()
-const sun = shadowed(new Mesh(sunburst(), craft(sunColor)))
-const moon = shadowed(new Mesh(crescent(), craft(MOONLIGHT)))
-sun.scale.setScalar(34)
-moon.scale.setScalar(26)
+const sun = shadowed(new Mesh(sunburst(), craft(sunColor, solid, 0.4, MARK)), 24)
+const moon = shadowed(new Mesh(crescent(), craft(MOONLIGHT, solid, 0.4, MARK)), 18)
 const stars = new Group()
 export const clouds = new Group()
 export const sky = new Group()
@@ -138,13 +160,16 @@ export function scatter(random: () => number) {
   for (let i = 0; i < CLOUDS; i++) {
     const model = new Mesh(cloud(random), craft(cloudColor))
     hang(model, random, (i + random()) / CLOUDS, 5, 18, 20 + 15 * random(), 0.75 * FAR)
-    const shadow = new Mesh(model.geometry, SHADOW)
-    shadow.position.copy(model.position).multiplyScalar(2)
-    shadow.quaternion.copy(model.quaternion)
-    shadow.scale.copy(model.scale).multiplyScalar(2)
-    shadow.translateX(0.09 * shadow.scale.x).translateY(-0.12 * shadow.scale.x)
-    shadow.frustumCulled = false
-    clouds.add(model, shadow)
+    const cast = (material: Material, far: number, drop: number) => {
+      const shadow = new Mesh(model.geometry, material)
+      shadow.position.copy(model.position).multiplyScalar(far)
+      shadow.quaternion.copy(model.quaternion)
+      shadow.scale.copy(model.scale).multiplyScalar(far)
+      shadow.translateX(0.09 * drop * shadow.scale.x).translateY(-0.12 * drop * shadow.scale.x)
+      shadow.frustumCulled = false
+      return shadow
+    }
+    clouds.add(model, cast(SHADOW, 2, 1), cast(SHADE, 1.3, 0.5))
   }
   for (let i = 0; i < 320; i++) {
     const model = new Mesh(STAR, craft(STARLIGHT, starlight))
@@ -170,7 +195,7 @@ export function daylight(hour: number, seed: number): number {
   moon.lookAt(sky.position)
 
   const noon = MathUtils.smoothstep(height, 8, 50)
-  const night = MathUtils.smoothstep(-height, 0, 12)
+  const night = 1 - MathUtils.smoothstep(height, -4, 4)
   const blend = (color: Color, dark: number, golden: number, bright: number, strength = 1) =>
     color.set(golden).lerp(other.set(bright), noon).lerp(other.set(dark), night).multiplyScalar(strength)
 
@@ -186,7 +211,8 @@ export function daylight(hour: number, seed: number): number {
   blend(uniforms.middleColor.value, 0x141d4a, 0xeeb4a4, 0x9cc4ee)
   cloudColor.copy(uniforms.middleColor.value).lerp(other.set(0x8fa6ff).lerp(WHITE, 1 - night), 0.6 - 0.3 * night)
   sunColor.set(0xffe6cf).lerp(other.set(0xffffff), noon)
-  starlight.value = night
+  starlight.value = night ** 3
+  shadowDepth.value = 0.4 + 0.35 * night ** 3
   stars.visible = night > 0
   uniforms.seed.value = seed % 100
   return height
