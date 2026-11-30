@@ -6,6 +6,10 @@ pub struct CameraPlugin;
 impl Plugin for CameraPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins(PanOrbitCameraPlugin)
+            .insert_resource(GlobalAmbientLight {
+                brightness: 300.0,
+                ..default()
+            })
             .add_systems(Startup, setup_camera);
     }
 }
