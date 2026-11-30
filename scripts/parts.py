@@ -1,9 +1,10 @@
 """Small, self-contained meshes for the B-612 Houdini Python SOPs."""
-from math import atan2, cos, degrees, pi, sin
+from math import atan2, cos, degrees, exp, pi, sin
 import random
 import hou
 
 TAU = 2*pi
+ROSE_SCALE = .70
 V = hou.Vector3
 ROSE = V((-.30, .80, .52)).normalized()
 VENT = V((.49, .85, .20)).normalized()
@@ -12,6 +13,7 @@ PRINCE = V((.10,.82,.57)).normalized()
 class Mesh:
     def __init__(self):
         self.points, self.colors, self.faces = [], [], []
+        self.features = {}
 
     def point(self, pos, color):
         self.points.append(tuple(pos))
@@ -77,6 +79,13 @@ class Mesh:
         geo.setPointFloatAttribValues('Cd',tuple(v for c in self.colors for v in c))
         geo.addAttrib(hou.attribType.Prim,'shop_materialpath','')
         geo.setPrimStringAttribValues('shop_materialpath',[material]*len(self.faces))
+        if self.features:
+            labels=["body"]*len(self.faces)
+            for name,(start,end) in self.features.items():
+                labels[start:end]=[name]*(end-start)
+            geo.addAttrib(hou.attribType.Prim,"face_part","")
+            geo.setPrimStringAttribValues("face_part",labels)
+
 
 def model_rose(m):
     brass = (.56,.31,.09)
@@ -218,7 +227,7 @@ def model_grass(m):
         base=direction*rng.uniform(.002,.015)
         m.ribbon(base,base+direction*height*.5+V((0,height,0)),rng.uniform(.0045,.0065),
                  side,direction*.018,
-                 rng.choice([(.10,.23,.045),(.17,.32,.065),(.29,.39,.085)]))
+                 rng.choice([(.15,.30,.07),(.23,.39,.11),(.34,.46,.16)]))
 
 def model_flower(m):
     for cx,cz,height,scale in [(0,0,.18,1),(.064,.025,.115,.70)]:
@@ -236,17 +245,113 @@ def model_flower(m):
         m.ellipsoid(center+V((0,.005,0)),(.021*scale,.014*scale,.021*scale),
                     (.94,.48,.04),16,8)
 
+def prince_body_rotation():
+    radial=V((0,1,0)).matrixToRotateTo(PRINCE)
+    toward=ROSE-PRINCE
+    toward-=PRINCE*toward.dot(PRINCE)
+    local=toward*radial.inverted()
+    return hou.hmath.buildRotate((0,degrees(atan2(local[0],local[2])),0))
+
+def prince_head_world():
+    pivot=V((0,.80,0))
+    return (hou.hmath.buildTranslate(-pivot)*hou.hmath.buildRotate((-12,55,0))
+            *hou.hmath.buildTranslate(pivot)*prince_body_rotation()
+            *V((0,1,0)).matrixToRotateTo(PRINCE)*hou.hmath.buildTranslate(PRINCE*2))
+
+def hair_surface(angle,theta):
+    center=V((0,.905,0))
+    radii=(.137,.170,.126)
+    point=V((radii[0]*sin(theta)*cos(angle),
+             radii[1]*cos(theta),radii[2]*sin(theta)*sin(angle)))
+    normal=V(tuple(point[k]/(radii[k]*radii[k]) for k in range(3))).normalized()
+    wave=.005*sin(7*angle+4*theta)*sin(9*theta+1.2)+.003*sin(13*angle-7*theta)
+    return center+point+normal*(.006+wave),normal
+
+def model_hair_base(m):
+    rings=[]
+    for i in range(25):
+        row=[]
+        for j in range(96):
+            angle=TAU*j/96
+            limit=(1.45-.36*max(0,sin(angle))+.06*max(0,-sin(angle))
+                   +.032*sin(7*angle+.6)+.018*sin(13*angle))
+            theta=limit*i/24
+            position,_=hair_surface(angle,theta)
+            shade=.92+.08*sin(9*angle+7*theta)
+            row.append(m.point(position,(.59*shade,.37*shade,.09*shade)))
+        rings.append(row)
+    m.bands(list(reversed(rings)))
+
+def build_hair_curves():
+    geo=hou.pwd().geometry()
+    rng=random.Random(712)
+    world=prince_head_world()
+    positions,colors,widths,uvs,curves=[],[],[],[],[]
+    for bundle in range(140):
+        angle=bundle*2.39996323
+        theta=1.5*((bundle+.5)/140)**.53
+        front=max(0,sin(angle))
+        limit=(1.45-.36*front+.06*max(0,-sin(angle))
+               +.032*sin(7*angle+.6)+.018*sin(13*angle))
+        if theta>limit:
+            continue
+        root,normal=hair_surface(angle,theta)
+        side=V((-sin(angle),0,cos(angle)))
+        side=(side-normal*side.dot(normal)).normalized()
+        along=normal.cross(side).normalized()
+        phase=pi/2+rng.uniform(-.35,.35) if front>.45 else rng.uniform(0,TAU)
+        radius=rng.uniform(.010,.020)
+        turns=rng.uniform(.60,1.15)
+        drift=-.030 if front>.45 else .024
+        for strand in range(48):
+            offset_angle=rng.uniform(0,TAU)
+            offset_size=.010*rng.random()**.5
+            offset=side*offset_size*cos(offset_angle)+along*offset_size*sin(offset_angle)
+            strand_phase=phase+rng.uniform(-.35,.35)
+            strand_radius=radius*rng.uniform(.45,1.25)
+            strand_turns=turns+rng.uniform(-.12,.12)
+            diameter=rng.uniform(.00055,.00085)
+            tone=rng.uniform(.79,1.0)
+            ids=[]
+            for j in range(36):
+                t=j/35
+                a=strand_phase+TAU*strand_turns*t
+                wave_radius=strand_radius*(.9+.1*sin(pi*t))
+                local=(root+offset
+                       +side*(wave_radius*cos(a)-strand_radius*.9*cos(strand_phase))
+                       +along*(wave_radius*sin(a)-strand_radius*.9*sin(strand_phase)+drift*t)
+                       +normal*(.001+.020*sin(pi*t)+.006*t))
+                ids.append(len(positions))
+                positions.append(tuple(local*world))
+                colors.extend((tone,tone*.99,tone*.97))
+                widths.append(diameter*(.95-.75*t*t))
+                uvs.extend((0,t,0))
+            curves.append(tuple(ids))
+    geo.createPoints(positions)
+    geo.createPolygons(curves,False)
+    geo.addAttrib(hou.attribType.Point,'Cd',(1.,1.,1.))
+    geo.setPointFloatAttribValues('Cd',colors)
+    geo.addAttrib(hou.attribType.Point,'width',.001)
+    geo.setPointFloatAttribValues('width',widths)
+    geo.addAttrib(hou.attribType.Point,'uv',(0.,0.,0.))
+    geo.setPointFloatAttribValues('uv',uvs)
+    geo.addAttrib(hou.attribType.Point,'Alpha',1.0)
+    geo.addAttrib(hou.attribType.Prim,'shop_materialpath','')
+    geo.setPrimStringAttribValues('shop_materialpath',['/mat/soft_hair']*len(curves))
+    geo.addAttrib(hou.attribType.Prim,'hairid',0)
+    geo.setPrimIntAttribValues('hairid',list(range(len(curves))))
+    geo.addAttrib(hou.attribType.Global,'gl_shadeopencurves',1)
+
 def model_prince(m):
     green=(.10,.27,.095)
     gold=(.95,.56,.055)
-    skin=(.78,.45,.235)
-    hair=(.94,.66,.16)
+    skin=(.78,.50,.33)
     boots=(.17,.085,.039)
     for x in (-.06,.06):
         m.ellipsoid((x,.045,.035),(.047,.045,.085),boots,18,8)
         m.stem((x,.07,0),(x,.34,0),.031,.038,(.19,.28,.105))
     m.lathe([(.29,.17),(.36,.155),(.49,.119),(.62,.145),
-             (.70,.14),(.735,.08)],green,40,lambda p:V((p[0],p[1],p[2]*.62)))
+             (.70,.14),(.735,.08),(.735,.034)],green,40,lambda p:V((p[0],p[1],p[2]*.62)))
     # A belt, lapels, and buttons make the small coat recognizable from the camera.
     m.lathe([(.475,.121),(.497,.121)],gold,40,lambda p:V((p[0],p[1],p[2]*.64)))
     for x in (-1,1):
@@ -261,29 +366,107 @@ def model_prince(m):
     for y in (.55,.605,.66):
         m.ellipsoid((0,y,.09),(.009,.009,.006),gold,10,6)
     m.stem((0,.72,0),(0,.81,0),.033,.037,skin)
-    m.ellipsoid((0,.905,0),(.129,.158,.117),skin,32,20)
-    for x in (-1,1):
-        m.ellipsoid((x*.126,.902,0),(.025,.035,.018),skin,16,8)
-        m.ellipsoid((x*.039,.919,.108),(.008,.012,.007),(.065,.04,.023),12,8)
-    m.ellipsoid((0,.885,.125),(.015,.018,.023),skin,16,8)
-    m.stem((-.021,.856,.111),(.021,.856,.111),.0025,.0025,(.37,.14,.08))
-    # A golden cap and overlapping locks form the tousled hair silhouette.
-    profile=[]
-    for i in range(13):
-        t=pi*.5*i/12
-        profile.append((.952+.132*sin(t),max(.0001,.137*cos(t))))
-    m.lathe(profile,hair,32,lambda p:V((p[0],p[1],p[2]*.94)))
-    for j in range(15):
-        a=TAU*j/15
-        height=.959+.013*cos(3*a)
-        m.ellipsoid((.113*cos(a),height,.105*sin(a)),(.047,.067,.043),
-                    (.78+.15*(.5+.5*sin(a)),.49+.14*(.5+.5*sin(a)),.08),16,10)
-    for j in range(5):
-        a=-.9+j*.44
-        base=V((.06*cos(a),1.045,.045*sin(a)))
-        tip=base+V((.055*cos(a),.085,.04*sin(a)))
-        m.stem(base,tip,.032,.0005,hair)
-    m.lathe([(.733,.089),(.750,.107),(.778,.090)],gold,32,
+    head_start=len(m.points)
+
+    def jaw_width(y):
+        t=max(0,min(1,(y-.77)/.13))
+        return .84+.16*t*t*(3-2*t)
+
+    def face_surface(x,y):
+        ny=(y-.905)/.158
+        base=.110*max(0,1-ny*ny-(x/(.124*jaw_width(y)))**2)**.5
+        cheek=.005*exp(-((abs(x)-.067)/.033)**2-((y-.880)/.035)**2)
+        bridge=.009*exp(-(x/.014)**2-((y-.909)/.032)**2)
+        tip=.014*exp(-(x/.017)**2-((y-.883)/.016)**2)
+        socket=.003*exp(-((abs(x)-.040)/.024)**2-((y-.918)/.018)**2)
+        fade=base/(.110*max(.0001,1-ny*ny)**.5)
+        return base+(cheek+bridge+tip-socket)*fade*fade
+
+    rings=[]
+    for i in range(65):
+        latitude=-pi/2+pi*i/64
+        y=.905+.158*sin(latitude)
+        row=[]
+        for j in range(96):
+            angle=TAU*j/96
+            x=.124*jaw_width(y)*cos(latitude)*cos(angle)
+            z=.110*cos(latitude)*sin(angle)
+            if z>=0:
+                z=face_surface(x,y)
+            blush=.13*exp(-((abs(x)-.072)/.026)**2-((y-.878)/.022)**2)*max(0,sin(angle))
+            color=tuple(a*(1-blush)+b*blush for a,b in zip(skin,(.88,.37,.27)))
+            row.append(m.point((x,y,z),color))
+        rings.append(row)
+    m.bands(rings)
+
+    def face_patch(cx,cy,rx,ry,offset,color):
+        middle=m.point((cx,cy,face_surface(cx,cy)+offset),color)
+        rings=[]
+        for ring in range(1,5):
+            amount=ring/4
+            row=[]
+            for j in range(40):
+                angle=TAU*j/40
+                x=cx+rx*amount*cos(angle)
+                y=cy+ry*amount*sin(angle)
+                row.append(m.point((x,y,face_surface(x,y)+offset),color))
+            rings.append(row)
+        for j in range(40):
+            m.faces.append((middle,rings[0][(j+1)%40],rings[0][j]))
+        m.bands(rings)
+
+    for sign,label in [(-1,"L"),(1,"R")]:
+        begin=len(m.faces)
+        m.ellipsoid((sign*.122,.891,-.002),(.020,.032,.014),skin,24,16)
+        m.ellipsoid((sign*.131,.891,.010),(.007,.019,.0035),(.69,.36,.23),18,12)
+        m.features["ear_"+label]=(begin,len(m.faces))
+
+        begin=len(m.faces)
+        x,y=sign*.040,.917
+        face_patch(x,y,.0175,.010,.0011,(.34,.21,.12))
+        face_patch(x,y,.0154,.0081,.0016,(.87,.85,.77))
+        face_patch(x-.001,y,.0071,.0078,.0021,(.13,.105,.075))
+        face_patch(x-.001,y,.0038,.0052,.0026,(.025,.027,.030))
+        face_patch(x-.0038,y+.0028,.0017,.0021,.0031,(.99,.99,.94))
+        m.features["eye_"+label]=(begin,len(m.faces))
+
+        begin=len(m.faces)
+        rows=[]
+        for j in range(13):
+            u=j/12*2-1
+            bx=x+.0215*u
+            by=.942+.0035*(1-u*u)
+            width=.0004+.0013*(1-u*u)
+            rows.append([m.point((bx,by+v,face_surface(bx,by+v)+.0011),
+                                 (.34,.23,.10)) for v in (-width,width)])
+        m.bands(rows,False)
+        m.features["brow_"+label]=(begin,len(m.faces))
+
+    begin=len(m.faces)
+    face_patch(0,.886,.0045,.006,.0009,tuple(c*1.025 for c in skin))
+    for sign in (-1,1):
+        face_patch(sign*.006,.878,.0018,.0010,.0012,(.48,.27,.18))
+    m.features["nose"]=(begin,len(m.faces))
+
+    begin=len(m.faces)
+    rows=[]
+    for j in range(19):
+        u=j/18*2-1
+        x=.022*u
+        y=.849+.0045*u*u
+        width=.00035+.0011*(1-u*u)
+        rows.append([m.point((x,y+v,face_surface(x,y+v)+.0012),
+                             (.40,.21,.16)) for v in (-width,width)])
+    m.bands(rows,False)
+    m.features["mouth"]=(begin,len(m.faces))
+    begin=len(m.faces)
+    model_hair_base(m)
+    m.features["hair_base"]=(begin,len(m.faces))
+    pivot=V((0,.80,0))
+    tilt=hou.hmath.buildRotate((-12,55,0))
+    for index in range(head_start,len(m.points)):
+        m.points[index]=tuple((V(m.points[index])-pivot)*tilt+pivot)
+    m.lathe([(.733,.089),(.750,.107),(.778,.090),(.778,.034)],gold,32,
             lambda p:V((p[0],p[1],p[2]*.85)))
     m.ellipsoid((.08,.753,-.025),(.035,.037,.045),gold,16,10)
     for length,offset in [(.68,0),(.46,.028)]:
@@ -298,14 +481,19 @@ def model_prince(m):
                          for u in (-1,0,1)])
         m.bands(rows,False)
     # Face the rose along the tangent plane while standing radially upright.
-    radial_rotation=V((0,1,0)).matrixToRotateTo(PRINCE)
-    toward=ROSE-PRINCE
-    toward-=PRINCE*toward.dot(PRINCE)
-    local=toward*radial_rotation.inverted()
-    yaw=hou.hmath.buildRotate((0,degrees(atan2(local[0],local[2])),0))
+    yaw=prince_body_rotation()
     m.points=[tuple(V(point)*yaw) for point in m.points]
 
 def model_sky(m):
+    def sky_color(x,y):
+        grain=.5+.25*sin(.8*x+.69*y)+.15*sin(1.9*x-1.3*y)+.1*cos(3.4*y+.9*x)
+        glow=max(0,1-((x+1)/9)**2-((y+1)/8)**2)
+        distance=(x*x+(y+1.25)*(y+1.25))**.5
+        halo=exp(-((distance-2.2)/.75)**2)
+        return (.012+.014*glow+.014*halo+.004*grain,
+                .020+.028*glow+.015*halo+.003*grain,
+                .065+.075*glow+.060*halo+.008*grain)
+
     n=48
     grid=[]
     for j in range(n+1):
@@ -313,12 +501,7 @@ def model_sky(m):
         row=[]
         for i in range(n+1):
             x=-15+30*i/n
-            grain=.5+.25*sin(.8*x+.69*y)+.15*sin(1.9*x-1.3*y)+.1*cos(3.4*y+.9*x)
-            glow=max(0,1-((x+1)/9)**2-((y+1)/8)**2)
-            color=(.003+.006*glow+.002*grain,
-                   .010+.012*glow+.004*grain,
-                   .035+.040*glow+.010*grain)
-            row.append(m.point((x,y,-6.5),color))
+            row.append(m.point((x,y,-6.5),sky_color(x,y)))
         grid.append(row)
     for a,b in zip(grid,grid[1:]):
         for i in range(n):
@@ -332,6 +515,21 @@ def model_sky(m):
     stars += [(rng.uniform(-4,4),rng.uniform(-4.1,1.8),rng.uniform(.009,.026))
               for _ in range(180)]
     for x,y,radius in stars:
+        if radius>.045:
+            rings=[]
+            for ring in range(9):
+                t=ring/8
+                r=radius*3.5*t
+                strength=.20*exp(-7*t*t)*(1-t*t)
+                row=[]
+                for j in range(40):
+                    a=TAU*j/40
+                    px,py=x+r*cos(a),y+r*sin(a)
+                    color=sky_color(px,py)
+                    color=tuple(c+strength*warm for c,warm in zip(color,(1,.65,.22)))
+                    row.append(m.point((px,py,-6.45),color))
+                rings.append(row)
+            m.bands(rings)
         center=m.point((x,y,-6.43),(2.1,1.38,.50))
         ring=[]
         twist=rng.uniform(-.18,.18)
@@ -344,6 +542,9 @@ def model_sky(m):
             m.faces.append((center,ring[k],ring[(k+1)%8]))
 
 def build_part(part):
+    if part=="hair":
+        build_hair_curves()
+        return
     shapes={'rose':(model_rose,'paint',ROSE),'dome':(model_dome,'glass',ROSE),
             'volcano':(model_volcano,'paint',VENT),'grass':(model_grass,'paint',None),
             'flower':(model_flower,'paint',None),'sky':(model_sky,'starlight',None),
@@ -351,6 +552,8 @@ def build_part(part):
     draw,material,axis=shapes[part]
     mesh=Mesh()
     draw(mesh)
+    if part in ("rose","dome"):
+        mesh.points=[tuple(V(point)*ROSE_SCALE) for point in mesh.points]
     geo=hou.pwd().geometry()
     mesh.finish(geo,'/mat/'+material,axis)
     geo.addAttrib(hou.attribType.Point,'Alpha',1.0)

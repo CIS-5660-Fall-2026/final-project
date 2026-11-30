@@ -4,7 +4,9 @@
 
 **Yao tang**
 
-CIS 5660 · Final Project Design Doc · November 4, 2026
+[Final Results](#final-results) · [Post Mortem](#post-mortem)
+
+CIS 5660 · Final Project · Fall 2026
 
 ## Introduction
 
@@ -48,7 +50,7 @@ I will handle the modeling, generator, lighting, animation, and documentation.
 | Nov 5–11 | Build the terrain, reserve two landmark sites, and scatter placeholder plants. Compare two seeds. | Milestone 1 preview images and progress update |
 | Nov 12–18 | Model the rose, dome, volcano, grass tuft, and flower. Set the camera and light. | First color still |
 | Nov 19–23 | Set up the rotation and check both seeds for floating props or plants inside the dome. | Working scene, preview loop, and Milestone 2 update |
-| Nov 24–30 | Apply critique feedback and render the final shot. | Houdini scene, eight-second loop, two seed stills, presentation, and postmortem |
+| Nov 24–30 | Polish proportions and lighting, render the final views, and prepare the presentation. | Houdini scene, eight-second loop, two seed stills, presentation, and postmortem |
 
 [Original course assignment and submission instructions](docs/course-brief.md)
 
@@ -93,9 +95,28 @@ I reopened the saved scene and checked seeds 0, 12, 47, and 255, the minimum and
 
 For the class demonstration, open [B612.hipnc](B612.hipnc), select `/obj/B612_PLANET`, and use **Planet Controls**. Change **Seed** from 12 to 47, adjust **Terrain Relief**, and set **Plant Density** to zero to inspect the terrain. Select `storybook_camera` and play frames 1–192 at 24 fps for one turn, or choose `rose_detail_camera` for the close-up. For a new still, render frame 1 with `/out/STORYBOOK_RENDER`.
 
-Before the final submission on November 30, I will focus on the following.
+## Final Results
 
-- Reduce the glass highlights that cover the rose petals, and refine the lighting, rock colors, and distribution of grass and flowers.
-- Apply feedback from the November 23 class critique and make targeted visual adjustments.
-- Select the final wide and close-up stills and prepare the eight-second video. I will test the render time of a few Mantra frames before deciding whether to upgrade the viewport video to a fully rendered animation.
-- Add Final Results and Post Mortem sections to the README, and prepare a short presentation showing how the seed, terrain relief, and plant density affect the scene.
+The final scene is a small procedural planet with a rose under glass, the Little Prince, a weathered volcano, patches of grass and daisies, and a glowing star field. The last pass reduced the rose and its glass cover to 70% of their Milestone 2 size, lifted the shadows, and balanced warm light against a softer blue-violet sky. Green meadow now covers more of the planet, while flowers are concentrated on the upper half. The lower half has more grass and fewer daisies, with some exposed rock and shallow craters.
+
+![Final wide view of A Rose on B-612](media/final-wide.png)
+
+![Final close-up of the prince and the rose](media/final-detail.png)
+
+I rebuilt the prince with a softer face, smaller eyes and mouth, and short blond curls. The curls are fine curves shaded with a hair material, with variation in their direction and length. They follow the character as the planet turns. A dedicated portrait camera shows the face and hair.
+
+![Face detail of the Little Prince](media/final-face.png)
+
+[Watch the final eight-second turntable](media/final-turntable.mp4) · [View the same camera with seed 47](media/final-seed-47.png)
+
+The stills use Mantra at 960 × 720. The turntable uses Mantra at 640 × 480 and runs for 192 frames at 24 fps. The prince is a static model. The camera stays fixed while the planet turns, so the layout can be seen from every side.
+
+Open [B612.hipnc](B612.hipnc) in Houdini and select `/obj/B612_PLANET`. The three controls are **Seed**, **Terrain Relief**, and **Plant Density**. For a short demonstration, start at seed 12, switch to 47, lower the plant density to reveal the terrain, then restore seed 12, relief 0.08, and density 0.95 before playing frames 1–192. Use `storybook_camera` for the whole planet or `rose_detail_camera` for the close-up. Select `prince_face_camera` to inspect the facial features. The geometry, materials, and generator code are embedded in the scene. The hair is in `/obj/PRINCE_HAIR`, parented to the rotating planet. The project was built and checked in Houdini 22.0.466. Editable source and the verification script are in [scripts](scripts/).
+
+## Post Mortem
+
+I achieved the main goal of making a generator that produces different small planets while keeping the rose and other landmarks in deliberate positions. Getting the first scene to run was easier than finding the right proportions. The early rose and glass cover were too large, the terrain was too lumpy, and the grass looked coarse. Reducing the terrain relief, rebuilding the grass with finer blades, and shrinking the rose helped the scene read as one small world. The face and hair needed another pass. Large facial features and thick curl shapes looked awkward in close-up. I softened the face and replaced the thick curls with fine curved strands, then checked both the portrait and the full planet view. I also expanded the green ground cover and reduced flowers on the lower hemisphere so the white flowers would stay concentrated near the main subjects.
+
+The glass took the most debugging. Incorrect wall normals and opaque shadows made the rose dark, and strong reflections later covered parts of the petals. I corrected the shell geometry and shadow settings, then adjusted the light placement and glass reflectivity. Comparing renders from fixed cameras was useful for judging those changes. The final pass also brightened the planet and added soft star glows to make the scene feel more like a storybook illustration.
+
+I kept the animation to an eight-second turntable and a posed character. This gave me time to refine the volcano, planting, and lighting while keeping the project manageable. A next step would be subtler wind motion and more variation in the plant shapes. The current generator was checked across several seeds, the limits of the terrain and density controls, and the loop boundary. I also checked that the hair stays attached during the turn and that the saved scene matches the source files.

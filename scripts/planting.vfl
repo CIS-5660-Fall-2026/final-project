@@ -14,6 +14,8 @@ for (int i=0; i<samples; i++) {
     if (prim<0) continue;
     float cover = primuv(1,"meadow",prim,uv);
     float chance = density*cover*cover*(flower?.38:.83);
+    // Keep daisies concentrated on top, with only a few on the lower hemisphere.
+    if (flower) chance *= lerp(.06,1.0,smooth(-.18,.42,dir.y));
     if (rand(i*.721+seed*32+flower*13)>chance || chance<=0) continue;
     vector normal = normalize(primuv(1,"N",prim,uv));
     if (dot(normal,dir)<0) normal*=-1;
