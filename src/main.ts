@@ -12,6 +12,8 @@ const WARMUP_HOURS = 60;
 // Simulation ticks per frame: the most allowed in normal running, and the rate during spin-up.
 const MAX_STEPS_PER_FRAME = 8;
 const WARMUP_STEPS_PER_FRAME = 96;
+// Speed of the auto orbit: one turn around the storm in 72 s.
+const ORBIT_DEG_PER_S = 5;
 
 async function main() {
     const { canvas, device, context, format } = await initWebGPU();
@@ -172,6 +174,14 @@ async function main() {
     const markDirty = () => { dirty = true; };
     const gui = new GUI({ title: 'TyphoonMaster' });
 
+    // The panel opens on a short Demo folder with the settings worth showing off. Every setting,
+    // those included, also sits in its usual folder under Advanced, which starts closed. A setting
+    // that appears twice listens, so both copies always show the current value.
+    const restart = () => { resetSimulation(); dirty = true; };
+    const demo = gui.addFolder('Demo');
+    const advanced = gui.addFolder('Advanced');
+    advanced.close();
+
     // One button per preset. A preset resets the storm settings (not the view, lighting or
     // simulation settings) and restarts the storm from a clear sky; reloading the page brings
     // back the defaults.
@@ -183,11 +193,23 @@ async function main() {
             resetSimulation();
             dirty = true;
         };
-        gui.add({ apply }, 'apply').name(`Preset: ${name}`);
+        demo.add({ apply }, 'apply').name(`Preset: ${name}`);
     }
+    demo.add(params, 'deltaPhPa', 5, 110, 1).name('Intensity (hPa)').listen().onChange(() => applyPhysics());
+    demo.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
+    demo.add(params, 'viewMode', { 'Clouds': 0, 'Wind field': 1, 'Convective activity': 2 }).name('View').listen().onChange(markDirty);
+    demo.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
+    demo.add(params, 'viewHalfKm', 100, 800, 5).name('Zoom (km)').listen().onChange(markDirty);
+    demo.add(params, 'tiltDeg', 0, 70, 1).name('Tilt (°)').listen().onChange(markDirty);
+    demo.add(params, 'viewHeadingDeg', 0, 360, 1).name('View heading (°)').listen().decimals(0).onChange(markDirty);
+    demo.add(params, 'autoOrbit').name('Auto orbit').listen().onChange(markDirty);
+    demo.add(params, 'sunAzimDeg', 0, 360, 1).name('Sun azimuth (°)').listen().onChange(markDirty);
+    demo.add(params, 'timeScale', 0, 14400, 60).name('Time scale (×)').listen();
+    demo.add(params, 'paused').name('Paused').listen();
+    demo.add({ restart }, 'restart').name('Restart from clear sky');
 
-    const storm = gui.addFolder('Storm');
-    storm.add(params, 'deltaPhPa', 5, 110, 1).name('Pressure drop (hPa)').onChange(() => applyPhysics());
+    const storm = advanced.addFolder('Storm').close();
+    storm.add(params, 'deltaPhPa', 5, 110, 1).name('Pressure drop (hPa)').listen().onChange(() => applyPhysics());
     storm.add(params, 'latitudeDeg', -40, 40, 0.5).name('Latitude (°)').onChange(() => applyPhysics());
     storm.add(params, 'autoFromPhysics').name('Rmax, B from physics').onChange(() => applyPhysics());
     const rmaxCtl = storm.add(params, 'rmaxKm', 8, 80, 0.5).name('Rmax (km)').onChange(markDirty);
@@ -207,11 +229,11 @@ async function main() {
     storm.add(params, 'eyeRatio', 0.2, 0.9, 0.01).name('Eye radius / Rmax').onChange(markDirty);
     storm.add(params, 'outflowTurn', 0, 1, 0.01).name('Outflow turning').onChange(markDirty);
     storm.add(params, 'outflowSpeed', 0, 20, 0.1).name('Outflow speed (m/s)').onChange(markDirty);
-    storm.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').onChange(markDirty);
+    storm.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
     storm.add(params, 'shearDirDeg', 0, 360, 1).name('Shear heading (°)').onChange(markDirty);
     applyPhysics();
 
-    const structure = gui.addFolder('Structure');
+    const structure = advanced.addFolder('Structure').close();
     structure.add(params, 'bandCount', 1, 6, 1).name('Rainbands').onChange(markDirty);
     structure.add(params, 'bandPitchDeg', 8, 35, 0.5).name('Spiral pitch (°)').onChange(markDirty);
     structure.add(params, 'bandStrength', 0, 1.5, 0.01).name('Band strength').onChange(markDirty);
@@ -220,7 +242,7 @@ async function main() {
     structure.add(params, 'eyeClear', 0, 1, 0.01).name('Eye clearing').onChange(markDirty);
 
     // Rate and lifetime only affect bursts that start later; the rest apply at once.
-    const convection = gui.addFolder('Convection');
+    const convection = advanced.addFolder('Convection').close();
     convection.add(params, 'burstRate', 0, 30, 0.5).name('Bursts per hour');
     convection.add(params, 'burstLifeMin', 10, 90, 1).name('Burst lifetime (min)');
     convection.add(params, 'burstSizeKm', 4, 30, 0.5).name('Burst radius (km)').onChange(markDirty);
@@ -229,12 +251,12 @@ async function main() {
     convection.add(params, 'ringWavelengthKm', 10, 80, 1).name('Wavelength (km)').onChange(markDirty);
     convection.add(params, 'ringSpeed', 10, 100, 1).name('Wave speed (m/s)').onChange(markDirty);
 
-    const innerCore = gui.addFolder('Inner core');
+    const innerCore = advanced.addFolder('Inner core').close();
     innerCore.add(params, 'eyeSides', 3, 8, 1).name('Eye corners (mesovortices)').onChange(markDirty);
     innerCore.add(params, 'eyePolygon', 0, 1, 0.01).name('Polygonal eye').onChange(markDirty);
     innerCore.add(params, 'mesoVortexMs', 0, 30, 0.5).name('Mesovortex wind (m/s)').onChange(markDirty);
 
-    const detail = gui.addFolder('Detail');
+    const detail = advanced.addFolder('Detail').close();
     detail.add(params, 'detailScaleKm', 4, 60, 0.5).name('Streak width (km)').onChange(markDirty);
     detail.add(params, 'detailStrength', 0, 4, 0.05).name('Strength (km)').onChange(markDirty);
     detail.add(params, 'streak', 1, 12, 0.1).name('Streakiness (length/width)').onChange(markDirty);
@@ -248,24 +270,25 @@ async function main() {
     detail.add(params, 'cirrusWavelengthKm', 8, 80, 1).name('Cirrus band spacing (km)').onChange(markDirty);
     detail.add(params, 'seed', 0, 100, 1).name('Seed').onChange(markDirty);
 
-    const lighting = gui.addFolder('Lighting & view');
-    lighting.add(params, 'viewMode', { 'Clouds': 0, 'Wind field (debug)': 1, 'Convective activity (debug)': 2 }).name('View').onChange(markDirty);
+    const lighting = advanced.addFolder('Lighting & view').close();
+    lighting.add(params, 'viewMode', { 'Clouds': 0, 'Wind field (debug)': 1, 'Convective activity (debug)': 2 }).name('View').listen().onChange(markDirty);
     lighting.add(params, 'sunElevDeg', 2, 89, 0.5).name('Sun elevation (°)').onChange(markDirty);
-    lighting.add(params, 'sunAzimDeg', 0, 360, 1).name('Sun azimuth (°)').onChange(markDirty);
+    lighting.add(params, 'sunAzimDeg', 0, 360, 1).name('Sun azimuth (°)').listen().onChange(markDirty);
     lighting.add(params, 'exaggeration', 0.5, 20, 0.1).name('Relief exaggeration').onChange(markDirty);
     lighting.add(params, 'reliefMix', 0, 1, 0.01).name('Relief mix').onChange(markDirty);
     lighting.add(params, 'shadows').name('Shadows').onChange(markDirty);
-    lighting.add(params, 'viewHalfKm', 100, 800, 5).name('View half-width (km)').onChange(markDirty);
-    lighting.add(params, 'relief3d').name('3D relief view').onChange(markDirty);
-    lighting.add(params, 'tiltDeg', 0, 70, 1).name('Tilt (°)').onChange(markDirty);
-    lighting.add(params, 'viewHeadingDeg', 0, 360, 1).name('View heading (°)').onChange(markDirty);
+    lighting.add(params, 'viewHalfKm', 100, 800, 5).name('View half-width (km)').listen().onChange(markDirty);
+    lighting.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
+    lighting.add(params, 'tiltDeg', 0, 70, 1).name('Tilt (°)').listen().onChange(markDirty);
+    lighting.add(params, 'viewHeadingDeg', 0, 360, 1).name('View heading (°)').listen().decimals(0).onChange(markDirty);
+    lighting.add(params, 'autoOrbit').name('Auto orbit').listen().onChange(markDirty);
 
-    const sim = gui.addFolder('Simulation');
-    sim.add(params, 'timeScale', 0, 14400, 60).name('Time scale (×)');
-    sim.add(params, 'paused').name('Paused');
+    const sim = advanced.addFolder('Simulation').close();
+    sim.add(params, 'timeScale', 0, 14400, 60).name('Time scale (×)').listen();
+    sim.add(params, 'paused').name('Paused').listen();
     sim.add(params, 'texSize', { '256²': 256, '512²': 512, '1024²': 1024, '2048²': 2048 }).name('Resolution')
         .onChange((size: number) => { createHeightResources(size); dirty = true; });
-    sim.add({ reset: () => { resetSimulation(); dirty = true; } }, 'reset').name('Restart from clear sky');
+    sim.add({ restart }, 'restart').name('Restart from clear sky');
 
     if (window.innerWidth < 700) gui.close();
 
@@ -316,6 +339,11 @@ async function main() {
         last = now;
         fps = fps === 0 ? 1 / Math.max(dt, 1e-3) : fps * 0.95 + 0.05 / Math.max(dt, 1e-3);
         if (!params.paused) stormTime += dt * params.timeScale;
+        // Auto orbit turns the 3D camera around the storm in real time, paused or not.
+        if (params.autoOrbit && params.relief3d) {
+            params.viewHeadingDeg = (params.viewHeadingDeg + ORBIT_DEG_PER_S * dt) % 360;
+            dirty = true;
+        }
 
         if (resizeCanvas()) dirty = true;
 

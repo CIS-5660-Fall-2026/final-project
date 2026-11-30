@@ -53,6 +53,7 @@ export interface Params {
     tiltDeg: number;          // camera tilt away from straight down (3D relief view)
     viewHeadingDeg: number;   // direction the camera looks, clockwise from screen-up (3D relief view)
     viewMode: number;         // 0 = clouds, 1 = wind debug, 2 = convective activity debug
+    autoOrbit: boolean;       // turn the view heading slowly (3D relief view)
     // Simulation
     timeScale: number;        // storm seconds per real second
     paused: boolean;
@@ -120,6 +121,7 @@ export function defaultParams(): Params {
         tiltDeg: 20,
         viewHeadingDeg: 0,
         viewMode: 0,
+        autoOrbit: false,
         // The reference GIF covers ~9.5 storm hours in 10 s of playback, so ~1 s = 1 h.
         timeScale: 3600,
         paused: false,
@@ -130,7 +132,7 @@ export function defaultParams(): Params {
 // Settings a preset leaves alone: how the storm is viewed and lit, and how the simulation runs.
 const KEPT_BY_PRESETS: (keyof Params)[] = [
     'sunElevDeg', 'sunAzimDeg', 'exaggeration', 'reliefMix', 'shadows', 'viewHalfKm', 'relief3d',
-    'tiltDeg', 'viewHeadingDeg', 'viewMode', 'timeScale', 'paused', 'texSize',
+    'tiltDeg', 'viewHeadingDeg', 'viewMode', 'autoOrbit', 'timeScale', 'paused', 'texSize',
 ];
 
 // Named storms, as changes to the defaults. Applying one resets every other storm, structure,

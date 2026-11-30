@@ -16,6 +16,7 @@ Feedback from the in-class critique of Milestone 2, to address in the final mile
 - **Uneven texture.** Every part of the storm is equally noisy. The reference has both smooth and noisy parts: the inner ring is smoother and the outer ring noisier.
 - **Convective bursts.** The bursts read as circular ripples. In the reference they are much subtler, with no circular ripples.
 - **Rotation.** The storm turns at a constant angular speed. Some variation over time would help.
+- **Controls.** The control panel is too complicated. Consider collapsing some folders by default and adding a separate panel with the controls that matter for a demo.
 
 ---
 
