@@ -4,6 +4,7 @@ import type { Segment } from './segment';
 interface TreeNode{
   segment: Segment
   parent: TreeNode | null
+  parentBoneLength: number
   parentJoint: CreatureJoint | null
   children: TreeNode[]
   rank : number
