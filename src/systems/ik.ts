@@ -40,6 +40,7 @@ export class IKSystem implements Ticks {
     if(this.engine.inputs.justReleasedFixed('k')){
       this.release();
     }
+    
     const target = this.target();
     let leaf = this.endEffector;
     if (!leaf) return;

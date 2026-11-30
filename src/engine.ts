@@ -128,6 +128,7 @@ export class Engine {
           }
         this.physics.step();
         this.accumulator -= FIXED_DT;
+        this.inputs.FixedFrameTick();
       }
 
       // Render
