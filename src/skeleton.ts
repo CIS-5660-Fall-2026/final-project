@@ -4,16 +4,16 @@ import type { Segment } from './segment';
 export interface TreeNode{
   segment: Segment
   parent?: TreeNode | null
-  parentJoint?: CreatureJoint | null
+  parentJoint?: OrderedCreatureJoint | null
   children: TreeNode[]
   rank : number
 }
 
 type Pair<T, U> = [T, U];
 type SegmentConnection = {joint: CreatureJoint,segment: Segment};
-
+type OrderedCreatureJoint = {joint: CreatureJoint, flipped: boolean};
 export class Skeleton {
-  readonly segmentJoints = new Map<Segment, Map<Segment,CreatureJoint>>();   //Changes when segments are added
+  readonly segmentJoints = new Map<Segment, Map<Segment,OrderedCreatureJoint>>();   //Changes when segments are added
   readonly nodes = new Map<Segment, TreeNode>();              //Changes when the root is changed / segments added
   readonly leafNodes = new Set<TreeNode>;
   root: Segment | null = null;
@@ -24,7 +24,7 @@ export class Skeleton {
 
   addSegment(s: Segment) {
     //might not be necessary OPTIM
-    if (!this.segmentJoints.has(s)) this.segmentJoints.set(s, new Map<Segment,CreatureJoint>());
+    if (!this.segmentJoints.has(s)) this.segmentJoints.set(s, new Map<Segment,OrderedCreatureJoint>());
     //TODO: temp code:
     if(!this.root){
       this.setRoot(s);
@@ -36,8 +36,8 @@ export class Skeleton {
     this.addSegment(j.segA);
     this.addSegment(j.segB);
     //Add to joints:
-    this.segmentJoints.get(j.segA)!.set(j.segB, j);
-    this.segmentJoints.get(j.segB)!.set(j.segA,flipJoint(j));
+    this.segmentJoints.get(j.segA)!.set(j.segB, {joint:j,flipped:false});
+    this.segmentJoints.get(j.segB)!.set(j.segA,{joint:j,flipped:true});
     this.rebuildHierarchy();
   }
 
@@ -77,7 +77,7 @@ export class Skeleton {
         const childNode : TreeNode = {
           segment: childSeg,
           parent: node,
-          parentJoint: flipJoint(childJoint),
+          parentJoint: {joint:childJoint.joint,flipped:true},
           rank: node.rank+1,
           children:[]
         }

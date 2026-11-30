@@ -14,7 +14,7 @@ export class IKSystem implements Ticks {
   tolerance = 0.01;
   effectorLocal: Vec2 = { x: 0, y: 0 };
 
-  private endEffector: Segment | null = null;
+  private endEffector: TreeNode | null = null;
 
   constructor(
     private engine: Engine,
@@ -34,12 +34,14 @@ export class IKSystem implements Ticks {
   }
 
   fixedUpdate(_dt: number): void {
-    if(!this.endEffector){
-      return;
+    if(this.engine.inputs.justPressedFixed('k')){
+      this.attach();
     }
-
+    if(this.engine.inputs.justReleasedFixed('k')){
+      this.release();
+    }
     const target = this.target();
-    let leaf = this.skeleton.nodes.get(this.endEffector);
+    let leaf = this.endEffector;
     if (!leaf) return;
     this.solve(this.buildChain(leaf), target);
   }
@@ -71,11 +73,10 @@ export class IKSystem implements Ticks {
   }
 
   private pivotWorld(node: TreeNode): Vec2 {
-    const j = node.parentJoint!;
-    const parentIsA = j.segA === node.parent!.segment;
+    const oj = node.parentJoint!;
     return localToWorld(
       node.parent!.segment.rigidBody,
-      parentIsA ? j.anchorA : j.anchorB,
+      oj.flipped ? oj.joint.anchorA : oj.joint.anchorB,
     );
   }
 
@@ -118,23 +119,27 @@ export class IKSystem implements Ticks {
 
     // convert world angles to joint angles
     for (let i = 1; i < n; i++) {
-      const joint = chain[i].parentJoint!;
-      const parentIsA = joint.segA === chain[i - 1].segment;
-      const rel = parentIsA ? angles[i] - angles[i - 1] : angles[i - 1] - angles[i];
+      const oj = chain[i].parentJoint!;
+      
+      const rel = oj.flipped ? angles[i] - angles[i - 1] : angles[i - 1] - angles[i];
 
-      joint.targetAngle = wrap(rel);
+      oj.joint.targetAngle = wrap(rel);
     }
   }
 
   private restoreTargets() {
     let seg = this.endEffector;
-    while(seg){
-      seg.joint.targetAngle = joint.angle;
+    while(seg && seg.parent){
+      seg.parentJoint.joint.targetAngle = seg.parentJoint.joint.restAngle;
+      seg = seg.parent;
     }
   }
 
   private release() {
-    if (this.leafSeg || this.saved.size) this.restoreTargets();
-    this.leafSeg = null;
+    this.restoreTargets();
+    this.endEffector = null;
+  }
+  private attach(){
+    this.endEffector = this.closestLeaf(this.target());
   }
 }
