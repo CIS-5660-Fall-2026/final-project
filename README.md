@@ -103,14 +103,14 @@ I decided to keep thin, fixed-width lines. Overlapping lines already create thic
 
 | Input Image | Milestone 1 | Milestone 2 |
 |---|---|---|
-| ![](result/i2.jpg) | ![](result/r2.png) | ![](result/r5.png) |
-| ![](result/i3.png) | ![](result/r3.png) | ![](result/r7.png) |
-| ![](result/i4.jpg) | | ![](result/r9.png) |
-| ![](result/i5.jpg) | | ![](result/r11.png) |
+| ![](result/i2.jpg) | ![](result/r2.png) | ![](result/r2-m2.png) |
+| ![](result/i3.png) | ![](result/r3.png) | ![](result/r3-m2.png) |
+| ![](result/i4.jpg) | | ![](result/r4.png) |
+| ![](result/i5.jpg) | | ![](result/r5.png) |
 
 | Before | After dragging |
 |---|---|
-| ![](result/r5.png) | ![](result/r6.png) |
+| ![](result/r2-m2.png) | ![](result/r2-m2-drag.png) |
 
 **Paper texture** (1:1 crops)
 
