@@ -1,6 +1,6 @@
 const EXPLOSION_RATE: f32 = 0.5;
 
-const COLLAPSE_DURATION: f32 = 0.6; // Seconds
+const COLLAPSE_DURATION: f32 = 1.0; // Seconds
 const COLLAPSE_RANGE: f32 = 6.0;
 const COLLAPSE_SPEED: f32 = 14.0;
 const COLLAPSE_STRENGTH: f32 = 8.0; // Velocity response per second

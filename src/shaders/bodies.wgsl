@@ -120,7 +120,7 @@ fn fragMain(input: VertexOutput) -> @location(0) vec4<f32> {
         let localHeat = clamp(averageHeat + 0.65 * field, 0.0, 1.0);
 
         let color = starColor(body.seed, localHeat);
-        let emission = mix(0.5, 1.5, localHeat);
+        let emission = mix(0.5, 1.5, localHeat) * starCollapseGain(body.collapseProgress);
         return vec4<f32>(color * emission, 1.0);
     }
 

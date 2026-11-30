@@ -52,3 +52,9 @@ fn starColor(seed: u32, heat: f32) -> vec3<f32> {
     let whiteMix = 0.85 * smoothstep(0.4, 0.9, heat);
     return mix(starIgnitionColor(seed), vec3<f32>(1.0), whiteMix);
 }
+
+fn starCollapseGain(t: f32) -> f32 {
+    let rise = smoothstep(0.0, 0.7, t);
+    let fall = smoothstep(0.7, 1.0, t);
+    return 1.0 + rise - 2.0 * fall;
+}

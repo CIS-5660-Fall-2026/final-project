@@ -27,7 +27,8 @@ fn collectStarLights(@builtin(global_invocation_id) id: vec3<u32>) {
     }
 
     let index = atomicAdd(&starLights.count, 1u);
-    let strength = renderParams.starLightStrength * body.radius * body.radius;
+    let strength = renderParams.starLightStrength * body.radius * body.radius
+        * starCollapseGain(body.collapseProgress);
     let heat = starAverageHeat(body.mass, params.starMass, params.explosionMass);
     let color = starColor(body.seed, heat);
 
