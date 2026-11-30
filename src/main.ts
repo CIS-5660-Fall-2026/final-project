@@ -77,6 +77,16 @@ async function main() {
         primitive: { topology: 'triangle-list', cullMode: 'none' },
         depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
     });
+    // Sea level out to the horizon behind the mesh, with the clouds around the storm. Drawn first,
+    // without depth, so the mesh covers it.
+    const groundPipeline = device.createRenderPipeline({
+        label: 'ground',
+        layout: 'auto',
+        vertex: { module: renderModule, entryPoint: 'vs' },
+        fragment: { module: renderModule, entryPoint: 'fsGround', targets: [{ format }] },
+        primitive: { topology: 'triangle-list' },
+        depthStencil: { format: DEPTH_FORMAT, depthWriteEnabled: false, depthCompare: 'always' },
+    });
     let depthTex: GPUTexture | null = null;
 
     const uniformData = new Float32Array(UNIFORM_FLOATS);
@@ -117,6 +127,7 @@ async function main() {
     let composeBindGroups: GPUBindGroup[] = [];
     let renderBindGroup: GPUBindGroup;
     let meshBindGroup: GPUBindGroup;
+    let groundBindGroup: GPUBindGroup;
 
     function createHeightResources(size: number) {
         heightTex?.destroy();
@@ -138,7 +149,7 @@ async function main() {
             ],
         }));
         // 'auto' layouts cannot be shared between pipelines, so each render pipeline gets its own.
-        [renderBindGroup, meshBindGroup] = [renderPipeline, meshPipeline].map((pipeline) => device.createBindGroup({
+        [renderBindGroup, meshBindGroup, groundBindGroup] = [renderPipeline, meshPipeline, groundPipeline].map((pipeline) => device.createBindGroup({
             layout: pipeline.getBindGroupLayout(0),
             entries: [
                 { binding: 0, resource: { buffer: uniformBuffer } },
@@ -208,6 +219,7 @@ async function main() {
     demo.add(params, 'stormSize', 0.5, 1.5, 0.05).name('Storm size (×)').listen().onChange(markDirty).onFinishChange(restart);
     demo.add(params, 'eyeRatio', 0.2, 0.9, 0.01).name('Eye radius / Rmax').listen().onChange(markDirty);
     demo.add(params, 'spinVar', 0, 0.5, 0.01).name('Spin variation').listen().onChange(markDirty);
+    demo.add(params, 'envCover', 0, 1, 0.01).name('Background clouds').listen().onChange(markDirty);
     demo.add(params, 'viewMode', { 'Clouds': 0, 'Wind field': 1, 'Convective activity': 2, 'Fresh cirrus': 3 }).name('View').listen().onChange(markDirty);
     demo.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
     // Zoom, viewing angle and panning are on the mouse (see below); this puts them back.
@@ -264,6 +276,12 @@ async function main() {
     structure.add(params, 'eyeClear', 0, 1, 0.01).name('Eye clearing').onChange(markDirty);
 
     // Rate and lifetime only affect bursts that start later; the rest apply at once.
+    const environment = advanced.addFolder('Environment').close();
+    environment.add(params, 'envCover', 0, 1, 0.01).name('Low cloud').listen().onChange(markDirty);
+    environment.add(params, 'envCirrus', 0, 1, 0.01).name('Cirrus').onChange(markDirty);
+    environment.add(params, 'envCellKm', 6, 60, 1).name('Cloud cell size (km)').onChange(markDirty);
+    environment.add(params, 'envInfluence', 0, 2, 0.01).name('Storm influence').onChange(markDirty);
+    environment.add(params, 'envReachKm', 200, 4000, 50).name('Influence reach (km)').onChange(markDirty);
     const convection = advanced.addFolder('Convection').close();
     convection.add(params, 'burstRate', 0, 30, 0.5).name('Bursts per hour');
     convection.add(params, 'burstLifeMin', 10, 90, 1).name('Burst lifetime (min)');
@@ -478,8 +496,8 @@ async function main() {
             const groups = Math.ceil(params.texSize / 8);
             pass.dispatchWorkgroups(groups, groups);
             pass.end();
-            // The wind debug view is always top-down. Beyond the mesh's edge the 3D view shows
-            // the same ocean color as the open ocean inside it.
+            // The wind debug view is always top-down. In the 3D view the ground pass fills
+            // everything beyond the mesh's edge.
             const relief = params.relief3d && params.viewMode !== 1 && depthTex !== null;
             const rpass = encoder.beginRenderPass({
                 label: relief ? 'relief mesh' : 'top-down',
@@ -497,6 +515,9 @@ async function main() {
                 } : undefined,
             });
             if (relief) {
+                rpass.setPipeline(groundPipeline);
+                rpass.setBindGroup(0, groundBindGroup);
+                rpass.draw(3);
                 const n = meshSize(params);
                 rpass.setPipeline(meshPipeline);
                 rpass.setBindGroup(0, meshBindGroup);

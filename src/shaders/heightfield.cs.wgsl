@@ -257,17 +257,17 @@ fn mesovortexSwirls(p: vec2f, rEye: f32) -> f32 {
     return (EYE_FLOOR_KM + 1.6 * U.eyePolygon) * top;
 }
 
-// The simulated square ends at +-domainKm/2 and the views show open ocean beyond it, which a wide
-// window or a zoomed-out view can reach. The cloud fades out before that edge, along a rounded
-// square with a ragged border, so the field never ends in a straight cut.
+// The simulated square ends at +-domainKm/2, and beyond it the views show the clouds of the
+// environment (render.wgsl), which a wide window or a zoomed-out view can reach. A large storm's
+// canopy can spread past that edge, so the cloud fades out before it, along a ragged circle (a
+// canopy edge is roundish, a square would show), never in a straight cut.
 fn domainFade(p: vec2f) -> f32 {
-    let q = abs(p) / (0.5 * U.domainKm);
-    let d = sqrt(sqrt(q.x * q.x * q.x * q.x + q.y * q.y * q.y * q.y));   // 1 on the domain edge
-    if (d < 0.6) {
+    let d = length(p) / (0.5 * U.domainKm);   // 1 at the middle of each side
+    if (d < 0.55) {
         return 1.0;
     }
-    let ragged = 0.06 * fbm(p / 150.0 + vec2f(U.seed * 2.1, 7.7), 3);
-    return 1.0 - smoothstep(0.72, 0.95, d + ragged);
+    let ragged = 0.08 * fbm(p / 120.0 + vec2f(U.seed * 2.1, 7.7), 3);
+    return 1.0 - smoothstep(0.68, 0.97, d + ragged);
 }
 
 // Flattens x into steps of the given height with short ramps between them: flat plates of cloud

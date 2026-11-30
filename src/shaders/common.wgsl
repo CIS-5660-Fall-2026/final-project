@@ -62,6 +62,11 @@ struct Params {
     eyeWallKm: f32,     // width of the sloping eyewall face, from the eye floor to the deck (km)
     spinVar: f32,       // relative swing of the swirl speed over time (0 = steady)
     spinPeriod: f32,    // main period of that swing (s)
+    envCover: f32,      // 0..1 amount of ordinary low cloud around the storm
+    envCirrus: f32,     // 0..1 amount of thin cirrus around the storm
+    envCellKm: f32,     // size of a low cloud cell around the storm (km)
+    envInfluence: f32,  // 0..2 how strongly the storm's circulation carries the clouds around it
+    envReachKm: f32,    // distance beyond the canopy over which that influence fades (km)
 };
 
 // One overshooting top, written by bursts.ts (BurstField.pack) for every simulation tick and frame.

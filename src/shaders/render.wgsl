@@ -59,15 +59,224 @@ fn windDebug(pKm: vec2f) -> vec3f {
     return col;
 }
 
+// ---------------------------------------------------------------- environment
+
+// Ordinary weather around the storm. It is drawn procedurally wherever the view reaches rather
+// than simulated, so it does not end at the edge of the simulated square:
+//  - low cloud: cells a few tens of km across (cumulus and stratocumulus), gathered into patches
+//    hundreds of km wide with clear ocean between them and lined up along the low-level wind;
+//  - cirrus: sparse, thin sheets of fibrous high cloud drawn out along the upper-level wind.
+// Both drift with the environment's wind relative to the storm. The storm's circulation reaches
+// out into them, weakening with distance: the low cloud is carried around the storm and spirals
+// in along trailing feeder bands, the cirrus bends around it the other way with the outflow. The
+// low cloud moves by two-phase flow maps like the storm's detail; each phase starts from a new
+// noise offset, so cells form and dissolve as the phases cross-fade. Under the storm's canopy the
+// storm's own cloud takes over.
+
+const ENV_PERIOD: f32 = 14400.0;    // life of one phase of the low cloud cells (s)
+const ENV_PATCH_PERIOD: f32 = 43200.0;  // life of one phase of the cloud patches (s)
+const ENV_SPIRAL: f32 = 0.8;        // how tightly the patterns wind into the storm (rad at the canopy edge)
+
+struct Env {
+    low: f32,       // cover of the low cloud (0..1)
+    lowTop: f32,    // relief of the low cloud, only for shading (km)
+    cirrus: f32,    // opacity of the cirrus (0..1)
+};
+
+// Wind of the environment relative to the storm (m/s), at low or high level. The storm moves with
+// the mid-level flow plus a beta drift of ~1.5 m/s poleward and westward, so relative to it the
+// environment drifts back the other way, and the low and high levels part by half the shear each
+// (the high level as in shearWind()).
+fn envDrift(high: bool) -> vec2f {
+    let beta = 1.5 * vec2f(0.7071, -0.7071 * hemi());
+    let s = 0.5 * U.shearMs * shearDir();
+    return beta + select(-s, s, high);
+}
+
+// Unit vector along v, or `fallback` where v is about zero.
+fn dirOr(v: vec2f, fallback: vec2f) -> vec2f {
+    let l = length(v);
+    return select(fallback, v / max(l, 1e-6), l > 0.2);
+}
+
+// One noise layer of low cloud cells, roughly zero-mean (standard deviation ~0.145): round
+// lumps (inverted Worley) with smaller ones on top, domain-warped, and stretched along `along`
+// into short streets. `coarse` (0..1) blends from popcorn cumulus to cells twice the size, as in
+// fields of closed-cell stratocumulus.
+// `grain` (0..1) adds small turrets, a few km across, for close views.
+fn envCells(q: vec2f, along: vec2f, coarse: f32, grain: f32) -> f32 {
+    let a = vec2f(dot(q, along) * 0.6, dot(q, vec2f(-along.y, along.x))) / U.envCellKm;
+    let warp = vec2f(gnoise(0.3 * a + vec2f(5.1, 1.3)), gnoise(0.3 * a + vec2f(2.2, 8.4)));
+    let c = a + 0.9 * warp;
+    let fine = 0.7 * (1.0 - worley(c)) + 0.3 * (1.0 - worley(2.6 * c + vec2f(3.3, 7.1)));
+    let wide = 0.7 * (1.0 - worley(0.45 * c + vec2f(9.2, 4.6))) + 0.3 * (1.0 - worley(c + vec2f(1.7, 6.2)));
+    let turrets = grain * 0.22 * fbm(5.0 * c + vec2f(4.2, 0.7), 3);
+    return mix(fine, wide, coarse) - 0.56 + turrets;
+}
+
+// The storm's outer circulation at low level (m/s): x = tangential (positive = counter-clockwise),
+// y = inflow (positive = inward). Beyond the canopy the storm's swirl still reaches far out,
+// weakening gradually: ~25% of Vmax at the canopy edge (~12 m/s, typical of a typhoon's outer
+// winds), falling off as r^-0.6 and fading over U.envReachKm. Air spirals in at ~25 degrees.
+// U.envInfluence scales it (0 = the environment ignores the storm).
+fn envSwirlWind(r: f32) -> vec2f {
+    let R = U.cdoRadiusKm;
+    let reach = exp(-max(r - R, 0.0) / max(U.envReachKm, 1.0));
+    let vt = U.envInfluence * 0.25 * hollandV(U.rmaxKm) * pow(R / max(r, 0.5 * R), 0.6) * reach;
+    return vec2f(hemi() * vt, 0.45 * vt);
+}
+
+// Where the low cloud now at p was tau seconds earlier (km): turned back by the circulation (with
+// the swing in spin), moved back out along the inflow, and moved back against the drift. Used as
+// a flow map, like the storm's detail.
+fn envTrace(p: vec2f, tau: f32) -> vec2f {
+    let r = max(length(p), 1.0);
+    let w = envSwirlWind(r);
+    let om = w.x / (r * 1000.0);
+    let q = rot2(p, -om * spinTime(r, tau)) * ((r + w.y * 0.001 * tau) / r);
+    return q - envDrift(false) * 0.001 * tau;
+}
+
+// Angle (rad) by which envSpiral turns the pattern at radius r. It grows toward the storm, so the
+// pattern is sheared into trailing spirals there: the steady shape of cloud lines carried by a
+// swirl that is faster inside, and spiraling in, as the storm's feeder bands. The shear fades out
+// with the circulation.
+fn envSpiralAngle(r: f32) -> f32 {
+    let R = U.cdoRadiusKm;
+    let reach = exp(-max(r - R, 0.0) / max(U.envReachKm, 1.0));
+    return hemi() * ENV_SPIRAL * U.envInfluence * (R / max(r, 0.5 * R)) * reach;
+}
+
+fn envSpiral(q: vec2f) -> vec2f {
+    return rot2(q, -envSpiralAngle(length(q)));
+}
+
+// The environment at p (km). `foot` is the size of a pixel on the ground (km): detail smaller
+// than a couple of pixels is averaged away, so the far ground in the tilted view does not shimmer.
+fn envClouds(p: vec2f, foot: f32) -> Env {
+    var e: Env;
+    let r = length(p);
+    let t = U.time;
+    let R = U.cdoRadiusKm;
+
+    // Low cloud. Patches: large, smooth noise that sets how much of each region is cloudy, with
+    // a mid-sized noise gathering the cells into clumps and streets ~100 km across. Both patches
+    // and cells move with the storm's outer circulation (envTrace) and are drawn into its spiral
+    // (envSpiral); the patches change over a day, the cells over a few hours.
+    let dLow = envDrift(false);
+    let along = dirOr(dLow, vec2f(1.0, 0.0));
+    let alongPerp = vec2f(-along.y, along.x);
+    let jitter = 0.35 * fbm(p / 350.0 + vec2f(U.seed, 9.7), 2);
+    var pacc = vec2f(0.0);
+    var pnorm = 0.0;
+    for (var k = 0; k < 2; k++) {
+        let ph = t / ENV_PATCH_PERIOD + 0.5 * f32(k) + 0.3 * jitter;
+        let cycle = floor(ph);
+        let fr = ph - cycle;
+        let tau = (fr - 0.5) * ENV_PATCH_PERIOD;
+        let q = envSpiral(envTrace(p, tau))
+            + hash22(vec2i(i32(cycle), k + 17 + 64 * i32(U.seed))) * 5000.0;
+        let n = fbm(q / 650.0 + vec2f(U.seed * 3.1, 11.0), 3)
+            + 0.35 * gnoise(q / 260.0 + vec2f(2.9, U.seed))
+            + 0.3 * gnoise(vec2f(dot(q, along) * 0.5, dot(q, alongPerp)) / 90.0 + vec2f(4.4, 0.6));
+        let w = 1.0 - abs(2.0 * fr - 1.0);
+        pacc += w * vec2f(n, gnoise(q / 500.0 + vec2f(8.8, U.seed * 2.3)));
+        pnorm += w * w;
+    }
+    let patches = pacc / sqrt(max(pnorm, 1e-4));
+    let amount = smoothstep(-0.15, 0.2, patches.x + 0.8 * (U.envCover - 0.5));
+    let coarse = smoothstep(-0.2, 0.25, patches.y);
+    let grain = 1.0 - smoothstep(0.08, 0.25, foot / U.envCellKm);
+    var acc = 0.0;
+    var norm = 0.0;
+    for (var k = 0; k < 2; k++) {
+        let ph = t / ENV_PERIOD + 0.5 * f32(k) + jitter;
+        let cycle = floor(ph);
+        let fr = ph - cycle;
+        let tau = (fr - 0.5) * ENV_PERIOD;
+        let q = envSpiral(envTrace(p, tau));
+        let offset = hash22(vec2i(i32(cycle), k + 31 + 64 * i32(U.seed))) * 97.0 * U.envCellKm;
+        let w = 1.0 - abs(2.0 * fr - 1.0);
+        acc += w * envCells(q + offset, along, coarse, grain);
+        norm += w * w;
+    }
+    let v = acc / sqrt(max(norm, 1e-4));
+    // About 2% of a clear region is cloud, 80% of a cloudy one.
+    let thr = 0.3 - 0.45 * amount;
+    let width = 0.2;
+    let present = min(U.envCover * 10.0, 1.0) * smoothstep(0.4 * R, 0.9 * R, r);
+    // Thick cell centers are opaque, thin edges let the sea show through.
+    let cells = smoothstep(thr, thr + width, v) * (0.5 + 0.5 * smoothstep(thr + 0.5 * width, thr + 1.5 * width, v));
+    // Far away, where a cell is smaller than a couple of pixels, its average takes over: the share
+    // of the noise above the threshold (v is roughly normal with sigma ~0.145) times the mean
+    // opacity of a cell.
+    let blur = smoothstep(0.15, 0.7, foot / U.envCellKm);
+    let average = 0.75 * (1.0 - smoothstep(-0.3, 0.3, thr + 0.5 * width));
+    e.low = present * mix(cells, average, blur);
+    // Relief for the shading: domes over the thick middle of each cell, with the turrets on them.
+    e.lowTop = 0.5 * present * cells * (1.0 - blur) * (1.0 + 3.0 * clamp(v - thr - 0.1, 0.0, 0.4));
+
+    // Cirrus: sheets where a large noise is high, made of fibers (noise stretched ~8x along the
+    // upper-level wind) in two layers sliding past each other, so the fibers keep changing.
+    let dHigh = envDrift(true);
+    let ac = dirOr(dHigh, vec2f(0.8660, 0.5));
+    let acPerp = vec2f(-ac.y, ac.x);
+    // Near the storm the sheets bend around it the other way from the low cloud, with the
+    // anticyclonic outflow at the top of the storm.
+    let pc = rot2(p, 0.5 * envSpiralAngle(r));
+    let ph1 = pc - dHigh * 0.001 * t;
+    let ph2 = pc - (1.3 * dHigh + 0.8 * acPerp) * 0.001 * t;
+    let region = fbm(ph1 / 900.0 + vec2f(U.seed * 1.7, 41.0), 3)
+        + 0.3 * gnoise(ph1 / 400.0 + vec2f(t / 120000.0, 3.3));
+    // About 8% of the sky at the default amount, 30% at the most.
+    let level = 0.26 - 0.19 * U.envCirrus;
+    let sheet = smoothstep(level - 0.05, level + 0.1, region);
+    // The fibers bend with a large warp, so they curve and fan out rather than run in parallel.
+    let bend = 150.0 * vec2f(fbm(ph1 / 350.0 + vec2f(1.1, U.seed), 2), fbm(ph1 / 350.0 + vec2f(7.3, 2.6), 2));
+    let pw1 = ph1 + bend;
+    let pw2 = ph2 + bend;
+    let fa = vec2f(dot(pw1, ac) / 5.0, dot(pw1, acPerp)) / 20.0;
+    let fb = vec2f(dot(pw2, ac) / 5.0, dot(pw2, acPerp)) / 14.0 + vec2f(7.7, 2.9);
+    let fiberBlur = smoothstep(0.1, 0.5, foot / 20.0);
+    let fibers = (1.0 - fiberBlur) * (fbm(fa, 4) + 0.6 * fbm(fb, 3));
+    let cirrusPresent = min(U.envCirrus * 10.0, 1.0) * smoothstep(0.6 * R, 1.1 * R, r);
+    e.cirrus = cirrusPresent * sheet * clamp(0.3 + 2.2 * fibers, 0.0, 1.0);
+    return e;
+}
+
+// Gradient (per km) of a value h over the ground from its screen-space derivatives, given those
+// of the ground position pKm. Must be called in uniform control flow.
+fn groundGradient(pKm: vec2f, h: f32) -> vec2f {
+    let px = dpdxFine(pKm);
+    let py = dpdyFine(pKm);
+    let hx = dpdxFine(h);
+    let hy = dpdyFine(h);
+    let det = px.x * py.y - px.y * py.x;
+    let g = vec2f(py.y * hx - px.y * hy, px.x * hy - py.x * hx) / select(det, 1.0, abs(det) < 1e-12);
+    return select(g, vec2f(0.0), abs(det) < 1e-12);
+}
+
+// Shades a point of the ground plane or of the cloud field: the environment first (with the
+// derivatives it needs, in uniform control flow), then the storm on top.
+fn shadePoint(pKm: vec2f) -> vec3f {
+    let foot = max(length(dpdxFine(pKm)), length(dpdyFine(pKm)));
+    let env = envClouds(pKm, foot);
+    let grad = groundGradient(pKm, env.lowTop);
+    return cloudColor(pKm, env, grad);
+}
+
 const OCEAN_COLOR: vec3f = vec3f(0.02, 0.11, 0.26);
 // In infrared the cleared eye is the warmest, darkest spot of the storm (Dvorak's warm eye): its
 // floor of low cloud and sea shows as dark warm grey rather than as open ocean.
 const EYE_COLOR: vec3f = vec3f(0.13, 0.125, 0.115);
+// Low cloud around the storm (cumulus, stratocumulus) and thin cirrus.
+const ENV_LOW_COLOR: vec3f = vec3f(0.52, 0.56, 0.62);
+const ENV_CIRRUS_COLOR: vec3f = vec3f(0.82, 0.85, 0.9);
 
 // Color of the cloud field at a point of the storm frame (km). Shading is per pixel from the full
 // height texture in both views, so in the tilted view a steep wall takes many pixels on screen
 // while its shading barely changes: the streaked cliffs of the reference.
-fn cloudColor(pKm: vec2f) -> vec3f {
+fn cloudColor(pKm: vec2f, env: Env, envGrad: vec2f) -> vec3f {
     let uv = pKm / U.domainKm + 0.5;
     let texelUV = 1.0 / U.texSize;
     let texelKm = U.domainKm / U.texSize;
@@ -108,8 +317,16 @@ fn cloudColor(pKm: vec2f) -> vec3f {
     // The infrared brightness doubles as cloud cover: white lit cloud over a blue ocean, which
     // shows through where the cloud is low and thin and is darkened by cloud shadows. Inside
     // the eye (g = eyewall mask from the compose pass) the floor is warm grey instead.
-    let wall = textureSampleLevel(heightTex, heightSampler, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0).g;
-    let floorColor = mix(OCEAN_COLOR, EYE_COLOR, (1.0 - wall) * U.eyeClear);
+    // Outside the simulated square there is no eye: the mask reads 1 there.
+    let inside = all(uv >= vec2f(0.0)) && all(uv <= vec2f(1.0));
+    let wall = select(1.0, textureSampleLevel(heightTex, heightSampler, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0).g, inside);
+    // The environment below the storm: grey low cloud lit as relief from its own slopes, and
+    // thin white cirrus over it.
+    let nEnv = normalize(vec3f(-0.3 * U.exaggeration * envGrad, 1.0));
+    let envLit = 0.8 + 0.2 * clamp(dot(nEnv, L) / max(sin(el), 0.05), 0.0, 1.8);
+    var ground = mix(OCEAN_COLOR, ENV_LOW_COLOR * mix(1.0, envLit, U.reliefMix), 0.8 * env.low);
+    ground = mix(ground, ENV_CIRRUS_COLOR, 0.6 * env.cirrus);
+    let floorColor = mix(ground, EYE_COLOR, (1.0 - wall) * U.eyeClear);
     let surface = floorColor * mix(1.0, shadow, U.reliefMix);
     var c = mix(surface, vec3f(light), ir);
 
@@ -134,7 +351,7 @@ fn fs(in: VSOut) -> @location(0) vec4f {
     if (U.viewMode > 0.5 && U.viewMode < 1.5) {
         return vec4f(windDebug(pKm), 1.0);
     }
-    return vec4f(cloudColor(pKm), 1.0);
+    return vec4f(shadePoint(pKm), 1.0);
 }
 
 // ---------------------------------------------------------------- tilted 3D relief view
@@ -151,26 +368,55 @@ struct MeshOut {
 // screen-up, i.e. the top of the screen in the top-down view), tilted U.tiltDeg away from straight
 // down, and sits far enough away that the view is U.viewHalfKm tall at the aim point, like the
 // top-down view. World frame: x, y in km as in the storm frame, z = height x exaggeration (km).
-fn projectToClip(world: vec3f) -> vec4f {
+struct Camera {
+    eye: vec3f,
+    fwd: vec3f,
+    right: vec3f,
+    up: vec3f,
+    tanHalf: f32,
+    dist: f32,
+};
+
+fn camera() -> Camera {
     let tilt = radians(U.tiltDeg);
     let heading = radians(U.viewHeadingDeg);
     let ahead = vec2f(sin(heading), cos(heading));
-    let right = vec3f(cos(heading), -sin(heading), 0.0);
-    let fwd = vec3f(sin(tilt) * ahead, -cos(tilt));
-    let up = vec3f(cos(tilt) * ahead, sin(tilt));
-    let tanHalf = tan(radians(0.5 * FOV_DEG));
-    let dist = U.viewHalfKm / tanHalf;
-    let eye = vec3f(U.viewCenterX, U.viewCenterY, LOOK_AT_KM * U.exaggeration) - dist * fwd;
+    var c: Camera;
+    c.right = vec3f(cos(heading), -sin(heading), 0.0);
+    c.fwd = vec3f(sin(tilt) * ahead, -cos(tilt));
+    c.up = vec3f(cos(tilt) * ahead, sin(tilt));
+    c.tanHalf = tan(radians(0.5 * FOV_DEG));
+    c.dist = U.viewHalfKm / c.tanHalf;
+    c.eye = vec3f(U.viewCenterX, U.viewCenterY, LOOK_AT_KM * U.exaggeration) - c.dist * c.fwd;
+    return c;
+}
 
-    let rel = world - eye;
-    let depth = dot(rel, fwd);
-    let near = 0.05 * dist;
-    let far = 3.0 * dist + 2.0 * U.domainKm;
+fn projectToClip(world: vec3f) -> vec4f {
+    let c = camera();
+    let rel = world - c.eye;
+    let depth = dot(rel, c.fwd);
+    let near = 0.05 * c.dist;
+    let far = 3.0 * c.dist + 2.0 * U.domainKm;
     return vec4f(
-        dot(rel, right) / (tanHalf * U.aspect),
-        dot(rel, up) / tanHalf,
+        dot(rel, c.right) / (c.tanHalf * U.aspect),
+        dot(rel, c.up) / c.tanHalf,
         (depth - near) * far / (far - near),
         depth);
+}
+
+// Ground under the relief mesh, out to the horizon: each pixel's view ray is followed down to sea
+// level and shaded like the cloud field there. It is drawn first, without depth; the mesh then
+// covers it, and where the mesh lies flat on the sea the two give the same color, so the edge of
+// the simulated square does not show. The tilt stays below 90 degrees minus half the field of
+// view, so every ray reaches the sea.
+@fragment
+fn fsGround(in: VSOut) -> @location(0) vec4f {
+    let c = camera();
+    let ndc = in.uv * 2.0 - 1.0;
+    let dir = c.fwd + ndc.x * c.tanHalf * U.aspect * c.right + ndc.y * c.tanHalf * c.up;
+    let t = c.eye.z / max(-dir.z, 1e-4);
+    let pKm = c.eye.xy + t * dir.xy;
+    return vec4f(shadePoint(pKm), 1.0);
 }
 
 // A grid of U.meshSize^2 vertices over the whole simulated domain, two triangles per cell, made
@@ -192,5 +438,5 @@ fn vsMesh(@builtin(vertex_index) vi: u32) -> MeshOut {
 
 @fragment
 fn fsMesh(in: MeshOut) -> @location(0) vec4f {
-    return vec4f(cloudColor(in.pKm), 1.0);
+    return vec4f(shadePoint(in.pKm), 1.0);
 }

@@ -13,6 +13,12 @@ export interface Params {
     shearDirDeg: number;      // direction the shear vector points (downshear), clockwise from screen-up
     spinVar: number;          // relative swing of the swirl speed over time (0 = steady)
     spinPeriodH: number;      // main period of that swing (h)
+    // Environment
+    envCover: number;         // 0..1 amount of ordinary low cloud around the storm
+    envCirrus: number;        // 0..1 amount of thin cirrus around the storm
+    envCellKm: number;        // size of a low cloud cell around the storm (km)
+    envInfluence: number;     // 0..2 how strongly the storm's circulation carries the clouds around it
+    envReachKm: number;       // distance beyond the canopy over which that influence fades (km)
     // Structure
     bandCount: number;
     bandPitchDeg: number;
@@ -92,6 +98,12 @@ export function defaultParams(): Params {
         // Winds strengthen and weaken by ~10-20% over hours as the convection waxes and wanes.
         spinVar: 0.2,
         spinPeriodH: 8,
+        // Fields of low cloud cells in patches, and a few cirrus sheets, around the storm.
+        envCover: 0.7,
+        envCirrus: 0.4,
+        envCellKm: 22,
+        envInfluence: 0.7,
+        envReachKm: 1200,
         bandCount: 3,
         bandPitchDeg: 18,
         bandStrength: 1.0,
@@ -133,7 +145,7 @@ export function defaultParams(): Params {
         exaggeration: 8,
         reliefMix: 0.85,
         shadows: true,
-        viewHalfKm: 430,
+        viewHalfKm: 500,
         relief3d: true,
         tiltDeg: 20,
         viewHeadingDeg: 0,
@@ -293,7 +305,7 @@ export function meshSize(p: Params): number {
     return Math.max(128, Math.min(p.texSize / 2, 1024));
 }
 
-export const UNIFORM_FLOATS = 59;
+export const UNIFORM_FLOATS = 64;
 
 // Packing order must match `struct Params` in common.wgsl.
 // The settings as the simulation uses them: every length of the storm's layout multiplied by
@@ -379,6 +391,11 @@ export function packUniforms(
         p.eyeWallKm,
         p.spinVar,
         p.spinPeriodH * 3600,
+        p.envCover,
+        p.envCirrus,
+        p.envCellKm,
+        p.envInfluence,
+        p.envReachKm,
     ];
     out.set(v);
 }
