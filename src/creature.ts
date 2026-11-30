@@ -12,6 +12,8 @@ export interface CreatureJoint {
   segB: Segment;
   anchorA: Vec2;
   anchorB: Vec2;
+  angle: number;
+  prevRawAngle: number;
   restAngle: number;
   targetAngle?: number;
   stiffness: number;
@@ -25,6 +27,7 @@ export function flipJoint(cj : CreatureJoint){
     segB: cj.segA,
     anchorA: cj.anchorB,
     anchorB: cj.anchorA,
+    angle: -cj.angle,
     restAngle: -cj.restAngle,
     targetAngle: -cj.targetAngle,
     stiffness: cj.stiffness,
@@ -115,6 +118,8 @@ export class Creature implements Ticks {
       joint,
       segA: a,
       segB: b,
+      angle: b.rigidBody.rotation() - a.rigidBody.rotation(),
+      prevRawAngle: b.rigidBody.rotation() - a.rigidBody.rotation(),
       restAngle : restAngle,
       targetAngle: restAngle,
       anchorA: anchorA,
@@ -126,8 +131,20 @@ export class Creature implements Ticks {
     return cj;
   }
 
+  updateJointAngles(){
+    for(const j of this.joints){
+      const a = j.segA.rigidBody;
+      const b = j.segB.rigidBody;
+      const relativeAngle = b.rotation() - a.rotation();
+      const delta = relativeAngle-j.prevRawAngle;
+      const closestDelta = Math.atan2(Math.sin(delta), Math.cos(delta));
+      j.angle = j.angle + closestDelta;
+      j.prevRawAngle = relativeAngle;
+    }
+  }
   fixedUpdate(dt: number) {
     if (this.dontTick || dt <= 0) return;
+    //this.updateJointAngles();   moved to engine so it happens before IK, debug, etc.
     this.engine.physics.solveJoints(dt, this.joints, this.maxJointTorque, this.maxRelAngVel);
   }
 

@@ -72,7 +72,7 @@ export class JointDebug {
     this.v = 0;
 
     for (const creature of creatures) {
-      for (const { segA, segB, anchorA, targetAngle } of creature.joints) {
+      for (const { segA, segB, anchorA, targetAngle, angle } of creature.joints) {
         const a = segA.rigidBody;
         const b = segB.rigidBody;
 
@@ -84,12 +84,11 @@ export class JointDebug {
         const px = t.x + anchorA.x * cs - anchorA.y * sn;
         const py = t.y + anchorA.x * sn + anchorA.y * cs;
 
-        const rel = b.rotation() - ra;
-        const err = wrap(targetAngle - rel);
+        const err = targetAngle - angle;
 
         // Angles as world-space headings
         const refAng = ra;
-        const curAng = ra + rel; // == b.rotation()
+        const curAng = ra + angle; // == b.rotation()
         const tgtAng = ra + targetAngle;
 
         // Pivot cross

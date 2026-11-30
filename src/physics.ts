@@ -118,24 +118,22 @@ export class Physics {
   ) {
     let i = 0;
     // Target angular velocities
-    for (const { segA, segB, targetAngle, stiffness, damping } of joints) {
+    for (const { segA, segB, targetAngle, angle, stiffness, damping } of joints) {
       const a = segA.rigidBody;
       const b = segB.rigidBody;
 
       const inertiaInvSums = invInertia(a) + invInertia(b);
       this.iEff[i] = inertiaInvSums > 0 ? 1 / inertiaInvSums : 0;
       this.accJ[i] = 0;
-
-const relativeAngle = b.rotation() - a.rotation();
-const error = targetAngle - relativeAngle;
-const closestError = Math.atan2(Math.sin(error), Math.cos(error));
+      
+      const error = targetAngle - angle;
 
       let jointAngvel = b.angvel() - a.angvel();
 
       const s = stiffness;
       const c = damping;
       const w = jointAngvel;
-      const e = closestError;
+      const e = error;
 
       const targetAngVel = (w + dt * s * e) / (1 + dt * c + dt * dt * s);
       this.wTarget[i] = Math.max(-maxRelAngVel, Math.min(maxRelAngVel, targetAngVel));
