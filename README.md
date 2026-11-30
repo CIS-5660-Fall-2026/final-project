@@ -14,20 +14,25 @@ Click the scene to look around with the mouse and fly with **WASD**. Try a new s
 
 | Before ignition | Starlight on nearby rocks |
 | --- | --- |
-| ![A dark initial cloud of rocks with glowing red cracks](img/bodies-init.png) | ![A blue-white star illuminating nearby cracked rocks](img/stars-rocks.png) |
+| ![A dark initial cloud of rocks with glowing red cracks](https://github.com/user-attachments/assets/5619f323-4923-4cea-8ab7-51bc6be86f65) | ![A blue-white star illuminating nearby cracked rocks](https://github.com/user-attachments/assets/336a7718-ee1c-4c4c-9979-12be77fccce3) |
 | Faint cracks are already visible in the dark. | A blue-white star lights up the rocks around it. |
 
 | Warm star | Hotter blue-white star |
 | --- | --- |
-| ![An orange star among dark rocks and smaller stars](img/stars-1.png) | ![A blue-white star with a mottled surface](img/stars-2.png) |
+| ![An orange star among dark rocks and smaller stars](https://github.com/user-attachments/assets/2612ab56-ed2d-483f-919f-f3ffd0079c1c) | ![A blue-white star with a mottled surface](https://github.com/user-attachments/assets/ccb791c0-4217-42c8-97f9-c7bb487d1151) |
 | Each star gets its own color when it lights up. | The hottest patches glow almost white. |
 
 | 10,000 starting bodies, wide view | 10,000 starting bodies, inside the cloud |
 | --- | --- |
-| ![Wide view of a dense cloud of colorful stars and rocks](img/bodies-10k-far.png) | ![Close view of glowing stars and rocks in the dense cloud](img/bodies-10k-close.png) |
+| ![Wide view of a dense cloud of colorful stars and rocks](https://github.com/user-attachments/assets/8117d0de-117e-4532-92cd-95de570b6d57) | ![Close view of glowing stars and rocks in the dense cloud](https://github.com/user-attachments/assets/5ceb2766-c66f-4f7b-9b64-296873ebad27) |
 
-- Watch stars pull in nearby rocks and then burst. [Collapse and explosions (17 s MP4)](img/explosions.mp4)
-- Start among the rocks and pull back to see the whole cloud. [From close up to the whole cloud (14 s MP4)](img/close-to-far.mp4)
+https://github.com/user-attachments/assets/8def4e8d-46d4-4b1b-92e0-81d62ff11ed5
+
+*Start among the rocks and pull back to see the whole cloud*
+
+https://github.com/user-attachments/assets/0279e3b8-16bf-44f3-9567-7e896ab9ffa5
+
+*Stars pull in nearby rocks and then burst*
 
 ## Simulation
 
@@ -73,7 +78,7 @@ Rocks and stars share an instanced sphere mesh. Seeded hashes give each body its
 
 | Bloom strength 0 | Bloom strength 0.5 | Bloom strength 1 |
 | --- | --- | --- |
-| ![Stars with no bloom](img/bloom-0.png) | ![Stars with a soft bloom halo](img/bloom-0.5.png) | ![Stars with a stronger bloom halo](img/bloom-1.png) |
+| ![Stars with no bloom](https://github.com/user-attachments/assets/05e5ce06-95ca-49ca-8edd-6e25b5b5325f) | ![Stars with a soft bloom halo](https://github.com/user-attachments/assets/9872dd8a-a352-4e52-a0f3-026da9fc5841) | ![Stars with a stronger bloom halo](https://github.com/user-attachments/assets/f42f5a2f-5072-4d97-8a1f-c3d9a37d16e5) |
 
 ### Rendering performance
 
