@@ -1,4 +1,19 @@
 Charlie Wang Final Project 
+#### Milestone 3
+
+Completed the unity shader and fine tuned the houdini tool.
+
+I believe I accomplished everything I set out to accomplish. I wish I had more time to work on the moss part of shader. 
+
+<img src="final_1.png" width="400">
+<img src="final_2.png" width="400">
+<img src="final_3.png" width="400">
+<img src="final_4.png" width="400">
+<video width="400" controls>
+  <source src="./finalhoudinidemo.mp4" type="video/mp4">
+</video>
+
+
 #### Milestone 2
 
 Implemented rock formation generation that combines multiple rocks. 
