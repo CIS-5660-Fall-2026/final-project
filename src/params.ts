@@ -33,6 +33,7 @@ export interface Params {
     detailScaleKm: number;
     detailStrength: number;
     streak: number;           // length / width of the detail streaks along the flow
+    streakPitchDeg: number;   // angle of the streak spiral with circles at the eyewall (degrees)
     terrace: number;          // 0..1 blend from smooth detail to flat stepped plates
     turbMs: number;           // typical speed of the curl-noise turbulence (m/s)
     turbScaleKm: number;      // size of the largest turbulent eddies
@@ -98,19 +99,20 @@ export function defaultParams(): Params {
         ringWavelengthKm: 39,
         ringSpeed: 18,
         detailScaleKm: 18,
-        detailStrength: 1.0,
-        streak: 4,
+        detailStrength: 1.3,
+        streak: 3,
+        streakPitchDeg: 12,
         terrace: 0.7,
-        turbMs: 1.5,
+        turbMs: 2.5,
         turbScaleKm: 250,
         cellSizeKm: 14,
-        cellStrengthKm: 0.8,
+        cellStrengthKm: 1.2,
         cirrusAmpKm: 0.25,
         cirrusWavelengthKm: 25,
         seed: 0,
-        sunElevDeg: 18,
+        sunElevDeg: 14,
         sunAzimDeg: 300,
-        exaggeration: 6,
+        exaggeration: 8,
         reliefMix: 0.85,
         shadows: true,
         viewHalfKm: 430,
@@ -238,7 +240,7 @@ export function meshSize(p: Params): number {
     return Math.max(128, Math.min(p.texSize / 2, 1024));
 }
 
-export const UNIFORM_FLOATS = 50;
+export const UNIFORM_FLOATS = 51;
 
 // Packing order must match `struct Params` in common.wgsl.
 export function packUniforms(
@@ -295,6 +297,7 @@ export function packUniforms(
         p.eyeSides,
         p.eyePolygon,
         p.mesoVortexMs,
+        p.streakPitchDeg,
     ];
     out.set(v);
 }

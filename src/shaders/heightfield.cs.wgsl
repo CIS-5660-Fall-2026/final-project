@@ -13,18 +13,28 @@ const FLOW_PERIOD_MAX: f32 = 10800.0;
 const FLOW_LEVELS_MAX: f32 = 7.0;
 // Most shear (tangential offset per unit radius) the motion may add to the detail before a reset.
 const FLOW_SHEAR_MAX: f32 = 1.5;
-// Inward spiral of the streaks: tangent of their crossing angle with circles around the eye.
-const STREAK_PITCH: f32 = 0.3;
 // Swirl speed (m/s) below which the streaks stop following the turbulent streamlines; keeps the
 // shift finite where the outflow turns from cyclonic to anticyclonic and the swirl passes zero.
 const STREAM_V0: f32 = 4.0;
 
+// Tangent of the angle between the streaks and circles around the eye, at radius rKm, positive
+// for a spiral that winds outward counter-clockwise. The arcs of the canopy trail the rotation like
+// the rainbands, wound up by the faster spin near the center: in the reference they cross circles
+// at about 15 degrees near the eyewall, opening to about 30 degrees 250 km out, which also turns
+// the feathery outer edge clockwise (northern hemisphere).
+fn streakTan(rKm: f32) -> f32 {
+    let open = pow(max(rKm / U.rmaxKm, 1.0), 0.4);
+    return -hemi() * min(tan(radians(U.streakPitchDeg)) * open, 1.2);
+}
+
 // Cloud texture streaked along the flow, roughly in [-1, 1].
 //
 // The noise lives in log-polar coordinates (angle, ln r), where a lattice cell is a patch that
-// is `streak` times longer around the eye than across it. Such a cell grows with radius, so the
-// lattice is refined by a factor of two every time the radius doubles and the two nearest
+// is `streak` times longer along the streaks than across them. Such a cell grows with radius, so
+// the lattice is refined by a factor of two every time the radius doubles and the two nearest
 // refinements are blended; streaks therefore stay about `detailScaleKm` wide at every radius.
+// The streaks lie on log spirals, ln r = tan(pitch) * angle + c: the noise's y slides by `shift`
+// cells per turn, a whole (even) number so the pattern still closes up around the eye.
 //
 //   angleTurns: angle around the eye in turns, already shifted by the flow
 //   rKm:        radius
@@ -40,8 +50,11 @@ fn streakPattern(angleTurns: f32, rKm: f32, offset: vec2f) -> f32 {
         let lv = lod0 + f32(i);
         let cells = exp2(lv);                                      // lattice cells per unit ln r
         let around = max(i32(round(2.0 * PI * cells / max(U.streak, 0.25))), 3);   // cells per turn
-        let q = vec2f(angleTurns * f32(around), log(rKm) * cells) + offset + vec2f(0.0, 37.0 * lv);
-        let warp = 0.6 * gnoiseWrapX(q * vec2f(1.0, 0.5) + vec2f(5.3, 2.9), around);
+        let half = i32(round(PI * cells * streakTan(U.detailScaleKm * cells)));
+        let shift = 2 * half;
+        let q = vec2f(angleTurns * f32(around), log(rKm) * cells - f32(shift) * angleTurns)
+            + offset + vec2f(0.0, 37.0 * lv);
+        let warp = 0.6 * gnoiseHelix(q * vec2f(1.0, 0.5) + vec2f(5.3, 2.9), around, half);
         // fBm whose octaves fade out before they get finer than the height texture can hold.
         let qw = q + vec2f(0.5 * warp, warp);
         var n = 0.0;
@@ -51,7 +64,7 @@ fn streakPattern(angleTurns: f32, rKm: f32, offset: vec2f) -> f32 {
             let cellKm = rKm / (cells * f32(freq));
             let keep = smoothstep(1.6, 3.2, cellKm / texelKm);
             if (keep > 0.0) {
-                n += amp * keep * gnoiseWrapX(qw * f32(freq) + vec2f(0.0, 19.7 * f32(o)), around * freq);
+                n += amp * keep * gnoiseHelix(qw * f32(freq) + vec2f(0.0, 19.7 * f32(o)), around * freq, shift * freq);
             }
             amp *= 0.5;
             freq *= 2;
@@ -98,8 +111,7 @@ fn advectedDetail(p: vec2f, rKm: f32, extra: vec2f, psiTurb: f32) -> f32 {
             let tau = (fr - 0.5) * per;
             let q = p - extra * 0.001 * tau;
             let rq = max(length(q) + dr, rEye);
-            // Streaks trail the rotation on a log spiral, like the rainbands.
-            let a = atan2(q.y, q.x) + hemi() * STREAK_PITCH * log(rq / U.rmaxKm) - om * tau;
+            let a = atan2(q.y, q.x) - om * tau;
             let offset = hash22(vec2i(i32(cycle), k + 2 * i32(lv) + 64 * i32(U.seed))) * 64.0;
             let w = wLevel * (1.0 - abs(2.0 * fr - 1.0));
             acc += w * streakPattern(a / (2.0 * PI), rq, offset);

@@ -53,6 +53,7 @@ struct Params {
     eyeSides: f32,      // corners of the polygonal eye, one mesovortex at each (3..8)
     eyePolygon: f32,    // 0..1 blend from a round eye to the polygon
     mesoVortexMs: f32,  // peak swirl of each mesovortex (m/s)
+    streakPitchDeg: f32, // angle of the streak spiral with circles at the eyewall (degrees)
 };
 
 // One overshooting top, written by bursts.ts (BurstField.pack) for every simulation tick and frame.
@@ -122,18 +123,21 @@ fn fbm(pin: vec2f, octaves: i32) -> f32 {
     return s;
 }
 
-// Gradient noise that repeats every `period` cells along x, for coordinates that wrap around
-// (an angle, for example).
-fn gnoiseWrapX(p: vec2f, period: i32) -> f32 {
+// Gradient noise on a helix: it repeats under the shift (period, -shift), so a pattern whose x is
+// an angle and whose y slides by `shift` cells per turn closes up with no seam. Lattice points are
+// mapped to one canonical turn before hashing.
+fn gnoiseHelix(p: vec2f, period: i32, shift: i32) -> f32 {
     let i = vec2i(floor(p));
     let f = fract(p);
     let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    let x0 = ((i.x % period) + period) % period;
-    let x1 = (x0 + 1) % period;
-    let ga = hash22(vec2i(x0, i.y)) * 2.0 - 1.0;
-    let gb = hash22(vec2i(x1, i.y)) * 2.0 - 1.0;
-    let gc = hash22(vec2i(x0, i.y + 1)) * 2.0 - 1.0;
-    let gd = hash22(vec2i(x1, i.y + 1)) * 2.0 - 1.0;
+    let turn0 = i32(floor(f32(i.x) / f32(period)));
+    let turn1 = i32(floor(f32(i.x + 1) / f32(period)));
+    let a = vec2i(i.x - turn0 * period, i.y + turn0 * shift);
+    let b = vec2i(i.x + 1 - turn1 * period, i.y + turn1 * shift);
+    let ga = hash22(a) * 2.0 - 1.0;
+    let gb = hash22(b) * 2.0 - 1.0;
+    let gc = hash22(a + vec2i(0, 1)) * 2.0 - 1.0;
+    let gd = hash22(b + vec2i(0, 1)) * 2.0 - 1.0;
     let va = dot(ga, f);
     let vb = dot(gb, f - vec2f(1.0, 0.0));
     let vc = dot(gc, f - vec2f(0.0, 1.0));

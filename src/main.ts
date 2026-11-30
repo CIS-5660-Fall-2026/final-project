@@ -238,6 +238,7 @@ async function main() {
     detail.add(params, 'detailScaleKm', 4, 60, 0.5).name('Streak width (km)').onChange(markDirty);
     detail.add(params, 'detailStrength', 0, 4, 0.05).name('Strength (km)').onChange(markDirty);
     detail.add(params, 'streak', 1, 12, 0.1).name('Streakiness (length/width)').onChange(markDirty);
+    detail.add(params, 'streakPitchDeg', 0, 40, 0.5).name('Streak spiral (°)').onChange(markDirty);
     detail.add(params, 'terrace', 0, 1, 0.01).name('Terracing').onChange(markDirty);
     detail.add(params, 'turbMs', 0, 15, 0.1).name('Turbulence (m/s)').onChange(markDirty);
     detail.add(params, 'turbScaleKm', 30, 400, 5).name('Eddy size (km)').onChange(markDirty);
