@@ -19,7 +19,16 @@ public enum BlockType
     WoodPlank,
     Path,
     StoneBrick,
-    MossyStoneBrick
+    MossyStoneBrick,
+    Deepslate,
+    CoalOre,
+    DeepslateCoalOre,
+    Andesite,
+    Dripstone,
+    TallGrass,
+    Seagrass,
+    Cobblestone,
+    OakLog
 }
 
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
@@ -28,8 +37,8 @@ public class ChunkTerrainGenerator : MonoBehaviour
     [Header("Chunk Settings")]
     [SerializeField] private int ChunkWidth = 50;
     private const int ChunkHeight = 200;
-    private const int AtlasColumns = 3;
-    private const int AtlasRows = 3;
+    private const int AtlasColumns = 5;
+    private const int AtlasRows = 4;
     private const float AtlasTileInset = 0.001f;
     private const int DungeonRoomWidth = 9;
     private const int DungeonRoomHeight = 5;
@@ -45,6 +54,12 @@ public class ChunkTerrainGenerator : MonoBehaviour
     [SerializeField, Min(0)] private float terrainAmplitudeDirt = 20.0f;
     [SerializeField] private float terrainAmplitudeStone = 20.0f;
     [SerializeField] private float noiseScale = 0.05f;
+    [SerializeField, Min(0)] private int deepslateHeight = 30;
+    [SerializeField, Min(0)] private int deepslateTransitionHeight = 8;
+
+    [Header("Vegetation")]
+    [SerializeField, Range(0f, 1f)] private float tallGrassChance = 0.33f;
+    [SerializeField, Range(0f, 1f)] private float seagrassChance = 0.12f;
 
     [Header("River")]
     [SerializeField] private bool generateRiver = true;
@@ -90,6 +105,8 @@ public class ChunkTerrainGenerator : MonoBehaviour
     public bool IsGenerating { get; private set; }
 
     private GameObject waterInstance;
+    private MeshFilter vegetationMeshFilter;
+    private Material vegetationMaterial;
 
     private static readonly Vector3Int[] NeighborDirections =
     {
@@ -137,43 +154,43 @@ public class ChunkTerrainGenerator : MonoBehaviour
         new Vector2(1, 0)
     };
 
-    // Tile coordinates use Unity's bottom-left UV origin
-    // Face order is left, right, down, up, back, forward
-    private static readonly Vector2Int[,] AtlasTiles =
+    private static readonly Vector3[,] PlantQuads =
     {
         {
-            new Vector2Int(1, 2), new Vector2Int(1, 2), new Vector2Int(1, 2),
-            new Vector2Int(1, 2), new Vector2Int(1, 2), new Vector2Int(1, 2)
+            new Vector3(0.15f, 0f, 0.15f), new Vector3(0.15f, 1f, 0.15f),
+            new Vector3(0.85f, 1f, 0.85f), new Vector3(0.85f, 0f, 0.85f)
         },
         {
-            new Vector2Int(1, 2), new Vector2Int(1, 2), new Vector2Int(1, 2),
-            new Vector2Int(1, 2), new Vector2Int(1, 2), new Vector2Int(1, 2)
-        },
-        {
-            new Vector2Int(2, 2), new Vector2Int(2, 2), new Vector2Int(1, 2),
-            new Vector2Int(0, 1), new Vector2Int(2, 2), new Vector2Int(2, 2)
-        },
-        {
-            new Vector2Int(0, 2), new Vector2Int(0, 2), new Vector2Int(0, 2),
-            new Vector2Int(0, 2), new Vector2Int(0, 2), new Vector2Int(0, 2)
-        },
-        {
-            new Vector2Int(0, 0), new Vector2Int(0, 0), new Vector2Int(0, 0),
-            new Vector2Int(0, 0), new Vector2Int(0, 0), new Vector2Int(0, 0)
-        },
-        {
-            new Vector2Int(1, 1), new Vector2Int(1, 1), new Vector2Int(1, 2),
-            new Vector2Int(2, 1), new Vector2Int(1, 1), new Vector2Int(1, 1)
-        },
-        {
-            new Vector2Int(1, 0), new Vector2Int(1, 0), new Vector2Int(1, 0),
-            new Vector2Int(1, 0), new Vector2Int(1, 0), new Vector2Int(1, 0)
-        },
-        {
-            new Vector2Int(2, 0), new Vector2Int(2, 0), new Vector2Int(2, 0),
-            new Vector2Int(2, 0), new Vector2Int(2, 0), new Vector2Int(2, 0)
+            new Vector3(0.15f, 0f, 0.85f), new Vector3(0.15f, 1f, 0.85f),
+            new Vector3(0.85f, 1f, 0.15f), new Vector3(0.85f, 0f, 0.15f)
         }
     };
+
+    // Coordinates are (column, row) from the top-left of the atlas.
+    private static Vector2Int GetAtlasTile(BlockType block, int face)
+    {
+        switch (block)
+        {
+            case BlockType.Grass:
+                return new Vector2Int(face == 2 ? 0 : face == 3 ? 2 : 1, 0);
+            case BlockType.Path:
+                return new Vector2Int(face == 2 ? 0 : face == 3 ? 4 : 3, 0);
+            case BlockType.Stone: return new Vector2Int(0, 1);
+            case BlockType.Deepslate: return new Vector2Int(1, 1);
+            case BlockType.CoalOre: return new Vector2Int(2, 1);
+            case BlockType.DeepslateCoalOre: return new Vector2Int(3, 1);
+            case BlockType.Andesite: return new Vector2Int(4, 1);
+            case BlockType.StoneBrick: return new Vector2Int(0, 2);
+            case BlockType.MossyStoneBrick: return new Vector2Int(1, 2);
+            case BlockType.Dripstone: return new Vector2Int(2, 2);
+            case BlockType.WoodPlank: return new Vector2Int(4, 2);
+            case BlockType.TallGrass: return new Vector2Int(0, 3);
+            case BlockType.Seagrass: return new Vector2Int(1, 3);
+            case BlockType.Cobblestone: return new Vector2Int(2, 3);
+            case BlockType.OakLog: return new Vector2Int(3, 3);
+            default: return new Vector2Int(0, 0);
+        }
+    }
 
     private static readonly VillageBuildingTemplate VillageHouseTemplate =
         VillageBuildingTemplates.PlankHouse;
@@ -185,6 +202,9 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
     private BlockType[,,] GenerateBlockMap()
     {
+        bool hasWater = waterPrefab != null;
+        float waterTop = WaterSurfaceY;
+        float waterBottom = waterTop - WaterDepth;
         BlockType[,,] blocks = new BlockType[ChunkWidth, ChunkHeight, ChunkWidth];
         int[,] surfaceHeights = new int[ChunkWidth, ChunkWidth];
         float[,] riverInfluences = new float[ChunkWidth, ChunkWidth];
@@ -273,6 +293,45 @@ public class ChunkTerrainGenerator : MonoBehaviour
             }
         }
 
+        // Assign underground materials before caves and structures cut through them.
+        int deepslateSeed = unchecked(seed + 1812433253);
+        int andesiteSeed = unchecked(seed + 11797);
+        int coalSeed = unchecked(seed + 94819);
+
+        for (int x = 0; x < ChunkWidth; x++)
+        {
+            for (int z = 0; z < ChunkWidth; z++)
+            {
+                int localDeepslateHeight = deepslateHeight + Mathf.RoundToInt(
+                    SampleValueNoise3D(x * 0.08f, 0f, z * 0.08f, deepslateSeed) *
+                    deepslateTransitionHeight
+                );
+
+                for (int y = 0; y <= surfaceHeights[x, z]; y++)
+                {
+                    if (blocks[x, y, z] != BlockType.Stone)
+                    {
+                        continue;
+                    }
+
+                    BlockType rock = y < localDeepslateHeight ? BlockType.Deepslate : BlockType.Stone;
+                    if (rock == BlockType.Stone &&
+                        SampleValueNoise3D(x * 0.10f, y * 0.13f, z * 0.10f, andesiteSeed) > 0.42f)
+                    {
+                        rock = BlockType.Andesite;
+                    }
+
+                    if (rock != BlockType.Andesite &&
+                        SampleValueNoise3D(x * 0.28f, y * 0.33f, z * 0.28f, coalSeed) > 0.827f)
+                    {
+                        rock = rock == BlockType.Deepslate ? BlockType.DeepslateCoalOre : BlockType.CoalOre;
+                    }
+
+                    blocks[x, y, z] = rock;
+                }
+            }
+        }
+
         // Cave
         if (generateLargeCave)
         {
@@ -286,13 +345,38 @@ public class ChunkTerrainGenerator : MonoBehaviour
             int warpSeedZ = unchecked(caveSeed + 503);
             int shapeSeed = unchecked(caveSeed + 701);
             int detailSeed = unchecked(caveSeed + 907);
+            int dripstoneSeed = unchecked(caveSeed + 1217);
+            int firstCarveY = Mathf.Max(1, minimumCaveY);
 
             for (int x = 0; x < ChunkWidth; x++)
             {
                 for (int z = 0; z < ChunkWidth; z++)
                 {
-                    for (int y = minimumCaveY; y <= surfaceHeights[x, z]; y++)
+                    int highestCarveY = surfaceHeights[x, z];
+
+                    // Protect the bed and the adjacent bank columns from sideways openings.
+                    for (int bankX = Mathf.Max(0, x - 1); bankX <= Mathf.Min(ChunkWidth - 1, x + 1); bankX++)
                     {
+                        for (int bankZ = Mathf.Max(0, z - 1); bankZ <= Mathf.Min(ChunkWidth - 1, z + 1); bankZ++)
+                        {
+                            if (surfaceHeights[bankX, bankZ] < waterHeight)
+                            {
+                                highestCarveY = Mathf.Min(
+                                    highestCarveY,
+                                    surfaceHeights[bankX, bankZ] - 1
+                                );
+                            }
+                        }
+                    }
+
+                    for (int y = firstCarveY; y <= highestCarveY; y++)
+                    {
+                        // The water cube spans the chunk, even behind dry banks.
+                        if (hasWater && y < waterTop && y + 1 > waterBottom)
+                        {
+                            continue;
+                        }
+
                         float sampleX = x + 0.5f;
                         float sampleY = y + 0.5f;
                         float sampleZ = z + 0.5f;
@@ -351,6 +435,24 @@ public class ChunkTerrainGenerator : MonoBehaviour
                         if (insideGuaranteedCore || insideDistortedBoundary)
                         {
                             blocks[x, y, z] = BlockType.Air;
+                        }
+                    }
+
+                    // Only decorate natural rock directly above or below carved cave air.
+                    for (int y = firstCarveY - 1; y <= Mathf.Min(highestCarveY + 1, surfaceHeights[x, z]); y++)
+                    {
+                        BlockType rock = blocks[x, y, z];
+                        if (rock != BlockType.Stone && rock != BlockType.Deepslate && rock != BlockType.Andesite)
+                        {
+                            continue;
+                        }
+
+                        bool caveFloor = y < highestCarveY && blocks[x, y + 1, z] == BlockType.Air;
+                        bool caveCeiling = y > firstCarveY && blocks[x, y - 1, z] == BlockType.Air;
+                        if ((caveFloor || caveCeiling) &&
+                            SampleValueNoise3D(x * 0.12f, y * 0.08f, z * 0.12f, dripstoneSeed) > 0.46f)
+                        {
+                            blocks[x, y, z] = BlockType.Dripstone;
                         }
                     }
                 }
@@ -920,14 +1022,24 @@ public class ChunkTerrainGenerator : MonoBehaviour
             }
         }
 
+        System.Random vegetationRandom = new System.Random(unchecked(seed + 91573));
+
         for (int x = 0; x < ChunkWidth; x++)
         {
             for (int z = 0; z < ChunkWidth; z++)
             {
+                bool openToSky = true;
+
                 for (int y = ChunkHeight - 1; y >= 0; y--)
                 {
+                    BlockType block = blocks[x, y, z];
+                    if (block == BlockType.Air)
+                    {
+                        continue;
+                    }
+
                     if (
-                        blocks[x, y, z] == BlockType.Dirt &&
+                        block == BlockType.Dirt &&
                         y >= waterHeight &&
                         (
                             y == ChunkHeight - 1 ||
@@ -936,7 +1048,28 @@ public class ChunkTerrainGenerator : MonoBehaviour
                     )
                     {
                         blocks[x, y, z] = BlockType.Grass;
+                        block = BlockType.Grass;
                     }
+
+                    if (openToSky && y + 1 < ChunkHeight)
+                    {
+                        if (block == BlockType.Grass && y >= waterHeight &&
+                            vegetationRandom.NextDouble() < tallGrassChance)
+                        {
+                            blocks[x, y + 1, z] = BlockType.TallGrass;
+                        }
+                        else if (hasWater &&
+                            (block == BlockType.Dirt || block == BlockType.Stone ||
+                             block == BlockType.Andesite || block == BlockType.Deepslate) &&
+                            y + 2 <= waterHeight &&
+                            y + 1 >= waterBottom &&
+                            vegetationRandom.NextDouble() < seagrassChance)
+                        {
+                            blocks[x, y + 1, z] = BlockType.Seagrass;
+                        }
+                    }
+
+                    openToSky = false;
                 }
             }
         }
@@ -1462,22 +1595,8 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
                     if (isRoomShell)
                     {
-                        bool isUnsupportedFloor =
-                            y == floorY &&
-                            floorY > 0 &&
-                            blocks[x, floorY - 1, z] == BlockType.Air;
-
-                        if (isUnsupportedFloor)
-                        {
-                            blocks[x, y, z] = BlockType.WoodPlank;
-                        }
-                        else
-                        {
-                            blocks[x, y, z] =
-                                mossRandom.NextDouble() < mossChance ?
-                                BlockType.MossyStoneBrick :
-                                BlockType.StoneBrick;
-                        }
+                        blocks[x, y, z] = mossRandom.NextDouble() < mossChance ?
+                            BlockType.MossyStoneBrick : BlockType.StoneBrick;
                     }
                     else
                     {
@@ -1643,12 +1762,32 @@ public class ChunkTerrainGenerator : MonoBehaviour
         return start + (end - start) * amount;
     }
 
-    private static MeshConstructionData ConstructMeshData(BlockType[,,] blocks)
+    private static bool IsPlant(BlockType block)
     {
-        List<Vector3> vertices = new List<Vector3>();
-        List<int> triangles = new List<int>();
-        List<Vector2> uvs = new List<Vector2>();
+        return block == BlockType.TallGrass || block == BlockType.Seagrass;
+    }
 
+    private sealed class MeshDataBuilder
+    {
+        internal readonly List<Vector3> Vertices = new List<Vector3>();
+        internal readonly List<int> Triangles = new List<int>();
+        internal readonly List<Vector2> Uvs = new List<Vector2>();
+
+        internal MeshConstructionData ToMeshData()
+        {
+            return new MeshConstructionData
+            {
+                vertices = Vertices.ToArray(),
+                triangles = Triangles.ToArray(),
+                uvs = Uvs.ToArray()
+            };
+        }
+    }
+
+    private static (MeshConstructionData terrain, MeshConstructionData vegetation) ConstructMeshData(BlockType[,,] blocks)
+    {
+        MeshDataBuilder terrain = new MeshDataBuilder();
+        MeshDataBuilder vegetation = new MeshDataBuilder();
         int chunkSizeX = blocks.GetLength(0);
         int chunkSizeY = blocks.GetLength(1);
         int chunkSizeZ = blocks.GetLength(2);
@@ -1659,71 +1798,77 @@ public class ChunkTerrainGenerator : MonoBehaviour
             {
                 for (int z = 0; z < chunkSizeZ; z++)
                 {
-                    if (blocks[x, y, z] == BlockType.Air)
+                    BlockType block = blocks[x, y, z];
+                    if (block == BlockType.Air)
                     {
                         continue;
                     }
 
-                    for (int face = 0; face < NeighborDirections.Length; face++)
+                    bool plant = IsPlant(block);
+                    MeshDataBuilder target = plant ? vegetation : terrain;
+                    int faceCount = plant ? PlantQuads.GetLength(0) : NeighborDirections.Length;
+                    // Sink the grass roots slightly into the supporting face.
+                    Vector3 blockPosition = new Vector3(x, block == BlockType.TallGrass ? y - 0.04f : y, z);
+
+                    for (int face = 0; face < faceCount; face++)
                     {
-                        int neighborX = x + NeighborDirections[face].x;
-                        int neighborY = y + NeighborDirections[face].y;
-                        int neighborZ = z + NeighborDirections[face].z;
-
-                        bool neighborIsOutside =
-                            neighborX < 0 || neighborX >= chunkSizeX ||
-                            neighborY < 0 || neighborY >= chunkSizeY ||
-                            neighborZ < 0 || neighborZ >= chunkSizeZ;
-
-                        if (!neighborIsOutside && blocks[neighborX, neighborY, neighborZ] != BlockType.Air)
+                        if (!plant)
                         {
-                            continue;
+                            int neighborX = x + NeighborDirections[face].x;
+                            int neighborY = y + NeighborDirections[face].y;
+                            int neighborZ = z + NeighborDirections[face].z;
+
+                            if (neighborX >= 0 && neighborX < chunkSizeX &&
+                                neighborY >= 0 && neighborY < chunkSizeY &&
+                                neighborZ >= 0 && neighborZ < chunkSizeZ)
+                            {
+                                BlockType neighbor = blocks[neighborX, neighborY, neighborZ];
+                                if (neighbor != BlockType.Air && !IsPlant(neighbor))
+                                {
+                                    continue;
+                                }
+                            }
                         }
 
-                        int firstVertex = vertices.Count;
-                        Vector3 blockPosition = new Vector3(x, y, z);
-                        Vector2Int atlasTile = AtlasTiles[(int)blocks[x, y, z], face];
+                        int firstVertex = target.Vertices.Count;
+                        Vector2Int atlasTile = GetAtlasTile(block, face);
 
                         for (int corner = 0; corner < 4; corner++)
                         {
                             Vector2 faceUv = FaceUvs[corner];
-                            vertices.Add(blockPosition + FaceVertices[face, corner]);
-                            uvs.Add(new Vector2(
+                            target.Vertices.Add(blockPosition + (plant ?
+                                PlantQuads[face, corner] : FaceVertices[face, corner]));
+                            target.Uvs.Add(new Vector2(
                                 (
                                     atlasTile.x + AtlasTileInset +
                                     faceUv.x * (1.0f - 2.0f * AtlasTileInset)
                                 ) / AtlasColumns,
                                 (
-                                    atlasTile.y + AtlasTileInset +
+                                    AtlasRows - 1 - atlasTile.y + AtlasTileInset +
                                     faceUv.y * (1.0f - 2.0f * AtlasTileInset)
                                 ) / AtlasRows
                             ));
                         }
 
-                        triangles.Add(firstVertex);
-                        triangles.Add(firstVertex + 1);
-                        triangles.Add(firstVertex + 2);
-                        triangles.Add(firstVertex);
-                        triangles.Add(firstVertex + 2);
-                        triangles.Add(firstVertex + 3);
+                        target.Triangles.Add(firstVertex);
+                        target.Triangles.Add(firstVertex + 1);
+                        target.Triangles.Add(firstVertex + 2);
+                        target.Triangles.Add(firstVertex);
+                        target.Triangles.Add(firstVertex + 2);
+                        target.Triangles.Add(firstVertex + 3);
                     }
                 }
             }
         }
 
-        return new MeshConstructionData
-        {
-            vertices = vertices.ToArray(),
-            triangles = triangles.ToArray(),
-            uvs = uvs.ToArray()
-        };
+        return (terrain.ToMeshData(), vegetation.ToMeshData());
     }
 
-    private void ApplyMesh(MeshConstructionData data)
+    private static void ApplyMesh(MeshFilter meshFilter, MeshConstructionData data, string meshName)
     {
         Mesh mesh = new Mesh
         {
-            name = "Generated Stone Chunk",
+            name = meshName,
             hideFlags = HideFlags.DontSave,
             indexFormat = IndexFormat.UInt32,
             vertices = data.vertices,
@@ -1734,22 +1879,93 @@ public class ChunkTerrainGenerator : MonoBehaviour
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
 
-        MeshFilter meshFilter = GetComponent<MeshFilter>();
         Mesh previousMesh = meshFilter.sharedMesh;
         meshFilter.sharedMesh = mesh;
 
         if (previousMesh != null && (previousMesh.hideFlags & HideFlags.DontSave) != 0)
         {
-            if (Application.isPlaying)
-            {
-                Destroy(previousMesh);
-            }
-            else
-            {
-                DestroyImmediate(previousMesh);
-            }
+            DestroyGeneratedObject(previousMesh);
         }
     }
+
+    private void ApplyVegetationMesh(MeshConstructionData data)
+    {
+        if (data.vertices.Length == 0 && vegetationMeshFilter == null)
+        {
+            return;
+        }
+
+        if (vegetationMaterial == null)
+        {
+            Shader shader = Resources.Load<Shader>("BlockVegetation");
+            if (shader == null)
+            {
+                Debug.LogError("The BlockVegetation shader is missing.", this);
+                return;
+            }
+
+            vegetationMaterial = new Material(shader)
+            {
+                name = "Generated Chunk Vegetation",
+                hideFlags = HideFlags.DontSave
+            };
+        }
+
+        if (vegetationMeshFilter == null)
+        {
+            GameObject vegetation = new GameObject("Chunk Vegetation");
+            vegetation.hideFlags = HideFlags.DontSave;
+            vegetation.transform.SetParent(transform, false);
+            vegetationMeshFilter = vegetation.AddComponent<MeshFilter>();
+            vegetation.AddComponent<MeshRenderer>();
+        }
+
+        vegetationMeshFilter.gameObject.layer = gameObject.layer;
+        Material terrainMaterial = GetComponent<MeshRenderer>().sharedMaterial;
+        if (terrainMaterial != null && terrainMaterial.HasProperty("_MainTex"))
+        {
+            vegetationMaterial.mainTexture = terrainMaterial.mainTexture;
+            vegetationMaterial.mainTextureScale = terrainMaterial.mainTextureScale;
+            vegetationMaterial.mainTextureOffset = terrainMaterial.mainTextureOffset;
+        }
+        if (terrainMaterial != null && terrainMaterial.HasProperty("_Color"))
+        {
+            vegetationMaterial.color = terrainMaterial.color;
+        }
+
+        vegetationMeshFilter.GetComponent<MeshRenderer>().sharedMaterial = vegetationMaterial;
+        ApplyMesh(vegetationMeshFilter, data, "Generated Chunk Vegetation");
+
+        // Keep the shader's horizontal sway inside the renderer's culling bounds.
+        Bounds bounds = vegetationMeshFilter.sharedMesh.bounds;
+        bounds.Expand(new Vector3(0.5f, 0f, 0.5f));
+        vegetationMeshFilter.sharedMesh.bounds = bounds;
+    }
+
+    private static void DestroyGeneratedObject(Object generatedObject)
+    {
+        if (Application.isPlaying)
+        {
+            Destroy(generatedObject);
+        }
+        else
+        {
+            DestroyImmediate(generatedObject);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (vegetationMeshFilter != null)
+        {
+            DestroyGeneratedObject(vegetationMeshFilter.sharedMesh);
+            DestroyGeneratedObject(vegetationMeshFilter.gameObject);
+        }
+        DestroyGeneratedObject(vegetationMaterial);
+    }
+
+    private float WaterSurfaceY => waterHeight + 1f - waterVerticalOffset;
+    private float WaterDepth => Mathf.Max(0.01f, waterHeight - baseTerrainHeight);
 
     public async void GenerateChunk()
     {
@@ -1763,7 +1979,15 @@ public class ChunkTerrainGenerator : MonoBehaviour
         try
         {
             BlockType[,,] blocks = GenerateBlockMap();
-            ApplyMesh(await Task.Run(() => ConstructMeshData(blocks)));
+            (MeshConstructionData terrain, MeshConstructionData vegetation) =
+                await Task.Run(() => ConstructMeshData(blocks));
+            if (this == null)
+            {
+                return;
+            }
+
+            ApplyMesh(GetComponent<MeshFilter>(), terrain, "Generated Stone Chunk");
+            ApplyVegetationMesh(vegetation);
 
             if (waterPrefab != null)
             {
@@ -1779,13 +2003,13 @@ public class ChunkTerrainGenerator : MonoBehaviour
                     }
                 }
 
-                float waterDepth = Mathf.Max(0.01f, waterHeight - baseTerrainHeight);
+                float waterDepth = WaterDepth;
                 float waterWidth = Mathf.Max(0.01f, ChunkWidth - 2.0f * waterHorizontalInset);
                 waterInstance = Instantiate(waterPrefab, transform);
                 waterInstance.hideFlags = HideFlags.DontSave;
                 waterInstance.transform.localPosition = new Vector3(
                     ChunkWidth * 0.5f,
-                    waterHeight + 1.0f - waterDepth * 0.5f - waterVerticalOffset,
+                    WaterSurfaceY - waterDepth * 0.5f,
                     ChunkWidth * 0.5f
                 );
                 waterInstance.transform.localRotation = Quaternion.identity;

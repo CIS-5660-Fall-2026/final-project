@@ -5,6 +5,8 @@ public static class VillageBuildingTemplates
     // .: leave the existing block unchanged
     // P: planks
     // S: stone
+    // C: cobblestone
+    // L: oak log
     // B: stone bricks
     // M: mossy stone bricks
     // D: dirt
@@ -27,30 +29,19 @@ public static class VillageBuildingTemplates
                 },
                 new string[]
                 {
-                    ".PPPPPPP.",
-                    ".PPP#PPP.",
-                    ".PPP#PPP.",
-                    ".PPPPPPP.",
-                    "PPPPPPPPP",
+                    ".LCCCCCL.",
+                    ".LCC#CCL.",
+                    ".LPP#PPL.",
+                    ".LPPPPPL.",
+                    "PLPPPPPLP",
                     ".PPPPPPP.",
                     "..PPPPP..",
                     "...PPP..."
                 },
                 new string[]
                 {
-                    ".PPPPPPP.",
-                    ".P#####P.",
-                    ".P#####P.",
-                    ".P#####P.",
-                    "PP#####PP",
-                    ".P#####P.",
-                    "..P###P..",
-                    "...PPP..."
-                },
-                new string[]
-                {
-                    ".PPPPPPP.",
-                    ".P#####P.",
+                    ".CCCCCCC.",
+                    ".C#####C.",
                     ".P#####P.",
                     ".P#####P.",
                     "PP#####PP",
@@ -60,19 +51,8 @@ public static class VillageBuildingTemplates
                 },
                 new string[]
                 {
-                    ".PPPPPPP.",
-                    ".P#####P.",
-                    ".P#####P.",
-                    ".P#####P.",
-                    "PP#####PP",
-                    ".P#####P.",
-                    "..P###P..",
-                    "...PPP..."
-                },
-                new string[]
-                {
-                    ".PPPPPPP.",
-                    ".P#####P.",
+                    ".CCCCCCC.",
+                    ".C#####C.",
                     ".P#####P.",
                     ".P#####P.",
                     "PP#####PP",
@@ -82,19 +62,8 @@ public static class VillageBuildingTemplates
                 },
                 new string[]
                 {
-                    ".PPPPPPP.",
-                    ".P#####P.",
-                    ".P#####P.",
-                    ".P#####P.",
-                    "PP#####PP",
-                    ".P#####P.",
-                    "..P###P..",
-                    "...PPP..."
-                },
-                new string[]
-                {
-                    ".PPPPPPP.",
-                    ".P#####P.",
+                    ".CCCCCCC.",
+                    ".C#####C.",
                     ".P#####P.",
                     ".P#####P.",
                     "PP#####PP",
@@ -104,8 +73,8 @@ public static class VillageBuildingTemplates
                 },
                 new string[]
                 {
-                    ".PPPPPPP.",
-                    ".P#####P.",
+                    ".CCCCCCC.",
+                    ".C#####C.",
                     ".P#####P.",
                     ".P#####P.",
                     "PP#####PP",
@@ -115,11 +84,44 @@ public static class VillageBuildingTemplates
                 },
                 new string[]
                 {
-                    ".PPPPPPP.",
-                    ".PPPPPPP.",
-                    ".PPPPPPP.",
-                    ".PPPPPPP.",
-                    "PPPPPPPPP",
+                    ".CCCCCCC.",
+                    ".C#####C.",
+                    ".P#####P.",
+                    ".P#####P.",
+                    "PP#####PP",
+                    ".P#####P.",
+                    "..P###P..",
+                    "...PPP..."
+                },
+                new string[]
+                {
+                    ".CCCCCCC.",
+                    ".C#####C.",
+                    ".P#####P.",
+                    ".P#####P.",
+                    "PP#####PP",
+                    ".P#####P.",
+                    "..P###P..",
+                    "...PPP..."
+                },
+                new string[]
+                {
+                    ".CCCCCCC.",
+                    ".C#####C.",
+                    ".P#####P.",
+                    ".P#####P.",
+                    "PP#####PP",
+                    ".P#####P.",
+                    "..P###P..",
+                    "...PPP..."
+                },
+                new string[]
+                {
+                    ".LCCCCCL.",
+                    ".LCCCCCL.",
+                    ".LPPPPPL.",
+                    ".LPPPPPL.",
+                    "PLPPPPPLP",
                     ".PPPPPPP.",
                     "..PPPPP..",
                     "...PPP..."

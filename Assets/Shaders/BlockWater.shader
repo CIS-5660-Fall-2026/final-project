@@ -2,9 +2,12 @@ Shader "CIS5660/Block Water"
 {
     Properties
     {
+        [MainTexture] _MainTex ("Block Atlas", 2D) = "white" {}
         _DeepColor ("Deep Color", Color) = (0.02, 0.18, 0.35, 1.0)
         _ShallowColor ("Shallow Color", Color) = (0.05, 0.55, 0.75, 1.0)
-        _Opacity ("Opacity", Range(0.0, 1.0)) = 0.55
+        _SkyTint ("Sky Tint", Color) = (0.55, 0.72, 0.86, 1.0)
+        _Opacity ("Overhead Opacity", Range(0.0, 1.0)) = 0.22
+        _GrazingOpacity ("Grazing Opacity", Range(0.0, 1.0)) = 0.68
         _WaveScale ("Wave Scale", Float) = 0.18
         _WaveSpeed ("Wave Speed", Float) = 1.2
         _WaveStrength ("Wave Strength", Range(0.0, 1.0)) = 0.18
@@ -14,6 +17,7 @@ Shader "CIS5660/Block Water"
     {
         Tags
         {
+            "RenderPipeline" = "UniversalPipeline"
             "Queue" = "Transparent"
             "RenderType" = "Transparent"
         }
@@ -24,10 +28,15 @@ Shader "CIS5660/Block Water"
 
         Pass
         {
-            CGPROGRAM
+            Name "WaterForward"
+            Tags { "LightMode" = "UniversalForwardOnly" }
+
+            HLSLPROGRAM
+            #pragma target 3.0
             #pragma vertex VertexProgram
             #pragma fragment FragmentProgram
-            #include "UnityCG.cginc"
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
             struct VertexInput
             {
@@ -42,49 +51,75 @@ Shader "CIS5660/Block Water"
                 float3 worldNormal : TEXCOORD1;
             };
 
-            float4 _DeepColor;
-            float4 _ShallowColor;
-            float _Opacity;
-            float _WaveScale;
-            float _WaveSpeed;
-            float _WaveStrength;
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _DeepColor;
+                float4 _ShallowColor;
+                float4 _SkyTint;
+                float _Opacity;
+                float _GrazingOpacity;
+                float _WaveScale;
+                float _WaveSpeed;
+                float _WaveStrength;
+            CBUFFER_END
 
             FragmentInput VertexProgram(VertexInput input)
             {
                 FragmentInput output;
-                output.position = UnityObjectToClipPos(input.position);
-                output.worldPosition = mul(unity_ObjectToWorld, input.position).xyz;
-                output.worldNormal = UnityObjectToWorldNormal(input.normal);
+                output.worldPosition = TransformObjectToWorld(input.position.xyz);
+                output.position = TransformWorldToHClip(output.worldPosition);
+                output.worldNormal = TransformObjectToWorldNormal(input.normal);
                 return output;
             }
 
-            fixed4 FragmentProgram(FragmentInput input) : SV_Target
+            half4 FragmentProgram(FragmentInput input) : SV_Target
             {
-                float firstWave = sin(
+                float firstPhase =
                     (input.worldPosition.x + input.worldPosition.z) * _WaveScale +
-                    _Time.y * _WaveSpeed
-                );
-                float secondWave = sin(
+                    _Time.y * _WaveSpeed;
+                float secondPhase =
                     (input.worldPosition.x - input.worldPosition.z) * _WaveScale * 0.73 -
-                    _Time.y * _WaveSpeed * 0.81
-                );
-                float wave = (firstWave + secondWave) * 0.25 + 0.5;
-                float3 viewDirection = normalize(_WorldSpaceCameraPos.xyz - input.worldPosition);
-                float fresnel = pow(
-                    1.0 - saturate(dot(normalize(input.worldNormal), viewDirection)),
-                    3.0
-                );
+                    _Time.y * _WaveSpeed * 0.81;
+                float wave = (sin(firstPhase) + sin(secondPhase)) * 0.25 + 0.5;
+                float3 faceNormal = normalize(input.worldNormal);
+                float3 rippleNormal = faceNormal;
+                if (faceNormal.y > 0.5)
+                {
+                    float firstSlope = cos(firstPhase);
+                    float secondSlope = cos(secondPhase) * 0.73;
+                    rippleNormal = normalize(faceNormal + _WaveStrength * float3(
+                        firstSlope + secondSlope, 0.0, firstSlope - secondSlope
+                    ));
+                }
+
+                float3 viewDirection = GetWorldSpaceNormalizeViewDir(input.worldPosition);
+                float fresnel = pow(1.0 - saturate(dot(rippleNormal, viewDirection)), 3.0);
                 float3 waterColor = lerp(
                     _DeepColor.rgb,
                     _ShallowColor.rgb,
-                    saturate(wave + fresnel * _WaveStrength)
+                    lerp(0.5, wave, _WaveStrength)
                 );
 
-                return fixed4(waterColor, saturate(_Opacity + fresnel * 0.15));
+                float3 normalAxis = abs(faceNormal);
+                float2 plane = input.worldPosition.xz;
+                if (normalAxis.y < 0.5)
+                {
+                    plane = normalAxis.x > normalAxis.z ?
+                        input.worldPosition.zy : input.worldPosition.xy;
+                }
+
+                // Row 3 from the top, column 4 from the left (both one-based).
+                float2 atlasUv = (float2(3.0, 1.0) +
+                    lerp(0.001, 0.999, frac(plane))) / float2(5.0, 4.0);
+                waterColor = lerp(waterColor, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, atlasUv).rgb, 0.22);
+                waterColor = lerp(waterColor, _SkyTint.rgb, fresnel);
+                float fog = InitializeInputDataFog(float4(input.worldPosition, 1.0), 0.0);
+                return half4(MixFog(waterColor, fog), lerp(_Opacity, _GrazingOpacity, fresnel));
             }
-            ENDCG
+            ENDHLSL
         }
     }
 
-    Fallback "Transparent/Diffuse"
 }

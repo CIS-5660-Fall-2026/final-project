@@ -127,6 +127,10 @@ public static class VillageBuildingImporter
                 return new VillageBuildingCell(true, BlockType.WoodPlank);
             case 'S':
                 return new VillageBuildingCell(true, BlockType.Stone);
+            case 'C':
+                return new VillageBuildingCell(true, BlockType.Cobblestone);
+            case 'L':
+                return new VillageBuildingCell(true, BlockType.OakLog);
             case 'B':
                 return new VillageBuildingCell(true, BlockType.StoneBrick);
             case 'M':
