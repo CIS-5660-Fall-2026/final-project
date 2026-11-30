@@ -67,6 +67,8 @@ struct Params {
     envCellKm: f32,     // size of a low cloud cell around the storm (km)
     envInfluence: f32,  // 0..2 how strongly the storm's circulation carries the clouds around it
     envReachKm: f32,    // distance beyond the canopy over which that influence fades (km)
+    eyeTurb: f32,       // 0..1 how ragged the eye's edge is
+    eyeEllipse: f32,    // largest stretch of the eye into an ellipse (aspect ratio - 1)
 };
 
 // One overshooting top, written by bursts.ts (BurstField.pack) for every simulation tick and frame.
@@ -380,10 +382,44 @@ fn eyeApothem(rEye: f32, an: f32) -> f32 {
     return rEye * an / log(1.0 / cos(an) + tan(an));
 }
 
+// The eye is never a perfect circle. Small eddies make its edge ragged, and from time to time it
+// stretches into a slight ellipse that turns with the storm: a wavenumber-2 vortex Rossby wave
+// (Kuo et al. 1999 watched the elliptical eye of Typhoon Herb turn once every ~2.4 h). eyeFrame()
+// moves a point into the frame where the eye is round; distances to the eye are measured there,
+// so the whole sloping bowl of the eyewall follows the shape, not only its foot.
+//  - Eddies: a domain warp by noise about an eyewall width across, turning with the inner
+//    flow and changing over about an hour.
+//  - Ellipse: an area-preserving stretch along an axis that turns with the polygon. The stretch
+//    comes and goes with a slow noise in time, so the eye is round about half the time.
+fn eyeFrame(p: vec2f) -> vec2f {
+    var q = p;
+    if (U.eyeTurb > 0.0) {
+        let L = max(0.8 * U.eyeWallKm, U.rmaxKm * U.eyeRatio);
+        let tt = U.time / 3600.0;
+        let n = rot2(p, -1.5 * eyeTurn()) / L + vec2f(U.seed * 1.9, 4.7);
+        let warp = vec2f(gnoise(n + vec2f(tt, 0.0)), gnoise(n + vec2f(5.2, 1.3 - tt)))
+            + 0.5 * vec2f(gnoise(2.1 * n + vec2f(8.3, 0.7 * tt)), gnoise(2.1 * n + vec2f(-0.6 * tt, 2.9)));
+        // The warp's slope stays below ~0.6 at full strength, so the bowl never folds over into
+        // islands and holes.
+        q += U.eyeTurb * 0.45 * L * warp;
+    }
+    if (U.eyeEllipse > 0.0) {
+        let swing = smoothstep(-0.05, 0.3, gnoise(vec2f(U.time / 21600.0, U.seed * 1.7 + 3.1)));
+        let aspect = 1.0 + U.eyeEllipse * swing;
+        let k = sqrt(aspect);
+        let axis = eyeTurn() + 0.7;
+        let a = rot2(q, -axis);
+        q = rot2(vec2f(a.x / k, a.y * k), axis);
+    }
+    return q;
+}
+
 // Signed distance (km) from p to the edge of the eye, negative inside: a circle of radius rEye,
 // pulled toward a regular polygon of the same mean radius with rounded corners as U.eyePolygon
-// goes from 0 to 1. The polygon's corners sit at angles eyeTurn() + k * 2 pi / N.
-fn eyeDistance(p: vec2f, rEye: f32) -> f32 {
+// goes from 0 to 1. The polygon's corners sit at angles eyeTurn() + k * 2 pi / N. Measured in
+// eyeFrame(), so the eye is ragged and at times slightly elliptical.
+fn eyeDistance(pIn: vec2f, rEye: f32) -> f32 {
+    let p = eyeFrame(pIn);
     let dCircle = length(p) - rEye;
     if (U.eyePolygon <= 0.0) {
         return dCircle;

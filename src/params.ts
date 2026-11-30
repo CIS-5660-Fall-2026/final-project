@@ -31,6 +31,8 @@ export interface Params {
     eyeWallKm: number;        // width of the sloping eyewall face, from the eye floor to the deck (km)
     eyePolygon: number;       // 0..1 blend from a round eye to the polygon
     mesoVortexMs: number;     // peak swirl of each mesovortex (m/s)
+    eyeTurb: number;          // 0..1 how ragged the eye's edge is
+    eyeEllipse: number;       // largest stretch of the eye into an ellipse (aspect ratio - 1)
     // Convection
     burstRate: number;        // overshooting tops started per storm hour
     burstLifeMin: number;     // mean duration of an overshooting updraft (storm minutes)
@@ -91,7 +93,7 @@ export function defaultParams(): Params {
         outflowTurn: 0.7,
         outflowSpeed: 9,
         cloudLifeH: 24,
-        eyeRatio: 0.2,
+        eyeRatio: 0.35,
         // Weak shear toward the east-northeast, as under typical upper-level westerlies.
         shearMs: 4,
         shearDirDeg: 60,
@@ -112,9 +114,12 @@ export function defaultParams(): Params {
         eyeClear: 1,
         // A slightly hexagonal eye, as in the reference.
         eyeSides: 6,
-        eyeWallKm: 40,
+        eyeWallKm: 20,
         eyePolygon: 0.3,
         mesoVortexMs: 12,
+        // A ragged eye that now and then stretches to an aspect of up to 1.2.
+        eyeTurb: 0.3,
+        eyeEllipse: 0.4,
         // Overshooting tops rise 1-3 km above the anvil for 15-60 min (Nyassor et al. 2022).
         burstRate: 2,
         burstLifeMin: 32,
@@ -305,7 +310,7 @@ export function meshSize(p: Params): number {
     return Math.max(128, Math.min(p.texSize / 2, 1024));
 }
 
-export const UNIFORM_FLOATS = 64;
+export const UNIFORM_FLOATS = 66;
 
 // Packing order must match `struct Params` in common.wgsl.
 // The settings as the simulation uses them: every length of the storm's layout multiplied by
@@ -396,6 +401,8 @@ export function packUniforms(
         p.envCellKm,
         p.envInfluence,
         p.envReachKm,
+        p.eyeTurb,
+        p.eyeEllipse,
     ];
     out.set(v);
 }

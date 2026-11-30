@@ -296,6 +296,8 @@ async function main() {
     innerCore.add(params, 'eyeSides', 3, 8, 1).name('Eye corners (mesovortices)').onChange(markDirty);
     innerCore.add(params, 'eyePolygon', 0, 1, 0.01).name('Polygonal eye').onChange(markDirty);
     innerCore.add(params, 'mesoVortexMs', 0, 30, 0.5).name('Mesovortex wind (m/s)').onChange(markDirty);
+    innerCore.add(params, 'eyeTurb', 0, 1, 0.01).name('Eye turbulence').onChange(markDirty);
+    innerCore.add(params, 'eyeEllipse', 0, 0.5, 0.01).name('Eye ellipticity').onChange(markDirty);
 
     const detail = advanced.addFolder('Detail').close();
     detail.add(params, 'detailScaleKm', 4, 60, 0.5).name('Streak width (km)').onChange(markDirty);
