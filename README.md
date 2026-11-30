@@ -38,11 +38,23 @@ https://github.com/user-attachments/assets/0279e3b8-16bf-44f3-9567-7e896ab9ffa5
 
 The simulation runs in fixed **1/120 s** leapfrog steps. Bodies move half a step, get a kick from softened gravity, then move the other half.
 
-- **Gravity.** In the naive solver, each thread loads every other body. Tiling lets threads in a workgroup share those reads. Source splitting gives workgroups eight ranges of tiles to process in parallel. A final pass adds up their partial accelerations.
-- **Collision.** The baseline checks every pair. A spatial grid narrows the sphere tests to nearby cells. Cluster pairs spread crowded cells across more workgroups and let threads share candidate data.
-- **Absorption.** Bigger bodies gradually absorb smaller ones they overlap. The baseline scans the whole buffer for donors. Packing donors into lists gives each receiver just the bodies it needs to check.
-- **Compaction.** The serial version packs survivors one at a time. A prefix scan gives each survivor a slot so they can all move in parallel.
-- **Explosion.** Stars pull their neighbors in before they burst. The baseline handles each explosion in turn. The parallel version packs active events, uses a scan to make room for fragments, and uses a reduction to work out each fragment's share of the mass.
+- **Gravity**: bodies pull each other in
+  - **Naive**: each thread loads every other body
+  - **Tiled**: threads in a workgroup share loads of source bodies
+  - **Source Split**: eight ranges of tiles processed in parallel, with a final pass to sum partial accelerations
+- **Collision**: find overlapping bodies for absorption
+  - **All Pairs**: overlap tests for every pair of bodies
+  - **Grid**: sphere overlap tests limited to nearby cells
+  - **Cluster Pairs**: crowded cells split across more workgroups, with candidate data shared within each workgroup
+- **Absorption**: larger bodies gradually absorb smaller overlapping bodies
+  - **Full Scan**: each receiver scans the whole body buffer for donors
+  - **Donor Lists**: each receiver checks its own packed list of donors
+- **Compaction**: close gaps left by absorbed bodies
+  - **Serial**: pack surviving bodies one at a time
+  - **Scan**: assign survivors new slots with a prefix scan and move them in parallel
+- **Explosion**: stars pull nearby bodies inward before they burst
+  - **Serial**: handle each explosion in turn
+  - **Parallel Events**: pack active events, scan for fragment slots, and reduce fragment weights to divide up the mass
 
 Scans find write offsets for packed lists and stream compaction. Reductions combine grid bounds, partial accelerations, and fragment weights. Indirect dispatch and drawing use the live body count right on the GPU.
 
@@ -72,9 +84,17 @@ The final benchmark uses the Milestone 2 setup at **2560 × 1440** on an **RTX 3
 
 Rocks and stars share an instanced sphere mesh. Seeded hashes give each body its own look, and 3D Perlin noise adds patterns that spin with it.
 
-- **Rocks.** Layered fBm noise varies the color, and bump mapping makes the surface look rough. Noise shapes the cracks, which glow brighter as the rock gains mass.
-- **Stars.** The shader picks an HSV color from each star's seed and converts it to linear RGB. The hottest patches glow whiter. Each star also acts as a point light that fades with distance.
-- **Post-processing.** Bloom blurs the bright areas in two passes at half resolution. The final pass adds the glow back in, then applies exposure and tone mapping.
+- **Rocks**
+  - **Color**: layered fBm noise for surface variation
+  - **Bump mapping**: perturbed normals for a rough surface
+  - **Cracks**: noise-shaped fissures that glow brighter as rocks gain mass
+- **Stars**
+  - **Color**: seeded HSV colors converted to linear RGB
+  - **Heat**: hotter patches glow whiter
+  - **Lighting**: point lights that fade with distance
+- **Post-processing**
+  - **Bloom**: blur bright areas in two passes at half resolution
+  - **Composite**: add bloom, then apply exposure and tone mapping
 
 | Bloom strength 0 | Bloom strength 0.5 | Bloom strength 1 |
 | --- | --- | --- |
@@ -108,9 +128,9 @@ After Milestone 2, I had planned to spend most of my time on a new lighting pipe
 
 ### Future improvements
 
-- **Performance.** Cull lights with clustered Forward+ or deferred lighting, simplify distant bodies with LOD, and try Barnes–Hut gravity for bigger scenes.
-- **Simulation.** Add black holes, let tidal forces tear bodies apart, and give fragments more varied orbits.
-- **Visuals.** Use vertex displacement for rougher rock silhouettes, add craters, and try blackbody colors for stars.
+- **Performance**: Cull lights with clustered Forward+ or deferred lighting, simplify distant bodies with LOD, and try Barnes–Hut gravity for bigger scenes.
+- **Simulation**: Add black holes, let tidal forces tear bodies apart, and give fragments more varied orbits.
+- **Visuals**: Use vertex displacement for rougher rock silhouettes, add craters, and try blackbody colors for stars.
 
 ## Inspiration / Reference
 
