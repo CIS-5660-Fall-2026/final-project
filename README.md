@@ -142,6 +142,14 @@ The cluster-pair idea comes from Szilárd Páll and Berk Hess's work on GROMACS.
 
 The 3D gradient hash comes from my fireball assignment. The seed hash uses Chris Wellons's `lowbias32`. [Procedural Fireball](https://github.com/JamesLiu12/hw01-fireball) · [Prospecting for Hash Functions](https://nullprogram.com/blog/2018/07/31/)
 
+The star shader uses Sam Hocevar's HSV-to-RGB conversion. [HSV-to-RGB in GLSL](https://stackoverflow.com/questions/15095909/from-rgb-to-hsv-in-opengl-glsl/17897228)
+
+The linear RGB and sRGB conversions follow Ian Taylor's write-up. [sRGB Approximations for HLSL](https://chilliant.blogspot.com/2012/08/srgb-approximations-for-hlsl.html)
+
+The bloom implementation draws on LearnOpenGL. [LearnOpenGL Bloom](https://learnopengl.com/Advanced-Lighting/Bloom)
+
+Tone mapping uses Krzysztof Narkowicz's ACES fit. [ACES Filmic Tone Mapping Curve](https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/)
+
 ## Milestone #1
 
 I hit all my Milestone #1 goals! The WebGPU sandbox has a fly-around camera, seeded body generation, and a first pass at rocky surfaces.
