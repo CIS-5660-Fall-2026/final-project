@@ -2,7 +2,7 @@ import GUI from 'lil-gui';
 import { BURST_FLOATS, BurstField, MAX_BURSTS } from './bursts';
 import { checkShader, initWebGPU, showError } from './gpu';
 import {
-    applyPreset, defaultParams, hollandFromPhysics, hollandV, meshSize, packUniforms, PRESETS, SIM_DT, SIM_SIZE,
+    applyPreset, defaultParams, DOMAIN_KM, hollandFromPhysics, hollandV, meshSize, packUniforms, PRESETS, SIM_DT, SIM_SIZE,
     UNIFORM_FLOATS, type Params,
 } from './params';
 import { advectWGSL, heightfieldWGSL, renderWGSL } from './shaders/shaders';
@@ -14,6 +14,11 @@ const MAX_STEPS_PER_FRAME = 8;
 const WARMUP_STEPS_PER_FRAME = 96;
 // Speed of the auto orbit: one turn around the storm in 72 s.
 const ORBIT_DEG_PER_S = 5;
+// Mouse controls: zoom range (view half-width, km) and drag sensitivity (degrees per pixel).
+const ZOOM_MIN_KM = 40;
+const ZOOM_MAX_KM = 800;
+const TURN_DEG_PER_PX = 0.3;
+const TILT_DEG_PER_PX = 0.25;
 
 async function main() {
     const { canvas, device, context, format } = await initWebGPU();
@@ -199,9 +204,17 @@ async function main() {
     demo.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
     demo.add(params, 'viewMode', { 'Clouds': 0, 'Wind field': 1, 'Convective activity': 2, 'Fresh cirrus': 3 }).name('View').listen().onChange(markDirty);
     demo.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
-    demo.add(params, 'viewHalfKm', 100, 800, 5).name('Zoom (km)').listen().onChange(markDirty);
-    demo.add(params, 'tiltDeg', 0, 70, 1).name('Tilt (°)').listen().onChange(markDirty);
-    demo.add(params, 'viewHeadingDeg', 0, 360, 1).name('View heading (°)').listen().decimals(0).onChange(markDirty);
+    // Zoom, viewing angle and panning are on the mouse (see below); this puts them back.
+    const restoreView = () => {
+        const d = defaultParams();
+        params.viewHalfKm = d.viewHalfKm;
+        params.tiltDeg = d.tiltDeg;
+        params.viewHeadingDeg = d.viewHeadingDeg;
+        params.viewCenterXKm = d.viewCenterXKm;
+        params.viewCenterYKm = d.viewCenterYKm;
+        dirty = true;
+    };
+    demo.add({ restoreView }, 'restoreView').name('Restore default view');
     demo.add(params, 'autoOrbit').name('Auto orbit').listen().onChange(markDirty);
     demo.add(params, 'sunAzimDeg', 0, 360, 1).name('Sun azimuth (°)').listen().onChange(markDirty);
     demo.add(params, 'timeScale', 0, 14400, 60).name('Time scale (×)').listen();
@@ -280,7 +293,7 @@ async function main() {
     lighting.add(params, 'exaggeration', 0.5, 20, 0.1).name('Relief exaggeration').onChange(markDirty);
     lighting.add(params, 'reliefMix', 0, 1, 0.01).name('Relief mix').onChange(markDirty);
     lighting.add(params, 'shadows').name('Shadows').onChange(markDirty);
-    lighting.add(params, 'viewHalfKm', 100, 800, 5).name('View half-width (km)').listen().onChange(markDirty);
+    lighting.add(params, 'viewHalfKm', ZOOM_MIN_KM, ZOOM_MAX_KM, 5).name('View half-width (km)').listen().decimals(0).onChange(markDirty);
     lighting.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
     lighting.add(params, 'tiltDeg', 0, 70, 1).name('Tilt (°)').listen().onChange(markDirty);
     lighting.add(params, 'viewHeadingDeg', 0, 360, 1).name('View heading (°)').listen().decimals(0).onChange(markDirty);
@@ -294,6 +307,67 @@ async function main() {
     sim.add({ restart }, 'restart').name('Restart from clear sky');
 
     if (window.innerWidth < 700) gui.close();
+
+    // ------------------------------------------------------------ mouse controls
+
+    // Scroll zooms. Left-drag turns the 3D view: sideways for the heading, up and down for the
+    // tilt. Right- or middle-drag pans, as if grabbing the ground. The panel's sliders follow.
+    const clamp = (x: number, lo: number, hi: number) => Math.min(Math.max(x, lo), hi);
+    canvas.style.touchAction = 'none';
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });   // no autoscroll
+    canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const step = e.deltaMode === 1 ? 0.05 : 0.0015;   // lines or pixels
+        params.viewHalfKm = clamp(params.viewHalfKm * Math.exp(e.deltaY * step), ZOOM_MIN_KM, ZOOM_MAX_KM);
+        dirty = true;
+    }, { passive: false });
+
+    let drag: { mode: 'turn' | 'pan'; x: number; y: number } | null = null;
+    canvas.addEventListener('pointerdown', (e) => {
+        drag = { mode: e.button === 0 ? 'turn' : 'pan', x: e.clientX, y: e.clientY };
+        try {
+            canvas.setPointerCapture(e.pointerId);   // keep the drag going outside the canvas
+        } catch {
+            // the pointer is already gone; the drag still works while it stays over the canvas
+        }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+        if (drag.mode === 'turn') {
+            if (!params.relief3d) return;   // the top-down view has no angle to turn
+            params.viewHeadingDeg = (((params.viewHeadingDeg + TURN_DEG_PER_PX * dx) % 360) + 360) % 360;
+            params.tiltDeg = clamp(params.tiltDeg - TILT_DEG_PER_PX * dy, 0, 70);
+        } else {
+            // The view is 2 * viewHalfKm tall at the aim point. In the 3D view, screen-right and
+            // screen-up turn with the heading, and up-down movement covers more ground the more
+            // the camera tilts.
+            const kmPerPx = (2 * params.viewHalfKm) / Math.max(canvas.clientHeight, 1);
+            let right = [1, 0];
+            let ahead = [0, 1];
+            let stretch = 1;
+            if (params.relief3d) {
+                const h = (params.viewHeadingDeg * Math.PI) / 180;
+                right = [Math.cos(h), -Math.sin(h)];
+                ahead = [Math.sin(h), Math.cos(h)];
+                stretch = 1 / Math.cos((params.tiltDeg * Math.PI) / 180);
+            }
+            const half = DOMAIN_KM / 2;
+            params.viewCenterXKm = clamp(params.viewCenterXKm - kmPerPx * (dx * right[0] - dy * stretch * ahead[0]), -half, half);
+            params.viewCenterYKm = clamp(params.viewCenterYKm - kmPerPx * (dx * right[1] - dy * stretch * ahead[1]), -half, half);
+        }
+        dirty = true;
+    });
+    const endDrag = (e: PointerEvent) => {
+        drag = null;
+        if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
 
     // ------------------------------------------------------------ frame loop
 

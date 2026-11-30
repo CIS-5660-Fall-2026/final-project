@@ -55,6 +55,8 @@ export interface Params {
     relief3d: boolean;        // tilted 3D relief mesh instead of the top-down view
     tiltDeg: number;          // camera tilt away from straight down (3D relief view)
     viewHeadingDeg: number;   // direction the camera looks, clockwise from screen-up (3D relief view)
+    viewCenterXKm: number;    // point the view is centered on, in the storm frame (km, +x = east)
+    viewCenterYKm: number;    //   (km, +y = north, screen-up in the top-down view)
     viewMode: number;         // 0 = clouds, 1 = wind, 2 = convective activity, 3 = fresh cirrus (debug views)
     autoOrbit: boolean;       // turn the view heading slowly (3D relief view)
     // Simulation
@@ -126,6 +128,8 @@ export function defaultParams(): Params {
         relief3d: true,
         tiltDeg: 20,
         viewHeadingDeg: 0,
+        viewCenterXKm: 0,
+        viewCenterYKm: 0,
         viewMode: 0,
         autoOrbit: false,
         // 40 storm minutes per second: slower than the reference GIF (~1 h per second), so the
@@ -139,7 +143,8 @@ export function defaultParams(): Params {
 // Settings a preset leaves alone: how the storm is viewed and lit, and how the simulation runs.
 const KEPT_BY_PRESETS: (keyof Params)[] = [
     'sunElevDeg', 'sunAzimDeg', 'exaggeration', 'reliefMix', 'shadows', 'viewHalfKm', 'relief3d',
-    'tiltDeg', 'viewHeadingDeg', 'viewMode', 'autoOrbit', 'timeScale', 'paused', 'texSize',
+    'tiltDeg', 'viewHeadingDeg', 'viewCenterXKm', 'viewCenterYKm', 'viewMode', 'autoOrbit', 'timeScale',
+    'paused', 'texSize',
 ];
 
 // Named storms, as changes to the defaults. Applying one resets every other storm, structure,
@@ -249,7 +254,7 @@ export function meshSize(p: Params): number {
     return Math.max(128, Math.min(p.texSize / 2, 1024));
 }
 
-export const UNIFORM_FLOATS = 54;
+export const UNIFORM_FLOATS = 56;
 
 // Packing order must match `struct Params` in common.wgsl.
 export function packUniforms(
@@ -310,6 +315,8 @@ export function packUniforms(
         p.freshSmooth,
         p.freshLifeH * 3600,
         p.freshRadiusKm,
+        p.viewCenterXKm,
+        p.viewCenterYKm,
     ];
     out.set(v);
 }

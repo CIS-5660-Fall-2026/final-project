@@ -57,6 +57,8 @@ struct Params {
     freshSmooth: f32,   // how much smoother fresh cirrus is than aged cirrus (0..1)
     freshLife: f32,     // time for fresh cirrus to age and break up (s)
     freshRadiusKm: f32, // how far the smooth fresh cirrus spreads from the center (km)
+    viewCenterX: f32,   // point the view is centered on, storm frame (km)
+    viewCenterY: f32,
 };
 
 // One overshooting top, written by bursts.ts (BurstField.pack) for every simulation tick and frame.

@@ -130,7 +130,7 @@ fn cloudColor(pKm: vec2f) -> vec3f {
 fn fs(in: VSOut) -> @location(0) vec4f {
     // Screen -> km in the storm frame (+y is up on screen).
     let ndc = in.uv * 2.0 - 1.0;
-    let pKm = vec2f(ndc.x * U.aspect, ndc.y) * U.viewHalfKm;
+    let pKm = vec2f(ndc.x * U.aspect, ndc.y) * U.viewHalfKm + vec2f(U.viewCenterX, U.viewCenterY);
     if (U.viewMode > 0.5 && U.viewMode < 1.5) {
         return vec4f(windDebug(pKm), 1.0);
     }
@@ -140,14 +140,14 @@ fn fs(in: VSOut) -> @location(0) vec4f {
 // ---------------------------------------------------------------- tilted 3D relief view
 
 const FOV_DEG: f32 = 30.0;      // vertical field of view
-const LOOK_AT_KM: f32 = 12.0;   // the camera aims at this cloud-top height above the storm center
+const LOOK_AT_KM: f32 = 12.0;   // the camera aims at this cloud-top height above the view center
 
 struct MeshOut {
     @builtin(position) pos: vec4f,
     @location(0) pKm: vec2f,
 };
 
-// Perspective camera orbiting the storm center. It looks toward U.viewHeadingDeg (clockwise from
+// Perspective camera orbiting the view center (the storm center unless panned). It looks toward U.viewHeadingDeg (clockwise from
 // screen-up, i.e. the top of the screen in the top-down view), tilted U.tiltDeg away from straight
 // down, and sits far enough away that the view is U.viewHalfKm tall at the aim point, like the
 // top-down view. World frame: x, y in km as in the storm frame, z = height x exaggeration (km).
@@ -160,7 +160,7 @@ fn projectToClip(world: vec3f) -> vec4f {
     let up = vec3f(cos(tilt) * ahead, sin(tilt));
     let tanHalf = tan(radians(0.5 * FOV_DEG));
     let dist = U.viewHalfKm / tanHalf;
-    let eye = vec3f(0.0, 0.0, LOOK_AT_KM * U.exaggeration) - dist * fwd;
+    let eye = vec3f(U.viewCenterX, U.viewCenterY, LOOK_AT_KM * U.exaggeration) - dist * fwd;
 
     let rel = world - eye;
     let depth = dot(rel, fwd);
