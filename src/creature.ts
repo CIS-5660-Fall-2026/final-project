@@ -4,6 +4,7 @@ import type { Segment } from './segment';
 import type { Vec2 } from './physics';
 import { Layer, groups } from './physics';
 import { Skeleton } from './skeleton';
+import { IKSystem } from './systems/ik';
 
 export interface CreatureJoint {
   joint: RAPIER.ImpulseJoint;
@@ -11,7 +12,8 @@ export interface CreatureJoint {
   segB: Segment;
   anchorA: Vec2;
   anchorB: Vec2;
-  targetAngle: number;
+  restAngle: number;
+  targetAngle?: number;
   stiffness: number;
   damping: number;
 }
@@ -32,13 +34,14 @@ export class Creature implements Ticks {
   readonly joints: CreatureJoint[] = [];
   readonly collisionBit: number;
   readonly skeleton: Skeleton;
+  readonly ikSolver : IKSystem;
 
-  straightenStiffness = 200.0;
+  straightenStiffness = 20000.0;
   straightenDamping = 1.5;
 
   // joint limits
-  maxJointTorque = 500.0;
-  maxRelAngVel = 300.0;
+  maxJointTorque = 5000.0;
+  maxRelAngVel = 3000.0;
   bodyAngularDamping = 10.0;
 
   constructor(protected engine: Engine) {
@@ -93,13 +96,14 @@ export class Creature implements Ticks {
     this.skeleton.addJoint(cj);
   }
 
-  connect(a: Segment, b: Segment, anchorA: Vec2, anchorB: Vec2, targetAngle = 0): CreatureJoint {
+  connect(a: Segment, b: Segment, anchorA: Vec2, anchorB: Vec2, restAngle = 0): CreatureJoint {
     const joint = this.engine.physics.revolute(a.rigidBody, b.rigidBody, anchorA, anchorB);
     const cj: CreatureJoint = {
       joint,
       segA: a,
       segB: b,
-      targetAngle,
+      restAngle : restAngle,
+      targetAngle: restAngle,
       anchorA: anchorA,
       anchorB: anchorB,
       stiffness: this.straightenStiffness,
