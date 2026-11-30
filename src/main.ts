@@ -3,6 +3,7 @@ import { BURST_FLOATS, BurstField, MAX_BURSTS } from './bursts';
 import { checkShader, initWebGPU, showError } from './gpu';
 import {
     applyPreset, defaultParams, DOMAIN_KM, hollandFromPhysics, hollandV, meshSize, packUniforms, PRESETS, SIM_DT, SIM_SIZE,
+    sizedParams,
     UNIFORM_FLOATS, type Params,
 } from './params';
 import { advectWGSL, heightfieldWGSL, renderWGSL } from './shaders/shaders';
@@ -100,7 +101,7 @@ async function main() {
     });
     // Uploads the bursts and uniforms as seen at storm time t.
     function writeFrameData(t: number, aspect: number) {
-        const n = bursts.pack(params, t);
+        const n = bursts.pack(sizedParams(params), t);
         packUniforms(uniformData, params, t, aspect, n);
         device.queue.writeBuffer(uniformBuffer, 0, uniformData);
         if (n > 0) device.queue.writeBuffer(burstBuffer, 0, bursts.data, 0, n * BURST_FLOATS);
@@ -202,6 +203,10 @@ async function main() {
     }
     demo.add(params, 'deltaPhPa', 5, 110, 1).name('Intensity (hPa)').listen().onChange(() => applyPhysics());
     demo.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
+    // The cloud field takes hours of storm time to fill a new size, so once the slider is let
+    // go the storm restarts and spins up at that size.
+    demo.add(params, 'stormSize', 0.5, 1.5, 0.05).name('Storm size (×)').listen().onChange(markDirty).onFinishChange(restart);
+    demo.add(params, 'eyeRatio', 0.2, 0.9, 0.01).name('Eye radius / Rmax').listen().onChange(markDirty);
     demo.add(params, 'viewMode', { 'Clouds': 0, 'Wind field': 1, 'Convective activity': 2, 'Fresh cirrus': 3 }).name('View').listen().onChange(markDirty);
     demo.add(params, 'relief3d').name('3D relief view').listen().onChange(markDirty);
     // Zoom, viewing angle and panning are on the mouse (see below); this puts them back.
@@ -239,7 +244,8 @@ async function main() {
         bCtl.enable(!params.autoFromPhysics);
         dirty = true;
     }
-    storm.add(params, 'eyeRatio', 0.2, 0.9, 0.01).name('Eye radius / Rmax').onChange(markDirty);
+    storm.add(params, 'stormSize', 0.5, 1.5, 0.05).name('Storm size (×)').listen().onChange(markDirty).onFinishChange(restart);
+    storm.add(params, 'eyeRatio', 0.2, 0.9, 0.01).name('Eye radius / Rmax').listen().onChange(markDirty);
     storm.add(params, 'outflowTurn', 0, 1, 0.01).name('Outflow turning').onChange(markDirty);
     storm.add(params, 'outflowSpeed', 0, 20, 0.1).name('Outflow speed (m/s)').onChange(markDirty);
     storm.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
@@ -446,7 +452,7 @@ async function main() {
             for (let i = 0; i < steps; i++) {
                 // Each tick needs its own time in the uniforms, so each is submitted separately.
                 simTime += SIM_DT;
-                bursts.step(params, simTime, SIM_DT);
+                bursts.step(sizedParams(params), simTime, SIM_DT);
                 writeFrameData(simTime, aspect);
                 const enc = device.createCommandEncoder();
                 const apass = enc.beginComputePass({ label: 'advect' });
@@ -507,7 +513,7 @@ async function main() {
         hudTimer += dt;
         if (hudTimer > 0.25) {
             hudTimer = 0;
-            updateHud(params);
+            updateHud(sizedParams(params));
         }
         requestAnimationFrame(frame);
     }

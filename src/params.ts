@@ -16,6 +16,7 @@ export interface Params {
     bandPitchDeg: number;
     bandStrength: number;
     cdoRadiusKm: number;      // radius of the outflow cloud shield
+    stormSize: number;        // scales every length of the storm's layout (see sizedParams)
     eyeClear: number;         // 0..1 strength of the eye clearing (0 = cloud-filled center)
     // Inner core
     eyeSides: number;         // corners of the polygonal eye, one mesovortex at each (3..8)
@@ -82,7 +83,7 @@ export function defaultParams(): Params {
         outflowTurn: 0.7,
         outflowSpeed: 9,
         cloudLifeH: 24,
-        eyeRatio: 0.3,
+        eyeRatio: 0.2,
         // Weak shear toward the east-northeast, as under typical upper-level westerlies.
         shearMs: 4,
         shearDirDeg: 60,
@@ -90,6 +91,7 @@ export function defaultParams(): Params {
         bandPitchDeg: 18,
         bandStrength: 1.0,
         cdoRadiusKm: 600,
+        stormSize: 1.5,
         eyeClear: 1,
         // A slightly hexagonal eye, as in the reference.
         eyeSides: 6,
@@ -145,7 +147,7 @@ export function defaultParams(): Params {
 // Settings a preset leaves alone: how the storm is viewed and lit, and how the simulation runs.
 const KEPT_BY_PRESETS: (keyof Params)[] = [
     'sunElevDeg', 'sunAzimDeg', 'exaggeration', 'reliefMix', 'shadows', 'viewHalfKm', 'relief3d',
-    'tiltDeg', 'viewHeadingDeg', 'viewCenterXKm', 'viewCenterYKm', 'viewMode', 'autoOrbit', 'timeScale',
+    'stormSize', 'tiltDeg', 'viewHeadingDeg', 'viewCenterXKm', 'viewCenterYKm', 'viewMode', 'autoOrbit', 'timeScale',
     'paused', 'texSize',
 ];
 
@@ -259,9 +261,29 @@ export function meshSize(p: Params): number {
 export const UNIFORM_FLOATS = 57;
 
 // Packing order must match `struct Params` in common.wgsl.
+// The settings as the simulation uses them: every length of the storm's layout multiplied by
+// p.stormSize. That covers Rmax (and with it the eyewall and rainbands, which are set relative to
+// it), the cloud shield, the fresh-cirrus radius and the largest turbulent eddies. The eye keeps
+// its size: its ratio to Rmax is divided by the same factor (capped so the eye stays inside the
+// eyewall), and the eyewall face keeps its width. The cloud texture (streaks, cells, bursts,
+// ripples) keeps its physical size too, as in real storms, where a large typhoon is built of the
+// same cells as a small one.
+export function sizedParams(p: Params): Params {
+    const s = p.stormSize;
+    return {
+        ...p,
+        rmaxKm: p.rmaxKm * s,
+        eyeRatio: Math.min(p.eyeRatio / s, 0.85),
+        cdoRadiusKm: p.cdoRadiusKm * s,
+        freshRadiusKm: p.freshRadiusKm * s,
+        turbScaleKm: p.turbScaleKm * s,
+    };
+}
+
 export function packUniforms(
-    out: Float32Array, p: Params, stormTime: number, aspect: number, burstCount: number,
+    out: Float32Array, base: Params, stormTime: number, aspect: number, burstCount: number,
 ): void {
+    const p = sizedParams(base);
     const v = [
         stormTime,
         DOMAIN_KM,
