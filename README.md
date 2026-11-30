@@ -7,6 +7,18 @@ A real-time, procedurally generated typhoon seen from above, the way a weather s
 
 ---
 
+## Critique Feedback
+
+Feedback from the in-class critique of Milestone 2, to address in the final milestone:
+
+- **Eye.** The eye looks like a cylindrical cut-out. Consider damping its edge.
+- **Background.** The background is plain solid blue. Consider blending the typhoon with ordinary moving clouds around it.
+- **Uneven texture.** Every part of the storm is equally noisy. The reference has both smooth and noisy parts: the inner ring is smoother and the outer ring noisier.
+- **Convective bursts.** The bursts read as circular ripples. In the reference they are much subtler, with no circular ripples.
+- **Rotation.** The storm turns at a constant angular speed. Some variation over time would help.
+
+---
+
 ## Milestone 2
 
 <p align="center"><img src="media/milestone2.gif" width="420" alt="Milestone 2 result: the procedural typhoon in the tilted 3D relief view"></p>
