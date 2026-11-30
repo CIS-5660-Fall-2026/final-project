@@ -114,7 +114,7 @@ function main() {
       imageInput.click();
     },
     'Clear': () => {
-      accum.clear();
+      restart();
     },
     'New Seed': () => {
       controls.seed = Math.floor(Math.random() * 1000);
