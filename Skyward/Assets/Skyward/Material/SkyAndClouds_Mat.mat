@@ -27,6 +27,7 @@ Material:
   m_ValidKeywords:
   - _BAKED_NOISE
   - _BAKED_WEATHER
+  - _CLOUDS_LOWRES
   - _SKY_LUT
   m_InvalidKeywords: []
   m_LightmapFlags: 4
@@ -135,7 +136,7 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _LightSteps: 4
-    - _LowResClouds: 0
+    - _LowResClouds: 1
     - _Metallic: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.005

@@ -40,7 +40,9 @@ float  _CloudTop;           // m above ground
 float  _CloudDensity;
 float  _WeatherScale;       // m per weather noise unit
 float  _CloudCurl;          // curl-noise warp strength of the weather map
-float3 _SkyCloudLightDir;   // sun or moon, whichever lights the scene more
+float  _CloudTypeBias;      // shifts the weather map's cloud type: < 0 flatter stratus, > 0 taller cumulonimbus
+float  _CloudStylized;      // 1 = toon-shaded clouds (anime style), 0 = physically based
+float3 _SkyCloudLightDir;  // sun or moon, whichever lights the scene more
 float3 _SkyCloudLightColor; // its color * intensity, before atmospheric transmittance
 float3 _SkyCloudAmbient;
 
@@ -84,16 +86,16 @@ float3 LightTransmittance(float3 p, float3 lightDir)
 // ---------------------------------------------------------------------------------
 // Weather map & cloud density
 // ---------------------------------------------------------------------------------
-// x = coverage, y = cloud type
-float2 WeatherMap(float2 xz)
+// x = coverage, y = cloud type, z = density
+float3 WeatherMap(float2 xz)
 {
 #if defined(_BAKED_WEATHER)
     float2 uv = (xz - _WeatherOrigin.xy) / _WeatherOrigin.z + 0.5;
     if (any(uv < 0.0) || any(uv > 1.0))
         return 0.0;
-    return SAMPLE_TEXTURE2D_LOD(_WeatherMapTex, sampler_LinearClamp, uv, 0).rg;
+    return SAMPLE_TEXTURE2D_LOD(_WeatherMapTex, sampler_LinearClamp, uv, 0).rgb;
 #else
-    return WeatherMapProcedural(xz, _SkyTime, _CloudWind, _CloudCoverage, _WeatherScale, _CloudCurl);
+    return WeatherMapProcedural(xz, _SkyTime, _CloudWind, _CloudCoverage, _WeatherScale, _CloudCurl, _CloudTypeBias);
 #endif
 }
 
@@ -107,7 +109,7 @@ float HeightGradient(float h, float type)
 float CloudDensity(float3 wp, float height, bool detail)
 {
     float h = saturate((height - _CloudBottom) / (_CloudTop - _CloudBottom));
-    float2 weather = WeatherMap(wp.xz);
+    float3 weather = WeatherMap(wp.xz);
     float coverage = weather.x;
     if (coverage <= 0.001)
         return 0.0;
@@ -146,7 +148,8 @@ float CloudDensity(float3 wp, float height, bool detail)
         float erosion = lerp(d, 1.0 - d, saturate(h * 4.0)) * 0.5;
         density = saturate(SkyRemap(density, erosion, 1.0, 0.0, 1.0));
     }
-    return density * _CloudDensity;
+    // Weather-map density channel: some regions thicker and darker, others thinner
+    return density * _CloudDensity * lerp(0.7, 1.3, weather.z);
 }
 
 // Optical depth towards the light from planet-space point p
@@ -199,6 +202,7 @@ float4 MarchClouds(float3 ro, float3 rd, float3 planetCenter, float jitter)
 
     float3 scattered = 0.0;
     float transmittance = 1.0;
+    float litSum = 0.0, heightSum = 0.0, weightSum = 0.0;   // toon mode only
 
     [loop] for (int i = 0; i < steps; i++)
     {
@@ -226,13 +230,40 @@ float4 MarchClouds(float3 ro, float3 rd, float3 planetCenter, float jitter)
         float hNorm = saturate((height - _CloudBottom) / (_CloudTop - _CloudBottom));
         float3 ambient = _SkyCloudAmbient * lerp(0.5, 1.0, hNorm);
 
-        float3 source = (sunRadiance * sunScatter * lerp(0.5, 1.0, powder) + ambient) * sigma;
+        float3 lighting = sunRadiance * sunScatter * lerp(0.5, 1.0, powder) + ambient;
+        float3 source = lighting * sigma;
         float stepTransmittance = exp(-sigma * dt);
+        float weight = transmittance * (1.0 - stepTransmittance);
         scattered += transmittance * (source - source * stepTransmittance) / sigma;
+        // Toon mode: average light reaching the visible part of the cloud along this ray
+        litSum += weight * exp(-lightOD * 2.5);
+        heightSum += weight * hNorm;
+        weightSum += weight;
         transmittance *= stepTransmittance;
 
         if (transmittance < 0.01)
             break;
+    }
+
+    if (_CloudStylized > 0.5 && weightSum > 1e-4)
+    {
+        // Toon shading (anime style), same density field. Quantizing each jittered sample turned the noise into
+        // speckles, so the bands are applied once per pixel to the ray's average light instead: flat tones between
+        // a cool shadow color and the sun color, a bright rim on thin edges facing the light, and a sharpened
+        // opacity for crisp silhouettes.
+        // Anime clouds read mostly by height (white tops, blue-grey undersides), so the light reaching the cloud
+        // is combined with the height of the visible part before it is snapped to three tones
+        float lit = litSum / weightSum;
+        float heightCue = heightSum / weightSum;
+        float shade = saturate(lit * 0.5 + heightCue * 1.1 - 0.15);
+        float tone = smoothstep(0.30, 0.36, shade) * 0.5 + smoothstep(0.58, 0.64, shade) * 0.5;
+        float3 litColor = sunRadiance * 0.085;
+        float3 shadowColor = _SkyCloudAmbient + litColor * 0.3;
+        float opacity = 1.0 - transmittance;
+        float rim = (1.0 - smoothstep(0.35, 0.8, opacity)) * saturate(mu * 0.5 + 0.5);
+        float alpha = smoothstep(0.08, 0.35, opacity);
+        float3 color = lerp(shadowColor, litColor, tone) + litColor * rim * 0.6;
+        return float4(color * alpha, 1.0 - alpha);
     }
     return float4(scattered, transmittance);
 }

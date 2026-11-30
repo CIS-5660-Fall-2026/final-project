@@ -26,6 +26,10 @@ public class SkyController : MonoBehaviour
     [ColorUsage(false)] public Color moonTint = new Color(0.75f, 0.85f, 1f);
     [Range(0f, 5f)] public float starIntensity = 1f;
 
+    [Header("Haze")]
+    [Tooltip("Distance at which scene geometry keeps ~37% of its own color and the rest becomes sky-colored haze. 0 = off. Needs Atmosphere LUTs.")]
+    public float hazeDistance = 12000f;
+
     [Header("Clouds")]
     [Range(0f, 1f)] public float coverage = 0.5f;
     public Vector2 windDirection = new Vector2(1f, 0.3f);
@@ -37,6 +41,20 @@ public class SkyController : MonoBehaviour
     public float weatherScale = 20000f;
     [Tooltip("How strongly curl noise swirls the weather map: 0 = clouds only drift with the wind")]
     [Range(0f, 1f)] public float curlStrength = 0.4f;
+    [Tooltip("Shifts the cloud type: negative = flatter stratus layers, positive = taller cumulonimbus towers")]
+    [Range(-1f, 1f)] public float cloudTypeBias = 0f;
+    [Tooltip("Scales the light reaching the clouds (sun or moon and ambient): lower = darker, heavier storm clouds")]
+    [Range(0.1f, 1f)] public float cloudBrightness = 1f;
+    [Tooltip("Toon-shaded (anime-style) clouds from the same density field")]
+    public bool stylizedClouds = false;
+
+    [Header("Weather Presets")]
+    [Tooltip("Pick a preset to blend coverage, density, cloud type, wind, curl and haze towards it. Custom leaves them alone.")]
+    public WeatherPreset weatherPreset = WeatherPreset.Custom;
+    [Tooltip("Seconds to blend into a new preset in Play mode (applied instantly while editing)")]
+    public float presetTransitionSeconds = 8f;
+
+    [Header("Debug")]
     public bool debugWeatherMap = false;
     [Tooltip("Show the sky-view, transmittance and multi-scattering LUTs in the top-right corner")]
     public bool debugLuts = false;
@@ -44,6 +62,87 @@ public class SkyController : MonoBehaviour
     public bool freezeClouds = false;
 
     float skyTime;
+
+    public enum WeatherPreset { Custom, Clear, Cloudy, Overcast, Storm }
+
+    struct WeatherState
+    {
+        public float coverage, density, typeBias, windSpeed, curl, haze, brightness;
+
+        public static WeatherState Lerp(WeatherState a, WeatherState b, float t)
+        {
+            return new WeatherState
+            {
+                coverage = Mathf.Lerp(a.coverage, b.coverage, t),
+                density = Mathf.Lerp(a.density, b.density, t),
+                typeBias = Mathf.Lerp(a.typeBias, b.typeBias, t),
+                windSpeed = Mathf.Lerp(a.windSpeed, b.windSpeed, t),
+                curl = Mathf.Lerp(a.curl, b.curl, t),
+                haze = Mathf.Lerp(a.haze, b.haze, t),
+                brightness = Mathf.Lerp(a.brightness, b.brightness, t),
+            };
+        }
+    }
+
+    // Clear: scattered small cumulus. Cloudy: broken cumulus. Overcast: a flat stratus deck with dull haze.
+    // Storm: tall dense cumulonimbus lit by little light (dark grey underside), strong swirling wind, thick haze.
+    static WeatherState PresetState(WeatherPreset preset)
+    {
+        switch (preset)
+        {
+            case WeatherPreset.Clear:    return new WeatherState { coverage = 0.35f, density = 0.55f, typeBias = 0.0f,  windSpeed = 10f, curl = 0.3f, haze = 20000f, brightness = 1.0f };
+            case WeatherPreset.Cloudy:   return new WeatherState { coverage = 0.62f, density = 0.75f, typeBias = 0.25f, windSpeed = 20f, curl = 0.4f, haze = 12000f, brightness = 1.0f };
+            case WeatherPreset.Overcast: return new WeatherState { coverage = 0.85f, density = 0.80f, typeBias = -0.5f, windSpeed = 15f, curl = 0.3f, haze = 7000f,  brightness = 0.6f };
+            default:                     return new WeatherState { coverage = 0.85f, density = 1.50f, typeBias = 0.8f,  windSpeed = 45f, curl = 1.0f, haze = 8000f,  brightness = 0.25f };
+        }
+    }
+
+    WeatherPreset appliedPreset = WeatherPreset.Custom;
+    WeatherState transitionFrom, transitionTo;
+    float transitionProgress = 1f;
+
+    WeatherState CurrentWeather => new WeatherState
+    {
+        coverage = coverage, density = cloudDensity, typeBias = cloudTypeBias,
+        windSpeed = windSpeed, curl = curlStrength, haze = hazeDistance, brightness = cloudBrightness,
+    };
+
+    void SetWeather(WeatherState state)
+    {
+        coverage = state.coverage;
+        cloudDensity = state.density;
+        cloudTypeBias = state.typeBias;
+        windSpeed = state.windSpeed;
+        curlStrength = state.curl;
+        hazeDistance = state.haze;
+        cloudBrightness = state.brightness;
+    }
+
+    // Starts a blend when the preset changes. The sliders stay free to edit after the blend finishes.
+    void UpdateWeatherPreset(float deltaTime)
+    {
+        if (weatherPreset != appliedPreset)
+        {
+            appliedPreset = weatherPreset;
+            if (weatherPreset != WeatherPreset.Custom)
+            {
+                transitionFrom = CurrentWeather;
+                transitionTo = PresetState(weatherPreset);
+                transitionProgress = Application.isPlaying && presetTransitionSeconds > 0f ? 0f : 1f;
+                if (transitionProgress >= 1f)
+                    SetWeather(transitionTo);
+            }
+        }
+
+        if (transitionProgress < 1f)
+        {
+            transitionProgress = Mathf.Min(1f, transitionProgress + deltaTime / presetTransitionSeconds);
+            SetWeather(WeatherState.Lerp(transitionFrom, transitionTo, Mathf.SmoothStep(0f, 1f, transitionProgress)));
+        }
+    }
+
+    /// <summary>Stops a preset blend in progress, so slider values set now stay as they are</summary>
+    public void CancelWeatherTransition() => transitionProgress = 1f;
 
     // Atmosphere constants, must match SkyAndClouds.shader
     const double PlanetRadius = 6360e3;
@@ -66,6 +165,10 @@ public class SkyController : MonoBehaviour
     static readonly int SkyTimeId = Shader.PropertyToID("_SkyTime");
     static readonly int CurlId = Shader.PropertyToID("_CloudCurl");
     static readonly int DebugLutsId = Shader.PropertyToID("_DebugLUTs");
+    static readonly int AerialDistanceId = Shader.PropertyToID("_AerialDistance");
+    static readonly int TypeBiasId = Shader.PropertyToID("_CloudTypeBias");
+    static readonly int StylizedId = Shader.PropertyToID("_CloudStylized");
+    static readonly int OvercastId = Shader.PropertyToID("_SkyOvercast");
     static readonly int MoonDirId = Shader.PropertyToID("_SkyMoonDir");
     static readonly int MoonRadianceId = Shader.PropertyToID("_SkyMoonRadiance");
     static readonly int StarIntensityId = Shader.PropertyToID("_SkyStarIntensity");
@@ -83,12 +186,14 @@ public class SkyController : MonoBehaviour
     {
         if (animateTime && Application.isPlaying)
             timeOfDay = Mathf.Repeat(timeOfDay + Time.deltaTime * hoursPerSecond, 24f);
+        UpdateWeatherPreset(Application.isPlaying ? Time.deltaTime : 0f);
         Apply();
     }
 
     void OnValidate()
     {
         cloudTop = Mathf.Max(cloudTop, cloudBottom + 100f);
+        UpdateWeatherPreset(0f);
         Apply();
     }
 
@@ -115,14 +220,15 @@ public class SkyController : MonoBehaviour
             sun.transform.rotation = moonIsMain ? moonRotation : sunRotation;
             Vector3 lightColor = moonIsMain ? Vector3.Scale(moonTransmittance, (Vector3)(Vector4)moonTint) : sunTransmittance;
             sun.color = new Color(lightColor.x, lightColor.y, lightColor.z).gamma;
-            sun.intensity = Mathf.Max(sunLight, moonLight);
+            // Heavy clouds also dim the light on the ground, so a storm darkens the whole scene
+            sun.intensity = Mathf.Max(sunLight, moonLight) * Mathf.Lerp(0.3f, 1f, cloudBrightness);
         }
 
         // Clouds are lit by the same dominant light (the shader applies the atmospheric transmittance itself)
         Vector3 cloudLightDir = moonIsMain ? moonDir : sunDir;
-        Vector3 cloudLightColor = moonIsMain ? moonRadiance : Vector3.one * sunIntensity;
-        Vector3 cloudAmbient = CloudAmbientTint * 0.05f * sunIntensity * Mathf.Clamp01(sunDir.y * 3f + 0.15f)
-                             + Vector3.Scale(CloudAmbientTint, moonRadiance) * 0.05f * Mathf.Clamp01(moonDir.y * 3f + 0.15f);
+        Vector3 cloudLightColor = (moonIsMain ? moonRadiance : Vector3.one * sunIntensity) * cloudBrightness;
+        Vector3 cloudAmbient = cloudBrightness * CloudAmbientTint * 0.05f * sunIntensity * Mathf.Clamp01(sunDir.y * 3f + 0.15f)
+                             + cloudBrightness * Vector3.Scale(CloudAmbientTint, moonRadiance) * 0.05f * Mathf.Clamp01(moonDir.y * 3f + 0.15f);
 
         // Stars turn with the sky: the same rotation that moves the sun along its path, around the same axis
         Vector3 rotationAxis = Quaternion.Euler(0f, sunAzimuth, 0f) * Vector3.right;
@@ -147,6 +253,11 @@ public class SkyController : MonoBehaviour
         Shader.SetGlobalFloat(WeatherScaleId, weatherScale);
         Shader.SetGlobalFloat(CurlId, curlStrength);
         Shader.SetGlobalFloat(DebugLutsId, debugLuts ? 1f : 0f);
+        Shader.SetGlobalFloat(AerialDistanceId, Mathf.Max(hazeDistance, 0f));
+        Shader.SetGlobalFloat(TypeBiasId, cloudTypeBias);
+        Shader.SetGlobalFloat(StylizedId, stylizedClouds ? 1f : 0f);
+        // Darker clouds mean heavier weather: brightness 1 -> clear sky, 0.25 (Storm) -> fully overcast sky
+        Shader.SetGlobalFloat(OvercastId, Mathf.Clamp01((1f - cloudBrightness) / 0.75f));
         // One clock for the fragment shader and the weather-map compute, so the baked map and the cloud noise
         // scroll together. Outside Play mode Time.time does not advance, so use the real-time clock instead.
         if (!freezeClouds)

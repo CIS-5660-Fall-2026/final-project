@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
+using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
 /// <summary>
@@ -37,7 +38,14 @@ public class SkyLUTRenderer : MonoBehaviour
     static readonly string[] MaterialFloats = { "_CloudSteps", "_LightSteps", "_CloudExtinction", "_BaseScale", "_DetailScale" };
     static readonly string[] MaterialTextures = { "_BaseNoise", "_DetailNoise", "_BlueNoise" };
     // Globals set by SkyController that the compute shader needs (besides the ones already copied below)
-    static readonly string[] GlobalFloats = { "_CloudBottom", "_CloudTop", "_CloudDensity" };
+    static readonly string[] GlobalFloats = { "_CloudBottom", "_CloudTop", "_CloudDensity", "_CloudStylized" };
+
+    // GPU timing markers per pass, read by SkyProfilerHUD (Unity's GPU profiler module does not show URP passes)
+    public const string AtmosphereSamplerName = "Skyward Atmosphere LUTs";
+    public const string WeatherSamplerName = "Skyward Weather Map";
+    public const string CloudSamplerName = "Skyward Low-Res Clouds";
+    // Created in OnEnable: Unity APIs must not run from field initializers
+    CustomSampler AtmosphereSampler, WeatherSampler, CloudSampler;
     static readonly string[] GlobalVectors = { "_SkyCloudLightDir", "_SkyCloudLightColor", "_SkyCloudAmbient" };
 
     // Must match the sizes in SkyCommon.hlsl
@@ -65,6 +73,7 @@ public class SkyLUTRenderer : MonoBehaviour
     static readonly int CoverageId = Shader.PropertyToID("_CloudCoverage");
     static readonly int WeatherScaleId = Shader.PropertyToID("_WeatherScale");
     static readonly int CurlId = Shader.PropertyToID("_CloudCurl");
+    static readonly int TypeBiasId = Shader.PropertyToID("_CloudTypeBias");
     static readonly int CloudLowResOutId = Shader.PropertyToID("_CloudLowResOut");
     static readonly int CloudLowResTexId = Shader.PropertyToID("_CloudLowResTex");
     static readonly int CloudTexSizeId = Shader.PropertyToID("_CloudTexSize");
@@ -93,6 +102,9 @@ public class SkyLUTRenderer : MonoBehaviour
     void OnEnable()
     {
         cmd = new CommandBuffer { name = "Skyward LUTs" };
+        AtmosphereSampler = CustomSampler.Create(AtmosphereSamplerName, true);
+        WeatherSampler = CustomSampler.Create(WeatherSamplerName, true);
+        CloudSampler = CustomSampler.Create(CloudSamplerName, true);
         staticLutsDirty = true;
         RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
     }
@@ -139,6 +151,9 @@ public class SkyLUTRenderer : MonoBehaviour
         cmd.SetComputeFloatParam(lutCompute, WeatherScaleId, Shader.GetGlobalFloat(WeatherScaleId));
         cmd.SetComputeFloatParam(lutCompute, CurlId, Shader.GetGlobalFloat(CurlId));
 
+        cmd.SetComputeFloatParam(lutCompute, TypeBiasId, Shader.GetGlobalFloat(TypeBiasId));
+
+        cmd.BeginSample(AtmosphereSampler);
         if (staticLutsDirty)
         {
             cmd.SetComputeTextureParam(lutCompute, transmittanceKernel, TransmittanceOutId, transmittanceLut);
@@ -162,15 +177,22 @@ public class SkyLUTRenderer : MonoBehaviour
         cmd.SetComputeVectorParam(lutCompute, SunDirId, Shader.GetGlobalVector(MoonDirId));
         cmd.SetComputeTextureParam(lutCompute, skyViewKernel, SkyViewOutId, skyViewMoonLut);
         Dispatch(skyViewKernel, SkyViewWidth, SkyViewHeight);
+        cmd.EndSample(AtmosphereSampler);
 
+        cmd.BeginSample(WeatherSampler);
         var weatherOrigin = new Vector4(cameraPos.x, cameraPos.z, weatherExtent, weatherResolution);
         cmd.SetComputeVectorParam(lutCompute, WeatherOriginId, weatherOrigin);
         cmd.SetComputeTextureParam(lutCompute, weatherKernel, WeatherOutId, weatherMap);
         Dispatch(weatherKernel, weatherResolution, weatherResolution);
         cmd.SetGlobalVector(WeatherOriginId, weatherOrigin);
+        cmd.EndSample(WeatherSampler);
 
         if (skyMaterial != null && skyMaterial.IsKeywordEnabled(LowResKeyword))
+        {
+            cmd.BeginSample(CloudSampler);
             DispatchLowResClouds(camera);
+            cmd.EndSample(CloudSampler);
+        }
 
         context.ExecuteCommandBuffer(cmd);
     }
@@ -250,7 +272,7 @@ public class SkyLUTRenderer : MonoBehaviour
         created |= EnsureTexture(ref multiScatteringLut, MultiScatSize, MultiScatSize, GraphicsFormat.R16G16B16A16_SFloat, "Skyward MultiScattering LUT");
         EnsureTexture(ref skyViewLut, SkyViewWidth, SkyViewHeight, GraphicsFormat.R16G16B16A16_SFloat, "Skyward SkyView LUT");
         EnsureTexture(ref skyViewMoonLut, SkyViewWidth, SkyViewHeight, GraphicsFormat.R16G16B16A16_SFloat, "Skyward SkyView Moon LUT");
-        EnsureTexture(ref weatherMap, weatherResolution, weatherResolution, GraphicsFormat.R16G16_SFloat, "Skyward Weather Map");
+        EnsureTexture(ref weatherMap, weatherResolution, weatherResolution, GraphicsFormat.R16G16B16A16_SFloat, "Skyward Weather Map");
         if (created)
             staticLutsDirty = true;
 

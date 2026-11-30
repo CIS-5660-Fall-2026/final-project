@@ -169,7 +169,8 @@ float2 CurlNoise2D(float2 p, float t)
     return float2(dPdy, -dPdx) / (2.0 * e);
 }
 
-float2 WeatherMapProcedural(float2 xz, float time, float2 wind, float coverageSlider, float scale, float curlStrength)
+// x = coverage, y = cloud type (0 stratus -> 1 cumulonimbus), z = density multiplier input
+float3 WeatherMapProcedural(float2 xz, float time, float2 wind, float coverageSlider, float scale, float curlStrength, float typeBias)
 {
     float2 uv = (xz - wind * time) / scale;
     float evolve = time * 0.01;
@@ -183,8 +184,10 @@ float2 WeatherMapProcedural(float2 xz, float time, float2 wind, float coverageSl
     // cloud clusters instead of tiny round puffs.
     float w = saturate((PerlinFbm(float3(uv, evolve), 4) - 0.3) / 0.4);
     float coverage = saturate((w - (1.0 - coverageSlider)) * 4.0);
-    float type = saturate(GradientNoise(float3(uv * 0.35 + 7.3, evolve * 0.5)) + 0.5);
-    return float2(coverage, type);
+    float type = saturate(GradientNoise(float3(uv * 0.35 + 7.3, evolve * 0.5)) + 0.5 + typeBias);
+    // Low-frequency density variation, so some cloud regions are thick and dark and others thin and bright
+    float density = PerlinFbm(float3(uv * 0.6 - 3.1, evolve * 0.7 + 5.0), 2);
+    return float3(coverage, type, density);
 }
 
 // -------------------------------------------------------------------------------------

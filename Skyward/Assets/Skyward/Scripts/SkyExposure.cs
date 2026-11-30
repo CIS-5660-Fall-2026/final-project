@@ -15,6 +15,7 @@ using UnityEngine.Rendering.Universal;
 [RequireComponent(typeof(SkyController), typeof(SkyLUTRenderer))]
 public class SkyExposure : MonoBehaviour
 {
+    static readonly int OvercastId = Shader.PropertyToID("_SkyOvercast");
     public bool autoExposure = true;
     [Tooltip("Average sky luminance that maps to EV 0. Around the daytime sky luminance keeps the day look unchanged.")]
     public float targetLuminance = 1.2f;
@@ -120,7 +121,9 @@ public class SkyExposure : MonoBehaviour
     void ApplyAmbient(Vector3 skyRadiance)
     {
         float unitScale = controller.sunLightIntensity / Mathf.Max(controller.sunIntensity, 1e-3f);
-        Vector3 ambient = skyRadiance * (unitScale * Mathf.PI * ambientStrength);
+        // Under heavy weather (SkyController's _SkyOvercast) the clouds block most of the sky light
+        float overcast = Shader.GetGlobalFloat(OvercastId);
+        Vector3 ambient = skyRadiance * (unitScale * Mathf.PI * ambientStrength * Mathf.Lerp(1f, 0.45f, overcast));
         var color = new Color(ambient.x, ambient.y, ambient.z);
 
         RenderSettings.ambientMode = AmbientMode.Flat;

@@ -306,6 +306,128 @@ Overall the sky pass is about **230× faster** at high cloud coverage. The desig
 
 ---
 
+## Final Results
+
+![Skyward: volumetric clouds over the demo valley](img/final_day.jpg)
+
+**Demo video (2 min):** [img/final_demo.mp4](img/final_demo.mp4). It shows a sunset flythrough, a full day-night cycle, the four weather presets, the physically based and toon cloud modes, and every optimization switched off one by one.
+
+**Run it yourself:** open [`Skyward/`](Skyward/) in Unity 6.2 (6000.2.14f1), open `Assets/Scenes/SampleScene`, and press Play. The panel on the left controls everything, and **Play demo** replays the video's sequence. A WebGL build is not possible, because WebGL has no compute shaders.
+
+### The sky over a day
+
+| Sunset | Night |
+|---|---|
+| ![Sunset](img/final_sunset_17_9.jpg) | ![Night](img/final_night.jpg) |
+
+![Sunset flythrough](img/final_sunset.webp)
+
+*Sunset, 1.5x speed. The clouds' edges glow where they face the sun, and their undersides take on the warm light.*
+
+![Day-night cycle](img/final_daynight.webp)
+
+*A full day from dawn, 2x speed: the precomputed atmosphere, moon and stars, and automatic exposure.*
+
+### Weather
+
+Four presets blend into each other over a few seconds. Each preset is just a set of slider values (coverage, density, cloud type, wind, swirl, haze and cloud brightness), so any state in between is also valid weather. Heavy weather also darkens and greys the sky, the haze and the ambient light, so a storm darkens the whole scene, not only the clouds.
+
+![Clear, Cloudy, Overcast, Storm](img/final_presets.jpg)
+
+*Clear, Cloudy (top), Overcast, Storm (bottom). Same time of day and camera.*
+
+![Weather presets blending](img/final_weather.webp)
+
+*Clear → Cloudy → Overcast → Storm → Clear, 3x speed.*
+
+**Cloud type.** The weather map has three channels: where clouds are (coverage), what kind of cloud (type), and how thick (density). The **cloud type bias** slider pushes the whole sky towards flat stratus layers or tall cumulus towers:
+
+![Cloud type bias -1 vs +1](img/final_cloud_type.jpg)
+
+*Left: −1, flat layers. Right: +1, tall towers.*
+
+### Two looks from one density field
+
+The same cloud shapes can be shaded physically or in an anime style. The toon mode measures how much light reaches the visible part of each cloud and how high it is, then snaps the result to three flat tones with a bright rim, instead of the soft physically based falloff.
+
+![Physically based vs toon clouds](img/final_pbr_vs_toon.jpg)
+
+![Toggling the toon mode](img/final_toon.webp)
+
+### Debugging and performance tools
+
+![Debug views](img/final_debug.jpg)
+
+*The on-screen panel (left) shows each pass's GPU time and controls the time, weather and every optimization. Top right: the three atmosphere lookup textures. Bottom right: the weather map around the camera (red = coverage, green = type, blue = density).*
+
+Unity's GPU profiler cannot see URP passes, so each Skyward pass records its own GPU time. URP's full-screen pass cannot be timed this way, so its cost is measured by difference: the **Measure** button averages the frame with the sky pass on and then off. Final numbers at 1920×1080, Cloudy preset:
+
+| Pass | GPU time |
+|---|---|
+| Atmosphere lookup textures | 0.023 ms |
+| Weather map | 0.067 ms |
+| Clouds (half resolution) | 0.180 ms |
+| Full-screen composite (sky, sun, moon, stars, haze) | 0.053 ms |
+| **Total** | **0.32 ms** |
+
+The design doc's budget was 3 ms. Switching every optimization off brings the whole frame from **0.75 ms to 27.9 ms**:
+
+![Optimizations switched off one by one](img/final_optim.webp)
+
+*Low-res clouds, baked weather map, precomputed atmosphere and baked noise switched off in turn. Watch the GPU frame time in the panel.*
+
+### What changed in the final week
+- **A real demo scene.** A procedural valley (ridged-noise mountains, 10 km across), textured by height, slope and noise: lush and dry grass, bare dirt, rock and snow.
+- **Haze on the scene.** Distant mountains fade towards the sky color seen in the same direction. This is a cheap version of the planned aerial perspective volume.
+- **The missing core features from the design doc:** the weather map's density channel, the cloud type bias slider, runtime sliders for everything, and per-pass GPU timings.
+- **Stretch goals:** weather presets with smooth transitions, and the stylized cloud mode.
+- **A camera rig and a scripted demo**, plus a one-click tool that captures every screenshot in this section with the same camera and frozen clouds.
+
+## Post Mortem
+
+### How did it go?
+Well. Every core feature in the design doc shipped, and four and a half of the six stretch goals did too, more than the one or two I expected. The biggest surprise was performance. The design doc budgeted 3 ms; the final system costs about 0.3 ms, because a few precomputations removed almost all of the per-pixel work.
+
+The final-week polish followed the plan I set at Milestone 2 and my own review of the Milestone 2 build. I went through the design doc item by item and filled in the core features that were still missing. I also compared the screenshots against the reference images and fixed what looked wrong: the flat test scene, the sparse and thin clouds, the white horizon under a storm, and the speckled toon clouds.
+
+### Did I meet my goals?
+
+| Design doc item | Result |
+|---|---|
+| Atmosphere lookup textures (transmittance, multi-scattering, sky-view) | ✅ |
+| Time of day, sun light colored by the atmosphere | ✅ |
+| Procedural weather map: coverage, type, density, wind, curl noise | ✅ |
+| Sliders: coverage, cloud type bias, wind | ✅ |
+| Volumetric clouds on a spherical shell, baked 3D noise | ✅ (detail noise is 64³ instead of 32³; 32³ tiled visibly) |
+| Full lighting: Beer–Lambert, dual-lobe phase, powder, multi-scattering octaves, light march | ✅ |
+| Low-resolution clouds with blue noise | ✅ (half instead of quarter resolution: quarter saved only 0.05 ms and looked soft) |
+| Depth-aware upsample | Not needed: scenery is always in front of a cloud layer that starts 1.5 km up |
+| Debug UI, LUT and weather-map views, per-pass GPU timings | ✅ |
+| Stretch 1: temporal reprojection | ❌ |
+| Stretch 2: aerial perspective | ◐ a per-pixel distance haze, not a froxel volume |
+| Stretch 3: weather presets | ✅ |
+| Stretch 4: sky-driven ambient light / cloud shadows | ✅ / ❌ |
+| Stretch 5: stylized mode | ✅ |
+| Stretch 6: night sky | ✅ (plus automatic exposure, which was not planned) |
+
+### Pivots, and why
+- **Night and exposure before temporal reprojection.** Reprojection exists to make clouds cheaper, but they were already 25× under budget. A time-of-day system that went black for half of every cycle was a bigger problem, so the time went there.
+- **No cloud shadows.** Doing them properly means rendering the clouds' opacity from the sun's point of view into a shadow texture and sampling it in the terrain shader. That is new plumbing in URP's lighting, which I judged too risky for the last week.
+- **The demo scene got more attention than planned.** A flat test plane made the sky hard to judge. The final valley keeps the mountains low and far away so they give scale without hiding the clouds.
+
+### What I learned
+- **Measure before optimizing.** I expected the 3D noise to be the bottleneck. It was actually the small 2D weather map, recomputed hundreds of times per pixel. Baking it was the single biggest win (8.9 → 0.9 ms).
+- **Build your own tools when the engine's don't fit.** URP passes do not show up in Unity's GPU profiler, so I built timing markers, a measure-by-difference button, freeze controls and a one-click screenshot tool. They paid for themselves many times over.
+- **Small details decide whether it looks right.** The stars showing through distant clouds, the moon looking like a second sun, the bright horizon under a storm, the speckled toon clouds: each was a one-line cause that took real investigation to find.
+
+### If I had more time
+1. **Cloud shadows** on the terrain, which would also make storms darken the ground properly.
+2. **Temporal reprojection**, to remove the remaining fine grain and spend the saved time on more steps for sharper distant clouds.
+3. **A proper aerial perspective volume**, so haze responds to the sun direction and to clouds between the camera and the scenery.
+4. **Cloud ambient light from the sky-view texture** instead of a fixed blue tint.
+
+---
+
 <details>
 <summary>Original assignment instructions</summary>
 

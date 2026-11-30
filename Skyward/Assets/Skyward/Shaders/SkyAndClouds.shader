@@ -67,6 +67,8 @@ Shader "Skyward/SkyAndClouds"
             float  _SkySunIntensity;
             float  _DebugWeather;
             float  _DebugLUTs;
+            float  _AerialDistance;     // meters for scene geometry to lose ~63% of its own color to haze, 0 = off
+            float  _SkyOvercast;        // 0 = clear sky, 1 = storm: the sky and haze turn darker and grey
             float3 _SkyMoonDir;        // unit vector pointing towards the moon
             float3 _SkyMoonRadiance;    // moon tint * intensity
             float  _SkyStarIntensity;   // already faded out during the day
@@ -166,6 +168,14 @@ Shader "Skyward/SkyAndClouds"
                 return _SkyMoonRadiance * 3.0 * albedo * limb * edge;
             }
 
+            // Heavy weather: a clear-sky LUT stays bright blue/white under a storm deck, so darken and desaturate
+            // it (also the haze and the sky that distant clouds fade into, so the horizon doesn't glow white)
+            float3 OvercastSky(float3 c)
+            {
+                float luminance = dot(c, float3(0.2126, 0.7152, 0.0722));
+                return lerp(luminance.xxx, c, lerp(1.0, 0.25, _SkyOvercast)) * lerp(1.0, 0.45, _SkyOvercast);
+            }
+
             // Maps a screen uv inside rect (xy = min, zw = max) to [0, 1]
             float2 PanelUv(float2 uv, float4 rect)
             {
@@ -200,7 +210,7 @@ Shader "Skyward/SkyAndClouds"
                     // Rays slightly below the horizon (past the ground plane's edge) reuse the horizon color
                     float3 skyDir = normalize(float3(rd.x, max(rd.y, 0.0), rd.z));
                     float3 skyTransmittance;
-                    float3 sky = SkyRadiance(ro, skyDir, skyTransmittance);
+                    float3 sky = OvercastSky(SkyRadiance(ro, skyDir, skyTransmittance));
 
                     // Objects beyond the atmosphere: sun and moon disks (~0.5 degree radius) and stars,
                     // dimmed near the horizon by the atmosphere
@@ -221,13 +231,31 @@ Shader "Skyward/SkyAndClouds"
                     float fade = exp(-CloudEntryDistance(ro, rd) * 3e-5);
                     color = sky * lerp(1.0, clouds.a, fade) + clouds.rgb * fade + space * clouds.a;
                 }
-
-                // Debug: weather map around the camera (+-30 km) in a screen corner
-                if (_DebugWeather > 0.5 && uv.x < 0.3 && uv.y < 0.3)
+            #if defined(_SKY_LUT)
+                else if (_AerialDistance > 0.0)
                 {
-                    float2 xz = _WorldSpaceCameraPos.xz + (uv / 0.3 - 0.5) * 60000.0;
-                    float2 weather = WeatherMap(xz);
-                    color = float3(weather.x, weather.y * 0.6, 0.0);
+                    // Cheap aerial perspective on scene geometry: blend towards the sky color seen in the same
+                    // direction (at or above the horizon) as the distance grows, so far mountains fade into haze.
+                    float3 worldPos = ComputeWorldSpacePosition(uv, depth, UNITY_MATRIX_I_VP);
+                    float3 toPoint = worldPos - _WorldSpaceCameraPos;
+                    float dist = length(toPoint);
+                    float3 hazeDir = normalize(float3(toPoint.x, max(toPoint.y, 0.0), toPoint.z));
+                    float3 unusedTransmittance;
+                    // Under a storm deck the air near the ground is in the clouds' shadow: darker than the open sky
+                    float3 hazeColor = OvercastSky(SkyRadiance(ro, hazeDir, unusedTransmittance)) * lerp(1.0, 0.55, _SkyOvercast);
+                    float visibility = exp(-dist / _AerialDistance);
+                    color = color * visibility + hazeColor * (1.0 - visibility);
+                }
+            #endif
+
+                // Debug: weather map around the camera (+-30 km) in the bottom-right corner, clear of the HUD panel
+                const float4 weatherRect = float4(0.72, 0.02, 0.98, 0.26);
+                if (_DebugWeather > 0.5 && all(uv >= weatherRect.xy) && all(uv <= weatherRect.zw))
+                {
+                    float2 xz = _WorldSpaceCameraPos.xz + (PanelUv(uv, weatherRect) - 0.5) * 60000.0;
+                    // red = coverage, green = cloud type, blue = density
+                    float3 weather = WeatherMap(xz);
+                    color = float3(weather.x, weather.y * 0.6, weather.z * 0.6);
                 }
 
                 // Debug: atmosphere LUTs in the top-right corner (sky-view and multi-scattering are scaled by the
