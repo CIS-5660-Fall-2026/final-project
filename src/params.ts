@@ -92,11 +92,11 @@ export function defaultParams(): Params {
         // Overshooting tops rise 1-3 km above the anvil for 15-60 min (Nyassor et al. 2022).
         burstRate: 1,
         burstLifeMin: 33,
-        burstSizeKm: 9,
-        overshootKm: 2,
+        burstSizeKm: 14,
+        overshootKm: 1.2,
         // Nyassor et al. measured 30-55 km wavelengths and 70-90 m/s in airglow at ~87 km altitude,
         // not at cloud top; the speed is lowered so the rings stay on screen for a few seconds.
-        ringAmpKm: 0.3,
+        ringAmpKm: 0,
         ringWavelengthKm: 39,
         ringSpeed: 18,
         detailScaleKm: 18,
@@ -142,7 +142,7 @@ export const PRESETS: Record<string, Partial<Params>> = {
     // frequent overshooting tops, little shear.
     'Super typhoon': {
         deltaPhPa: 90, latitudeDeg: 18, shearMs: 2, eyeRatio: 0.55, outflowSpeed: 10,
-        bandStrength: 0.8, cdoRadiusKm: 650, burstRate: 3, overshootKm: 2.5,
+        bandStrength: 0.8, cdoRadiusKm: 650, burstRate: 3, overshootKm: 1.6,
         eyeSides: 6, eyePolygon: 0.35,
     },
 };

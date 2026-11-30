@@ -124,12 +124,14 @@ fn advectedDetail(p: vec2f, rKm: f32, extra: vec2f, psiTurb: f32) -> f32 {
 }
 
 // Overshooting tops and the gravity waves they launch, as cloud-top height (km).
-//  x: the dome of each top while its updraft lasts. The coarse field already holds the broad
+//  x: the top of each burst while its updraft lasts. The coarse field already holds the broad
 //     lift (advect.cs.wgsl, alpha channel), which is too blurred at ~3 km per texel to show the
-//     lumpy "cauliflower" surface of the dome; that surface is added here and turns with the flow.
-//  y: concentric rings spreading out from each top at U.ringSpeed (Nyassor et al. 2022). Rings are
-//     emitted for as long as the updraft lasts, so each burst sends out a packet of about
-//     life * speed / wavelength crests whose amplitude falls off like a cylindrical wave.
+//     lumpy "cauliflower" surface; that surface is added here and turns with the flow. It is a
+//     loose cluster of lumps inside a noise-warped outline, so a top reads as rough bumps poking
+//     through the cirrus rather than as a round dome.
+//  y: rings spreading out from each top at U.ringSpeed (Nyassor et al. 2022), emitted for as long
+//     as the updraft lasts, with a cylindrical falloff. Noise around each burst keeps only broken
+//     arcs of them, so no full circle ever shows. Off by default (U.ringAmpKm = 0).
 fn burstDetail(p: vec2f) -> vec2f {
     var dome = 0.0;
     var rings = 0.0;
@@ -142,19 +144,28 @@ fn burstDetail(p: vec2f) -> vec2f {
 
         let rb = U.burstSizeKm * b.size;
         let env = burstEnvelope(b);
-        if (env > 0.0 && d < rb) {
-            let q = rot2(rel, -b.spin) / (0.3 * rb) + vec2f(b.seed, 0.37 * b.seed);
-            let lumps = 0.65 * (1.0 - worley(q)) + 0.35 * (1.0 - worley(2.3 * q + vec2f(7.1, 3.3)));
-            let s = 1.0 - (d * d) / (rb * rb);
-            dome += env * b.strength * s * s * (0.35 + 0.65 * lumps);
+        if (env > 0.0 && d < 1.6 * rb) {
+            // Outline: the distance is measured in noise-warped coordinates that turn with the
+            // burst, so the footprint is a blob of its own shape.
+            let local = rot2(rel, -b.spin) / rb;
+            let seedOff = vec2f(b.seed, 0.37 * b.seed);
+            let warp = vec2f(gnoise(1.3 * local + seedOff), gnoise(1.3 * local + seedOff + vec2f(17.1, 5.3)));
+            let dw = length(local + 0.6 * warp);
+            let s = max(1.0 - dw * dw, 0.0);
+            // Surface: cauliflower lumps with gaps between them.
+            let lumps = cauliflower(local / 0.3 + seedOff);
+            dome += env * b.strength * s * s * smoothstep(0.15, 0.75, lumps);
         }
 
         let front = kmPerS * b.age;
         let tail = kmPerS * max(b.age - b.life, 0.0);
-        if (d < front && d > tail && d < RING_RANGE_KM) {
+        if (U.ringAmpKm > 0.0 && d < front && d > tail && d < RING_RANGE_KM) {
             let packet = smoothstep(0.0, 0.5 * lam, front - d) * smoothstep(0.0, 0.5 * lam, d - tail);
             let fade = (1.0 - smoothstep(0.5 * RING_RANGE_KM, RING_RANGE_KM, d)) * inverseSqrt(1.0 + d / lam);
-            rings += b.strength * packet * fade * sin(2.0 * PI * (d - front) / lam);
+            // Noise on a circle around the burst (no seam), drifting outward with the packet.
+            let dir = rel / max(d, 1e-3);
+            let arcs = smoothstep(0.05, 0.35, gnoise(1.6 * dir + vec2f(1.7 * b.seed, d / (4.0 * lam))));
+            rings += b.strength * packet * fade * arcs * sin(2.0 * PI * (d - front) / lam);
         }
     }
     return vec2f(dome, rings);
@@ -335,8 +346,8 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     }
 
     // Streaks on the deck. Convective cloud is lumpy rather than streaked, and an active top
-    // stands clear of the deck, so the streaks fade out over both.
-    let underDeck = (1.0 - 0.85 * clamp(2.0 * burst.x, 0.0, 1.0)) * (1.0 - 0.6 * cellMask);
+    // stands above it, so the streaks fade over both (over a top only partly, along its lumps).
+    let underDeck = (1.0 - 0.5 * clamp(2.0 * burst.x, 0.0, 1.0)) * (1.0 - 0.6 * cellMask);
     let bump = clamp(2.2 * base, -1.2, 1.2);
     h += U.detailStrength * highMask * underDeck * mix(bump, terraced(bump, 0.45), U.terrace);
 
