@@ -53,13 +53,16 @@ export class Segment extends Entity {
   //   this.suspend(_dt);
   // }
 
-  suspend(dt: number, damping = 8, angdamp = 10){
-    const force = mul(GRAVITY, 0.94*dt*this.rigidBody.mass());
+  suspend(dt: number, damping = 8, angdamp = 10) {
+    const force = mul(GRAVITY, 0.94 * dt * this.rigidBody.mass());
     const v = this.rigidBody.linvel();
-    force.x += v.x*damping*dt*this.rigidBody.mass();
-    force.y += v.y*damping*dt*this.rigidBody.mass();
-    this.rigidBody.applyImpulse(sub({x:0,y:0},force),true);
+    force.x += v.x * damping * dt * this.rigidBody.mass();
+    force.y += v.y * damping * dt * this.rigidBody.mass();
+    this.rigidBody.applyImpulse(sub({ x: 0, y: 0 }, force), true);
     const o = this.rigidBody.angvel();
-    this.rigidBody.applyTorqueImpulse(-o*angdamp*dt*this.rigidBody.effectiveAngularInertia(),true)
+    this.rigidBody.applyTorqueImpulse(
+      -o * angdamp * dt * this.rigidBody.effectiveAngularInertia(),
+      true,
+    );
   }
 }

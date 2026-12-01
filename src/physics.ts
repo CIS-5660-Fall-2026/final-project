@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { CreatureJoint } from './creature';
 
 export const FIXED_DT = 1 / 60;
-export const GRAVITY = {x:0, y: -10};
+export const GRAVITY = { x: 0, y: -10 };
 export type Vec2 = { x: number; y: number };
 
 export const Layer = {

@@ -23,7 +23,9 @@ export function linkSegments(engine: Engine, a: Segment, b: Segment, worldA: Vec
   if (!a.creature) creature.addSegment(a);
   if (!b.creature) creature.addSegment(b);
 
-  return creature.connect(a, b,
+  return creature.connect(
+    a,
+    b,
     worldToLocal(a.rigidBody, worldA),
     worldToLocal(b.rigidBody, worldB),
     -a.rigidBody.rotation() + b.rigidBody.rotation(),
