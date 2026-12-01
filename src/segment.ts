@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { Entity, flat, ColliderShape } from './entity';
 import type { Engine } from './engine';
 import type { Creature } from './creature';
-import { GRAVITY, groups, Layer } from './physics';
+import { GRAVITY, groups, Layer, mul, sub } from './physics';
 
 export interface SegmentOptions {
   x: number;
@@ -48,11 +48,18 @@ export class Segment extends Entity {
     this.createCollider(cd);
   }
 
-  suspend(dt: number, damping = 0.4){
-    const force = GRAVITY;
+  // fixedUpdate(_dt: number): void {
+  //   super.fixedUpdate(_dt);
+  //   this.suspend(_dt);
+  // }
+
+  suspend(dt: number, damping = 8, angdamp = 10){
+    const force = mul(GRAVITY, 0.94*dt*this.rigidBody.mass());
     const v = this.rigidBody.linvel();
-    force.x -= v.x*damping*dt*this.rigidBody.mass();
-    force.y -= v.y*damping*dt*this.rigidBody.mass();
-    this.rigidBody.applyImpulse(force,true);
+    force.x += v.x*damping*dt*this.rigidBody.mass();
+    force.y += v.y*damping*dt*this.rigidBody.mass();
+    this.rigidBody.applyImpulse(sub({x:0,y:0},force),true);
+    const o = this.rigidBody.angvel();
+    this.rigidBody.applyTorqueImpulse(-o*angdamp*dt*this.rigidBody.effectiveAngularInertia(),true)
   }
 }
