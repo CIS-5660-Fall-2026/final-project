@@ -4,6 +4,7 @@ import { ColliderShape } from '../entity';
 import { linkSegments } from '../link';
 import { Vec2 } from '../physics';
 import { Segment } from '../segment';
+import { genRock } from '../systems/limbgen';
 import { boundingRadius } from './placement';
 
 export class CreatureGenerator {
@@ -23,7 +24,7 @@ export class CreatureGenerator {
     for (let i = 0; i < N; i++) {
       const r = baseR * (1 - i * 0.04);
 
-      const shape : ColliderShape = { type: 'circle', radius: r };
+      const shape : ColliderShape = genRock();
       const pos = prev ? this.nextPosition(prev, shape, spacing) : startPos;
 
       const seg = this.engine.add(
