@@ -19,7 +19,7 @@ A real-time WebGPU world of snowy mountains, grass and a day-night sky, ray-marc
 - **Training:** finite-difference normals instead of double backward made training 13× faster.
 
 ### Contents
-[Gallery](#gallery) · [What is new](#what-is-new-since-milestone-2) · [Quality](#quality) · [Performance](#performance) · [How to run](#how-to-run) · [Repository layout](#repository-layout) · [Post mortem](#post-mortem) · [Design doc and milestones](#course-history)
+[Gallery](#gallery) · [Inspiration](#inspiration) · [What is new](#what-is-new-since-milestone-2) · [Quality](#quality) · [Performance](#performance) · [How to run](#how-to-run) · [Repository layout](#repository-layout) · [Post mortem](#post-mortem) · [Design doc and milestones](#course-history)
 
 ## Final Submission
 
@@ -49,6 +49,11 @@ One day in the same place: the sun rises, crosses the sky and sets, and the star
 
 Every shot can be reproduced from the URL, for example the sunset above:
 `?view=-160,35,230,1.212,-0.06&time=0.742`. The options are `view=x,y,z,yaw,pitch` (camera), `time=` (fixed time of day in [0, 1)), `scale=` (render scale), `fly=1` (start the fly-through), `grass=0` and `ui=0` (hide the panel).
+
+### Inspiration
+The look comes from two places I photographed: the snowy peaks and dark pine forests around Copper Mountain, Colorado, on a road trip in May 2026, and the green hills above the lake at Del Valle Regional Park in the San Francisco Bay Area in spring 2025. Left: my photos. Right: the renderer.
+
+![My photos of Copper Mountain and Del Valle next to rendered views](images/final_inspiration.jpg)
 
 ### What is new since Milestone 2
 - **Hash-grid neural rocks.** Each rock species is now a multi-resolution hash grid (12 levels, 2^15 entries per level, 2 features each, resolutions 4 to 256 over the training box) followed by a small 24→32→32→1 SiLU MLP, as in Instant-NGP. Grid features are blended with *smoothstep* weights instead of trilinear ones, so the SDF gradient (the shading normal) stays continuous across cell faces. The WGSL evaluator matches PyTorch to within 1.3e-6.
