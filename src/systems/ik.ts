@@ -96,9 +96,9 @@ export class IKSystem implements Ticks {
       return null;
     }
     return Math.atan2(
-      -r_arm.x * r_target.y + r_arm.y * r_target.x,
-      dot(r_arm, r_target)
-    );
+  r_arm.x * r_target.y - r_arm.y * r_target.x,
+  dot(r_arm, r_target),
+);
   }
 
   private solve(chain: TreeNode[], target: Vec2) {
@@ -106,8 +106,9 @@ export class IKSystem implements Ticks {
     if (n < 2) return;
 
     // copy of all the world positions of the joints
-    const jointworldoffset = chain.slice(1).map((c)=>c.segment.rigidBody.rotation());
-    const angles = chain.slice(1).map((c) => c.parentJoint?.flipped ? -c.parentJoint?.joint.angle : c.parentJoint?.joint.angle);
+    const jointworldoffset = chain.map((c)=>c.segment.rigidBody.rotation());
+    const angles = chain.slice(1).map((c) =>
+  c.parentJoint!.flipped ? c.parentJoint!.joint.angle : -c.parentJoint!.joint.angle);
     // angles.pop();//first one is aalways null
     const eff = localToWorld(chain[n - 1].segment.rigidBody, this.effectorLocal);
     const pivots: Vec2[] = chain.slice(1).map((c, i) => this.pivotWorld(c)).concat([eff]);    
@@ -116,8 +117,9 @@ export class IKSystem implements Ticks {
     for (let it = 0; it < this.iterations; it++) {
       for (let i = n - 2; i >= 0; i--) {
         const p = pivots[i];
-        const newhead = this.faceTarget(target, p, pivots[n-1]) ?? 0;
-        const delta = 0.4 * newhead;
+        const want = 0.4 * (this.faceTarget(target, p, pivots[n - 1]) ?? 0);
+  const next = clamp(angles[i] + want, -1.5, 1.5);
+  const delta = next - angles[i];
 
         // everything downstream of joint i rotates about it
         const c = Math.cos(delta), s = Math.sin(delta);
@@ -132,8 +134,7 @@ export class IKSystem implements Ticks {
 
     for (let i = 0; i < n - 1; i++) {
       const oj = chain[i + 1].parentJoint!;
-      const rel = oj.flipped ? -angles[i] : angles[i];
-
+      const rel = oj.flipped ? angles[i] : -angles[i];
       oj.joint.targetAngle = rel;
 }
   }
