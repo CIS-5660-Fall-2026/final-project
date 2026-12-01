@@ -7,6 +7,7 @@ import {
     UNIFORM_FLOATS, type Params,
 } from './params';
 import { isBuiltInPreset, loadUserPresets, storeUserPresets } from './presets';
+import { viewHelpHtml, viewHelpKey } from './viewHelp';
 import { advectWGSL, heightfieldWGSL, renderWGSL } from './shaders/shaders';
 
 // Storm hours simulated quickly after a reset, so the cloud shield has time to spread out.
@@ -481,6 +482,8 @@ async function main() {
     // ------------------------------------------------------------ frame loop
 
     const hud = document.getElementById('hud') as HTMLDivElement;
+    const viewHelp = document.getElementById('viewHelp') as HTMLDivElement;
+    let shownHelp = '';
     let stormTime = 0;
     let simTime = 0;        // storm time the coarse simulation has reached
     let last = performance.now();
@@ -621,6 +624,13 @@ async function main() {
         if (hudTimer > 0.25) {
             hudTimer = 0;
             updateHud(sizedParams(params));
+        }
+        // The legend of a debug view, rewritten only when its text would change.
+        const helpKey = viewHelpKey(params);
+        if (helpKey !== shownHelp) {
+            shownHelp = helpKey;
+            viewHelp.innerHTML = viewHelpHtml(params);
+            viewHelp.hidden = viewHelp.innerHTML === '';
         }
         requestAnimationFrame(frame);
     }
