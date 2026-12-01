@@ -87,7 +87,8 @@ export class Gui {
     jointDisplay: true,
     heatmap: false,
     simulationSpeed: 1,
-    heatMetric : 'mass' as HeatMetric
+    heatMetric : 'mass' as HeatMetric,
+    forceCompensation:true
 
   };
   readonly gui = new GUI();
@@ -107,5 +108,6 @@ export class Gui {
     
     const fphysics = this.gui.addFolder('Physics');
     fphysics.add(this.inputs, 'simulationSpeed', 0, 2.5, 0.005);
+    fphysics.add(this.inputs,'forceCompensation');
   }
 }

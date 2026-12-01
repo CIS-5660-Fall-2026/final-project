@@ -45,7 +45,7 @@ class ExampleLevel implements UiTicks, Ticks {
           y: 0,
           shape: { type: 'circle', radius: r },
           color: palette[i % palette.length],
-          density: i == 0 ? 100 : 1
+          density: i == 0 ? 3 : 1
         }),
       );
       creature.addSegment(seg);

@@ -27,7 +27,7 @@ export class Physics {
   private availableCreatureBits = 0xfffc; // Bits 2–15 available
 
   private constructor() {
-    this.world = new RAPIER.World({ x: 0, y: -9.8 });
+    this.world = new RAPIER.World({ x: 0, y: 0 });
     this.world.timestep = FIXED_DT;
   }
 
@@ -111,11 +111,11 @@ export class Physics {
   private accJ: number[] = [];
 
   solveJoints(
-    dt: number,
-    joints: CreatureJoint[],
-    maxTorque: number = 500.0,
-    maxRelAngVel = 300.0,
-  ) {
+  dt: number,
+  joints: CreatureJoint[],
+  maxTorque: number = 500.0,
+  maxRelAngVel = 300.0,
+): number[] {
     let i = 0;
     // Target angular velocities
     for (const { segA, segB, targetAngle, angle, stiffness, damping } of joints) {
@@ -165,6 +165,7 @@ export class Physics {
         a.applyTorqueImpulse(-J, true);
       }
     }
+    return this.accJ.slice(0, joints.length);
   }
 }
 

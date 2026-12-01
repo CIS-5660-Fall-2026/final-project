@@ -5,6 +5,7 @@ import type { Vec2 } from './physics';
 import { Layer, groups } from './physics';
 import { Skeleton } from './skeleton';
 import { IKSystem } from './systems/ik';
+import { RootCompensation } from './systems/rootCompensation';
 
 export interface CreatureJoint {
   joint: RAPIER.ImpulseJoint;
@@ -51,6 +52,7 @@ export class Creature implements Ticks {
   readonly collisionBit: number;
   readonly skeleton: Skeleton;
   readonly ikSolver : IKSystem;
+  readonly rootCompensation: RootCompensation;
 
   straightenStiffness = 20000.0;
   straightenDamping = 1.5;
@@ -64,6 +66,7 @@ export class Creature implements Ticks {
     this.collisionBit = engine.physics.allocateCreatureGroup();
     this.skeleton = new Skeleton();
     this.ikSolver = new IKSystem(this.engine, this.skeleton);
+    this.rootCompensation = new RootCompensation(this);
   }
 
   addSegment(seg: Segment): Segment {
@@ -144,8 +147,14 @@ export class Creature implements Ticks {
   }
   fixedUpdate(dt: number) {
     if (this.dontTick || dt <= 0) return;
-    //this.updateJointAngles();   moved to engine so it happens before IK, debug, etc.
-    this.engine.physics.solveJoints(dt, this.joints, this.maxJointTorque, this.maxRelAngVel);
+    const impulses = this.engine.physics.solveJoints(
+      dt,
+      this.joints,
+      this.maxJointTorque,
+      this.maxRelAngVel,
+    )
+    if(this.engine.gui.inputs.forceCompensation)
+      this.rootCompensation.apply(this.joints, impulses);
   }
 
   absorb(other : Creature){
