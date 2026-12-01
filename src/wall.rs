@@ -1,22 +1,47 @@
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
+use bevy_inspector_egui::bevy_egui::{EguiContexts, EguiPrimaryContextPass, egui};
 use noise_functions::{Noise, Value};
 
 use crate::spline::build_curve;
 
-pub const DEFAULT_WALL_HEIGHT: f32 = 4.;
-const COLUMNS_PER_POINT: usize = 2;
-const ROW_HEIGHT: f32 = 0.5;
-const WALL_THICKNESS: f32 = 0.4;
-const RANDOM_THICKNESS: f32 = 0.8;
-const BRICK_RANDOM_OFFSET: f32 = 0.4;
-const BRICK_RANDOM_ROTATION: f32 = 0.02;
-const BRICK_GAP: f32 = 0.02;
-const BEVEL: f32 = 0.04;
-const MERLONS: bool = true;
-const MERLON_RATIO: usize = 2;
-const WORLD_HEIGHT_ROWS: bool = true;
+#[derive(Resource, Reflect, Clone)]
+pub struct WallSettings {
+    pub wall_height: f32,
+    pub column_density: usize,
+    pub row_height: f32,
+    pub thickness: f32,
+    pub random_thickness: f32,
+    pub brick_offset: f32,
+    pub brick_rotation: f32,
+    pub brick_gap: f32,
+    pub brick_bevel: f32,
+    pub brick_color: [u8; 3], // sRGB
+    pub merlons: bool,
+    pub merlon_ratio: usize,
+    pub world_height_rows: bool
+}
+
+impl Default for WallSettings {
+    fn default() -> Self {
+        Self {
+            wall_height: 4.,
+            column_density: 2,
+            row_height: 0.5,
+            thickness: 0.4,
+            random_thickness: 0.8,
+            brick_offset: 0.4,
+            brick_rotation: 0.02,
+            brick_gap: 0.02,
+            brick_bevel: 0.05,
+            brick_color: [140, 140, 128],
+            merlons: true,
+            merlon_ratio: 2,
+            world_height_rows: true,
+        }
+    }
+}
 
 #[derive(Component, Reflect)]
 #[reflect(Component)]
@@ -24,7 +49,7 @@ pub struct Wall {
     pub id: u32,
     pub seed: u32,
     pub control_points: Vec<Vec3>,
-    pub height: f32,
+    pub settings: WallSettings,
 }
 
 #[derive(Resource, Default)]
@@ -43,24 +68,27 @@ impl Plugin for WallPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ActiveWall>()
             .init_resource::<NextWallId>()
+            .init_resource::<WallSettings>()
             .register_type::<Wall>()
-            .add_systems(Update, build_wall_bricks);
+            .add_systems(Update, build_wall_bricks)
+            .add_systems(EguiPrimaryContextPass, wall_settings_ui);
     }
 }
 
-fn random_brick_offset(seed: u32, k: usize, row: i32) -> f32 {
-    0.5 + Value.seed(seed as i32).sample2([k as f32, row as f32]) * BRICK_RANDOM_OFFSET
+fn random_brick_offset(seed: u32, k: usize, row: i32, amount: f32) -> f32 {
+    0.5 + Value.seed(seed as i32).sample2([k as f32, row as f32]) * amount
 }
 
 fn get_brick_points(wall: &Wall) -> Vec<Transform> {
+    let s = &wall.settings;
     let Some(curve) = build_curve(&wall.control_points) else {
         return Vec::new();
     };
     let dots: Vec<Vec3> = curve
-        .iter_positions(wall.control_points.len() * COLUMNS_PER_POINT)
+        .iter_positions(wall.control_points.len() * s.column_density)
         .collect();
 
-    let dh = ROW_HEIGHT;
+    let dh = s.row_height;
     let last = dots.len() - 1;
 
     // new noise seed when a new point is drawn
@@ -68,23 +96,23 @@ fn get_brick_points(wall: &Wall) -> Vec<Transform> {
 
     let mut out = Vec::new();
     for i in 0..dots.len() {
-        let merlon = (MERLONS && i % (MERLON_RATIO + 1) != MERLON_RATIO) as i32;
+        let merlon = (s.merlons && i % (s.merlon_ratio + 1) != s.merlon_ratio) as i32;
 
-        let (base, first_row, last_row) = if WORLD_HEIGHT_ROWS {
+        let (base, first_row, last_row) = if s.world_height_rows {
             // brick rows at fixed world space heights
             let ground = dots[i.max(1) - 1].y.min(dots[i].y).min(dots[(i + 1).min(last)].y);
             let first_row = (ground / dh).floor() as i32;
-            let last_row = ((((dots[i].y + wall.height) / dh).round() as i32) + merlon).max(first_row + 1);
+            let last_row = ((((dots[i].y + s.wall_height) / dh).round() as i32) + merlon).max(first_row + 1);
             (0., first_row, last_row)
         } else {
             // rows stack on top of terrain per point
-            let rows = ((wall.height / dh).round() as i32).max(1) + merlon;
+            let rows = ((s.wall_height / dh).round() as i32).max(1) + merlon;
             (dots[i].y, 0, rows)
         };
 
         for row in first_row..last_row {
-            let start = if i == 0 { dots[i] } else { dots[i - 1].lerp(dots[i], random_brick_offset(seed, i - 1, row)) };
-            let end = if i == last { dots[i] } else { dots[i].lerp(dots[i + 1], random_brick_offset(seed, i, row)) };
+            let start = if i == 0 { dots[i] } else { dots[i - 1].lerp(dots[i], random_brick_offset(seed, i - 1, row, s.brick_offset)) };
+            let end = if i == last { dots[i] } else { dots[i].lerp(dots[i + 1], random_brick_offset(seed, i, row, s.brick_offset)) };
 
             let span = end - start;
             let flat = Vec3::new(span.x, 0., span.z);
@@ -92,15 +120,15 @@ fn get_brick_points(wall: &Wall) -> Vec<Transform> {
             let center = start.midpoint(end);
 
             let y = base + (row as f32 + 0.5) * dh;
-            let thick_scale = WALL_THICKNESS * (1.0 + RANDOM_THICKNESS * (random_brick_offset(seed, i, row) - 0.5));
-            let yaw = Value.seed((seed as i32).wrapping_add(1)).sample2([i as f32, row as f32]) * BRICK_RANDOM_ROTATION;
+            let thick_scale = s.thickness * (1.0 + s.random_thickness * (random_brick_offset(seed, i, row, s.brick_offset) - 0.5));
+            let yaw = Value.seed((seed as i32).wrapping_add(1)).sample2([i as f32, row as f32]) * s.brick_rotation;
             out.push(
                 Transform::from_translation(Vec3::new(center.x, y, center.z))
                     .looking_to(Quat::from_rotation_y(yaw) * flat, Vec3::Y)
                     .with_scale(Vec3::new(
                         thick_scale,
                         dh,
-                        (length - BRICK_GAP).max(0.01),
+                        (length - s.brick_gap).max(0.01),
                     )),
             );
         }
@@ -175,38 +203,70 @@ fn beveled_cube(bevel: f32) -> Mesh {
     mesh
 }
 
+#[derive(Component)]
+struct BrickAssets {
+    mesh: Handle<Mesh>,
+    material: Handle<StandardMaterial>,
+}
+
 fn build_wall_bricks(
     mut cmds: Commands,
-    walls: Query<(Entity, &Wall), Changed<Wall>>,
+    walls: Query<(Entity, &Wall, Option<&BrickAssets>), Changed<Wall>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    mut brick: Local<Option<(Handle<Mesh>, Handle<StandardMaterial>)>>,
 ) {
-    // mesh and material shared by all bricks
-    let (cube, material) = brick
-        .get_or_insert_with(|| {
-            (
-                meshes.add(beveled_cube(BEVEL)),
-                materials.add(StandardMaterial {
-                    base_color: Color::srgb(0.55, 0.55, 0.5),
+    for (wall_entity, wall, assets) in &walls {
+        let (mesh, material) = match assets {
+            Some(a) => (a.mesh.clone(), a.material.clone()),
+            None => {
+                let [r, g, b] = wall.settings.brick_color;
+                let mesh = meshes.add(beveled_cube(wall.settings.brick_bevel));
+                let material = materials.add(StandardMaterial {
+                    base_color: Color::srgb_u8(r, g, b),
                     ..default()
-                }),
-            )
-        })
-        .clone();
+                });
+                cmds.entity(wall_entity).insert(BrickAssets {
+                    mesh: mesh.clone(),
+                    material: material.clone(),
+                });
+                (mesh, material)
+            }
+        };
 
-    for (wall_entity, wall) in &walls {
         cmds.entity(wall_entity)
             .despawn_related::<Children>() // remove the old bricks
             .insert_if_new((Transform::default(), Visibility::default())); // lets it act as a parent
 
         for transform in get_brick_points(wall) {
             cmds.spawn((
-                Mesh3d(cube.clone()),
+                Mesh3d(mesh.clone()),
                 MeshMaterial3d(material.clone()),
                 transform,
                 ChildOf(wall_entity),
             ));
         }
     }
+}
+
+fn wall_settings_ui(mut contexts: EguiContexts, mut settings: ResMut<WallSettings>) -> Result {
+    let s = &mut *settings;
+    egui::Window::new("Tinier Glade").show(contexts.ctx_mut()?, |ui| {
+        ui.add(egui::Slider::new(&mut s.wall_height, 0.5..=20.0).text("Height"));
+        ui.add(egui::Slider::new(&mut s.column_density, 1..=8).text("Column Density"));
+        ui.add(egui::Slider::new(&mut s.row_height, 0.1..=2.0).text("Row Height"));
+        ui.add(egui::Slider::new(&mut s.thickness, 0.1..=2.0).text("Thickness"));
+        ui.add(egui::Slider::new(&mut s.random_thickness, 0.0..=2.0).text("Thickness Variation"));
+        ui.add(egui::Slider::new(&mut s.brick_offset, 0.0..=0.5).text("Brick Offset"));
+        ui.add(egui::Slider::new(&mut s.brick_rotation, 0.0..=0.3).text("Brick Rotation"));
+        ui.add(egui::Slider::new(&mut s.brick_gap, 0.0..=0.2).text("Brick Gap"));
+        ui.add(egui::Slider::new(&mut s.brick_bevel, 0.01..=0.2).text("Brick Bevel"));
+        ui.horizontal(|ui| {
+            ui.color_edit_button_srgb(&mut s.brick_color);
+            ui.label("Wall Color");
+        });
+        ui.checkbox(&mut s.merlons, "Merlons");
+        ui.add(egui::Slider::new(&mut s.merlon_ratio, 1..=6).text("Merlon Ratio"));
+        ui.checkbox(&mut s.world_height_rows, "World Row Height");
+    });
+    Ok(())
 }
