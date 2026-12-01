@@ -19,8 +19,9 @@ For my final project, I created an interactive flow-field painting generator usi
 ### Painting Process
 
 <p align="center"><img src="result/process.gif" width="80%"></p>
+<p align="center"><img src="result/process2.gif" width="80%"></p>
 
-The animation above shows how particle trails gradually accumulate to form a painting.
+The animations above show how particle trails gradually accumulate to form a painting.
 
 ### Interaction
 
@@ -54,6 +55,16 @@ For most of these results, I used the curl noise field with noiseScale between 2
 | ![](result/f0.png) | ![](result/f1.png) | ![](result/f2.png) |
 
 I added subjectFocus to improve the separation between the subject and background. It reduces stroke density and lightens colors in low-detail regions, preventing the background from becoming too visually dominant. showFocus visualizes the estimated focus map as a red overlay.
+
+### Parameters
+
+| Curl | Perlin |
+|---|---|
+| ![](result/ref.png) | ![](result/perlin.png) |
+
+| noiseScale = 4020 | noiseScale = 900 |
+|---|---|
+| ![](result/ref.png) | ![](result/smallnoisescale.png) |
 
 ### How It Works
 
