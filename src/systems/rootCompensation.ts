@@ -77,57 +77,42 @@ export class RootCompensation {
 
       const com = body.worldCom();
 
-      // Jacobian of root rotation about the root COM.
       const rx = com.x - rootCom.x;
       const ry = com.y - rootCom.y;
       const rootThetaX = -ry;
       const rootThetaY = rx;
 
-      // Jacobians of this body's position and rotation
-      // with respect to each ancestor joint angle.
       const jvX = new Float64Array(n);
       const jvY = new Float64Array(n);
+      const onPath = new Uint8Array(n);
 
-      const path = paths.get(node)!;
-
-      const jw = new Float64Array(n);
-
-    for (const edge of path) {
+      for (const edge of paths.get(node)!) {
         const index = jointIndices.get(edge.joint);
         if (index === undefined) continue;
 
         const parentBody = edge.parent.segment.rigidBody;
         const anchor =
-            edge.joint.segA === edge.parent.segment
+        edge.joint.segA === edge.parent.segment
             ? edge.joint.anchorA
             : edge.joint.anchorB;
 
         const pivot = localToWorld(parentBody, anchor);
 
+        onPath[index] = 1;
         jvX[index] = -(com.y - pivot.y);
         jvY[index] = com.x - pivot.x;
-        jw[index] = 1;
-        }
-
-      // B = root/joint coupling.
-      for (let j = 0; j < n; j++) {
-        B[0][j] += mass * jvX[j];
-        B[1][j] += mass * jvY[j];
-        B[2][j] +=
-            mass * (rootThetaX * jvX[j] + rootThetaY * jvY[j]) +
-            inertia * jw[j];
       }
 
-      // D = joint/joint mass matrix.
       for (let j = 0; j < n; j++) {
-        if (jvX[j] === 0 && jvY[j] === 0) continue;
+        if (!onPath[j]) continue;
+
+        B[0][j] += mass * jvX[j];
+        B[1][j] += mass * jvY[j];
+        B[2][j] += mass * (rootThetaX * jvX[j] + rootThetaY * jvY[j]) + inertia;
 
         for (let k = 0; k < n; k++) {
-          if (jvX[k] === 0 && jvY[k] === 0) continue;
-
-          D[j][k] +=
-            mass * (jvX[j] * jvX[k] + jvY[j] * jvY[k]) +
-            inertia * jw[j] * jw[k];
+          if (!onPath[k]) continue;
+          D[j][k] += mass * (jvX[j] * jvX[k] + jvY[j] * jvY[k]) + inertia;
         }
       }
     }
@@ -139,32 +124,28 @@ export class RootCompensation {
     for (let i = 0; i < n; i++) {
       const joint = activeJoints[i];
       const inputIndex = inputIndices.get(joint)!;
-      const child = childByJoint.get(joint)!;
+      const child = childByJoint.get(joint)!; 
 
       const sign = joint.segB === child.segment ? 1 : -1;
       J[i] = sign * impulses[inputIndex];
     }
 
-    // Solve D * x = J.
-    const x = solveLinear(D, J);
+    const x = solveLinear(D, J); // joint-rate change with the root held still
     if (!x) return;
 
-    // Root counter-impulse: lambda = -B * D^-1 * J.
+    // Impulse needed to hold the root still: lambda = +B * D^-1 * J
     const lambda = new Float64Array(3);
-
     for (let r = 0; r < 3; r++) {
       for (let j = 0; j < n; j++) {
-        lambda[r] -= B[r][j] * x[j];
+        lambda[r] += B[r][j] * x[j];
       }
     }
 
     if (![...lambda].every(Number.isFinite)) return;
 
-    rootBody.applyImpulse(
-      { x: lambda[0], y: lambda[1] },
-      true,
-    );
-    rootBody.applyTorqueImpulse(lambda[2], true);
+    const s = (globalThis as any).compScale ?? 1;
+    rootBody.applyImpulse({ x: lambda[0] * s, y: lambda[1] * s }, true);
+    rootBody.applyTorqueImpulse(lambda[2] * s, true);
   }
 }
 
