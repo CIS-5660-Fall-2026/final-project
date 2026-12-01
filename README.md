@@ -1,3 +1,85 @@
+Charlie Wang Final Project 
+#### Milestone 3
+
+Completed the unity shader and fine tuned the houdini tool.
+
+<img src="final_1.png" width="400">
+<img src="final_2.png" width="400">
+<img src="final_3.png" width="400">
+<img src="final_4.png" width="400">
+<video width="400" controls>
+  <source src="./finalhoudinidemo.mp4" type="video/mp4">
+</video>
+
+<video width="400" controls>
+  <source src="./rocksturnaround.mp4" type="video/mp4">
+</video>
+
+Post Mortem:
+I believe I accomplished everything I set out to accomplish and I am happy with the final result. I tried several approaches for compositing the rock formation portion. I thought many of those other approaches were more creative and interesting but I couldn't get them to look very good. If I had more time, I would try those and other methods again. 
+
+I wish I had more time to work on the moss in generally. It does look a little flat andd I think it probably needs actual geometry if I want it to look better. V
+
+#### Milestone 2
+
+Implemented rock formation generation that combines multiple rocks. 
+A Box lattice is generated based on parameters and then varied based on mountain and curl noise. 
+At each point, a new rock is generated based on parameters. 
+VDB is created from the result and then eroded and poly reduced. 
+
+The procedural rock generation is also heavily optimized. Previously, chiseling was done by generating cubes and then booleaning. Now instead, we generate planes and use the clip node to chisel. Generation speed for ~30 rocks went from 20-30 secs to 2 secs from this optimization.
+
+Next steps is to create the unity shader.
+
+<img src="milestone2_1.png" width="400">
+<img src="milestone2_2.png" width="400">
+<img src="milestone2_3.png" width="400">
+
+#### Milestone 1
+
+Implemented basic procedural rock generation in houdini. This is done by taking a cube and randomly chiseling the outside with boolean operations and then applying noise.
+
+<img src="milestone1_1.png" width="400">
+<img src="milestone1_2.png" width="400">
+<img src="milestone1_3.png" width="400">
+
+
+#### Introduction
+I want to create cool procedural stylized rocks to be used in various unity projects.
+
+#### Goal
+- A procedural rock generator in Houdini
+- A flexible stylized rock shader and/or texture generator in unity.
+
+#### Inspiration/reference:
+<img src="terrainref1.png" width="400">
+<img src="terrainref2.jpg" width="400">
+<img src="terrainref3.png" width="400">
+
+#### Specification:
+- The houdini rock generator should be able to generate rocks with good variation based on given bounding boxes or user controlled shapes.
+- The generated rocks should have parameters so that they can be tuned to be similar to the inspiration.
+- The Unity Shader/texture generator should provide stylized coloring of the rocks.
+
+#### Techniques:
+https://capuana.ifi.uzh.ch/publications/PDFs/20896_MasterThesis-FarukAcibal-14933642-HQ.pdf
+
+http://julian.togelius.com/Dart2011SpeedRock.pdf
+
+I included some papers I will reference. The proc-rock paper seems to detail some promsing techniques on how one can potentially create interesting looking rocks using boolean mesh operations.
+
+#### Design:
+- Houdini -> Geometry -> Unity -> Texture Generation (maybe) -> Shading.
+
+#### Timeline:
+- Week 1: Basic Houdini set up
+- Week 2: Houdini portion complete
+- Week 3: Begin Unity shader/texture generator
+- Week 4: Complete Unity portion.
+
+
+
+
 # Final Project!
 
 This is it! The culmination of your procedural graphics experience this semester. For your final project, we'd like to give you the time and space to explore a topic of your choosing. You may choose any topic you please, so long as you vet the topic and scope with an instructor or TA. We've provided some suggestions below. The scope of your project should be roughly 1.5 homework assignments). To help structure your time, we're breaking down the project into 4 milestones:
