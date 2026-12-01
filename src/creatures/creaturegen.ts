@@ -2,6 +2,7 @@ import { Creature } from "../creature";
 import { Engine } from "../engine";
 import { Segment } from "../segment";
 
+
 export class CreatureGenerator{
     constructor(private engine : Engine){
 
@@ -19,13 +20,13 @@ export class CreatureGenerator{
 
         let prev: Segment | null = null;
         for (let i = 0; i < N; i++) {
-        const r = baseR * (1 - i * 0.04); // taper slightly
-        const seg = this.engine.add(
+            const r = baseR * (1 - i * 0.04); // taper slightly
+            const seg = this.engine.add(
             new Segment(this.engine, {
             x: -i * spacing,
             y: 0,
             shape: { type: 'circle', radius: r },
-            color: palette[i % palette.length],
+            color: gradientRGB(i/(N-1),0x4ecdc4, 0x10330e),
             density: i == 0 ? 1 : 1,
             }),
         );
@@ -40,3 +41,78 @@ export class CreatureGenerator{
     }
 }
 
+function gradient(u: number, start: number, end: number): number {
+    const toHSL = (color: number): [number, number, number] => {
+        const r = ((color >> 16) & 0xff) / 255;
+        const g = ((color >> 8) & 0xff) / 255;
+        const b = (color & 0xff) / 255;
+
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const delta = max - min;
+
+        let h = 0;
+        const l = (max + min) / 2;
+        let s = 0;
+
+        if (delta !== 0) {
+            s = delta / (1 - Math.abs(2 * l - 1));
+
+            switch (max) {
+                case r: h = 60 * (((g - b) / delta) % 6); break;
+                case g: h = 60 * ((b - r) / delta + 2); break;
+                case b: h = 60 * ((r - g) / delta + 4); break;
+            }
+        }
+
+        return [(h + 360) % 360, s, l];
+    };
+
+    const a = toHSL(start);
+    const b = toHSL(end);
+
+    // Shortest path around the hue circle
+    let dh = ((b[0] - a[0] + 540) % 360) - 180;
+
+    const h = (a[0] + dh * u + 360) % 360;
+    const s = a[1] + (b[1] - a[1]) * u;
+    const l = a[2] + (b[2] - a[2]) * u;
+
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+    const m = l - c / 2;
+
+    let r = 0, g = 0, bl = 0;
+
+    if (h < 60) [r, g, bl] = [c, x, 0];
+    else if (h < 120) [r, g, bl] = [x, c, 0];
+    else if (h < 180) [r, g, bl] = [0, c, x];
+    else if (h < 240) [r, g, bl] = [0, x, c];
+    else if (h < 300) [r, g, bl] = [x, 0, c];
+    else [r, g, bl] = [c, 0, x];
+
+    return (
+        (Math.round((r + m) * 255) << 16) |
+        (Math.round((g + m) * 255) << 8) |
+        Math.round((bl + m) * 255)
+    );
+}
+
+function gradientRGB(t: number, start: number, end: number): number {
+    const channels = (color: number) => [
+        (color >> 16) & 0xff,
+        (color >> 8) & 0xff,
+        color & 0xff,
+    ];
+
+    const a = channels(start);
+    const b = channels(end);
+
+    
+    const r = Math.round(a[0] + (b[0] - a[0]) * t);
+    const g = Math.round(a[1] + (b[1] - a[1]) * t);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+
+    return (r << 16) | (g << 8) | bl;
+
+}
