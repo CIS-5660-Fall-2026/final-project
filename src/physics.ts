@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { CreatureJoint } from './creature';
 
 export const FIXED_DT = 1 / 60;
-
+export const GRAVITY = {x:0, y: -10};
 export type Vec2 = { x: number; y: number };
 
 export const Layer = {
@@ -27,7 +27,7 @@ export class Physics {
   private availableCreatureBits = 0xfffc; // Bits 2–15 available
 
   private constructor() {
-    this.world = new RAPIER.World({ x: 0, y: -11 });
+    this.world = new RAPIER.World(GRAVITY);
     this.world.timestep = FIXED_DT;
   }
 

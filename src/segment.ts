@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { Entity, flat, ColliderShape } from './entity';
 import type { Engine } from './engine';
 import type { Creature } from './creature';
-import { groups, Layer } from './physics';
+import { GRAVITY, groups, Layer } from './physics';
 
 export interface SegmentOptions {
   x: number;
@@ -46,5 +46,13 @@ export class Segment extends Entity {
     cd.setCollisionGroups(groups(Layer.PROP, 0xffff));
 
     this.createCollider(cd);
+  }
+
+  suspend(dt: number, damping = 0.4){
+    const force = GRAVITY;
+    const v = this.rigidBody.linvel();
+    force.x -= v.x*damping*dt*this.rigidBody.mass();
+    force.y -= v.y*damping*dt*this.rigidBody.mass();
+    this.rigidBody.applyImpulse(force,true);
   }
 }
