@@ -38,7 +38,7 @@ pub struct Mountain {
 impl Default for Mountain {
     fn default() -> Self {
         Mountain {
-            seed: 3,
+            seed: 2,
             scale: 0.02,
             octaves: 5,
             persistence: 0.5,
