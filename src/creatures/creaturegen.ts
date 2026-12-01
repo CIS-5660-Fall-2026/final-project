@@ -50,11 +50,12 @@ export class CreatureGenerator {
   private nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number): Vec2 {
     const prevR = boundingRadius(prev.shape);
     const nextR = boundingRadius(nextShape);
-
     const pos = prev.rigidBody.translation();
 
+    const distance = (prevR + nextR) * spacing;
+
     return {
-      x: pos.x - ((prevR + nextR) * spacing) / 1.6,
+      x: pos.x - distance,
       y: pos.y,
     };
   }
@@ -63,32 +64,31 @@ export class CreatureGenerator {
     const posA = a.rigidBody.translation();
     const posB = b.rigidBody.translation();
 
+    const dx = posB.x - posA.x;
+    const dy = posB.y - posA.y;
+    const distance = Math.hypot(dx, dy);
+
     const dir = {
-      x: posB.x - posA.x,
-      y: posB.y - posA.y,
+      x: dx / distance,
+      y: dy / distance,
     };
 
-    const distance = Math.hypot(dir.x, dir.y);
-
-    const normal = {
-      x: dir.x / distance,
-      y: dir.y / distance,
-    };
+    const rA = boundingRadius(a.shape) * 0.8;
+    const rB = boundingRadius(b.shape) * 0.8;
 
     const worldA = {
-      x: posA.x + normal.x * boundingRadius(a.shape),
-      y: posA.y + normal.y * boundingRadius(a.shape),
+      x: posA.x + dir.x * rA,
+      y: posA.y + dir.y * rA,
     };
 
     const worldB = {
-      x: posB.x - normal.x * boundingRadius(b.shape),
-      y: posB.y - normal.y * boundingRadius(b.shape),
+      x: posB.x - dir.x * rB,
+      y: posB.y - dir.y * rB,
     };
 
     linkSegments(this.engine, a, b, worldA, worldB);
   }
 }
-
 
 function gradient(u: number, start: number, end: number): number {
   const toHSL = (color: number): [number, number, number] => {
