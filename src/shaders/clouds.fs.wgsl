@@ -309,5 +309,4 @@ fn fs_main(in: FragmentInput) -> @location(0) vec4f
 
     var alpha = select(0.0, 1.0, march.opacity > 0.02);
     return vec4f(color * alpha, alpha);
-    //return vec4f(vec3f((level + 6.0) / 12.0), 1.0);
 }

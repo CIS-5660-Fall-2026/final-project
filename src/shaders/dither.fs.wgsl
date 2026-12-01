@@ -61,13 +61,24 @@ fn main(input: FragmentInput) -> @location(0) vec4f
     let layer = (subLayer - 1.0) * 8.0;
     let w = (layer + 0.5) / 25.0;
 
-    // scale uv for current fractal level
-    let uv = uv0 / exp2(level);
+    // supersample antialiasing
+    const N: i32 = 4;
+    var dither = 0.0;
+    for (var j = 0; j < N; j++) {
+        for (var i = 0; i < N; i++) {
+            // sub-pixel offset
+            let offset = (vec2f(f32(i), f32(j)) + 0.5) / f32(N) - 0.5;
 
-    // get threshold from 3D Bayer matrix texture
-    let threshold = textureSample(u_DitherTex, u_DitherSampler, vec3f(uv, w)).r;
-    let dither = select(0.0, 1.0, lightIntensity > threshold);
+            // scale uv for current fractal level
+            let uvSample = (uv0 + dx * offset.x + dy * offset.y) / exp2(level);
+
+            // get threshold from 3D Bayer matrix texture
+            let threshold = textureSampleLevel(u_DitherTex, u_DitherSampler, vec3f(uvSample, w), 0.0).r;
+            dither += select(0.0, 1.0, lightIntensity > threshold);
+        }
+    }
+    dither /= f32(N * N);
+
     let finalColor = mix(u_ColorShadow, u_ColorHighlight, dither);
-
     return vec4f(finalColor, 1.0);
 }
