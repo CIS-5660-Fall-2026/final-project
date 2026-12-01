@@ -1,5 +1,6 @@
 import { mul, Vec2 } from '../physics';
 import { ColliderShape } from '../entity';
+import { Segment } from '../segment';
 
 export function boundingRadius(shape: ColliderShape): number {
   switch (shape.type) {
@@ -64,6 +65,21 @@ export function localThinnest(shape: ColliderShape): Vec2 {
     }
   }
   return mul(thinnest, minW);
+}
+
+function l2w(seg: Segment, f : (a: ColliderShape)=>Vec2): Vec2 {
+  const e = f(seg.shape);
+  const r = seg.rigidBody.rotation();
+  const c = Math.cos(r), s = Math.sin(r);
+  const rot = (v: Vec2): Vec2 => ({ x: v.x * c - v.y * s, y: v.x * s + v.y * c });
+  return rot(e);
+}
+
+export function worldWidest(seg: Segment): Vec2 {
+  return l2w(seg, localWidest)
+}
+export function worldThinnest(seg: Segment): Vec2 {
+  return l2w(seg, localThinnest)
 }
 
 // - - - - --  -Helpers X- - - -

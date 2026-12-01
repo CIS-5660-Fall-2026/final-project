@@ -209,6 +209,14 @@ export function div(a: Vec2, m: number): Vec2 {
   return { x: a.x / m, y: a.y / m };
 }
 
+export function normalize(a: Vec2): Vec2 {
+  const len = Math.sqrt(sqrlength(a)); // Note: Assuming "sql length" was a typo for sqLength
+  if (len === 0) {
+    return { x: 0, y: 0 };
+  }
+  return div(a, len);
+}
+
 export function crosssign(a: Vec2, b: Vec2): number {
   return a.x * b.y - a.y * b.x;
 }
