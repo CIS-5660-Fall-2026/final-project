@@ -24,7 +24,7 @@ fn main() {
         .add_plugins((
             DefaultPlugins,
             EguiPlugin::default(),
-            WorldInspectorPlugin::default(),
+            //WorldInspectorPlugin::default(),
             // Internal plugins
             CameraPlugin,
             TerrainPlugin,

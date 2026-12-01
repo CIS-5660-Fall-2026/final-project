@@ -2,7 +2,7 @@ use bevy::prelude::*;
 use bevy_inspector_egui::bevy_egui::input::EguiWantsInput;
 
 use crate::terrain::{Ground, ground_hit};
-use crate::wall::{ActiveWall, DEFAULT_WALL_HEIGHT, NextWallId, Wall};
+use crate::wall::{ActiveWall, NextWallId, Wall, WallSettings};
 
 const MIN_WALL_STEP: f32 = 1.;
 
@@ -35,7 +35,8 @@ fn start_wall(
     mut ray_cast: MeshRayCast,
     mut next_wall_id: ResMut<NextWallId>,
     mut active_wall: ResMut<ActiveWall>,
-    egui: Res<EguiWantsInput>
+    egui: Res<EguiWantsInput>,
+    settings: Res<WallSettings>,
 ) {
     // Early out if using GUI
     if egui.wants_any_pointer_input() {return;};
@@ -57,7 +58,7 @@ fn start_wall(
                     id: next_wall_id.id,
                     seed: next_wall_id.id,
                     control_points: vec![hit_point],
-                    height: DEFAULT_WALL_HEIGHT,
+                    settings: settings.clone(),
                 },
             ))
             .id();
