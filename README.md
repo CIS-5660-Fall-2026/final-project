@@ -3,8 +3,6 @@ Charlie Wang Final Project
 
 Completed the unity shader and fine tuned the houdini tool.
 
-I believe I accomplished everything I set out to accomplish. I wish I had more time to work on the moss part of shader. 
-
 <img src="final_1.png" width="400">
 <img src="final_2.png" width="400">
 <img src="final_3.png" width="400">
@@ -13,6 +11,14 @@ I believe I accomplished everything I set out to accomplish. I wish I had more t
   <source src="./finalhoudinidemo.mp4" type="video/mp4">
 </video>
 
+<video width="400" controls>
+  <source src="./rocksturnaround.mp4" type="video/mp4">
+</video>
+
+Post Mortem:
+I believe I accomplished everything I set out to accomplish and I am happy with the final result. I tried several approaches for compositing the rock formation portion. I thought many of those other approaches were more creative and interesting but I couldn't get them to look very good. If I had more time, I would try those and other methods again. 
+
+I wish I had more time to work on the moss in generally. It does look a little flat andd I think it probably needs actual geometry if I want it to look better. V
 
 #### Milestone 2
 
