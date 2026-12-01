@@ -96,9 +96,9 @@ Rocks and stars share an instanced sphere mesh. Seeded hashes give each body its
   - **Bloom**: blur bright areas in two passes at half resolution
   - **Composite**: add bloom, then apply exposure and tone mapping
 
-| Bloom strength 0 | Bloom strength 0.5 | Bloom strength 1 |
-| --- | --- | --- |
-| ![Stars with no bloom](https://github.com/user-attachments/assets/05e5ce06-95ca-49ca-8edd-6e25b5b5325f) | ![Stars with a soft bloom halo](https://github.com/user-attachments/assets/9872dd8a-a352-4e52-a0f3-026da9fc5841) | ![Stars with a stronger bloom halo](https://github.com/user-attachments/assets/f42f5a2f-5072-4d97-8a1f-c3d9a37d16e5) |
+| Linear | Bloom Strength = 0.7 | Exposure = 1.4 | ACES Filmic | sRGB |
+| --- | --- | --- | --- | --- |
+| ![Linear scene](img/post-processing-stages/01-linear.png) | ![Scene with bloom](img/post-processing-stages/02-bloom.png) | ![Scene after exposure](img/post-processing-stages/03-exposure.png) | ![Scene after ACES filmic tone mapping](img/post-processing-stages/04-tone-map.png) | ![Final sRGB scene](img/post-processing-stages/05-srgb.png) |
 
 ### Rendering performance
 
