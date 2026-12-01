@@ -118,7 +118,7 @@ export class Engine {
 
       // Fixed-rate physics ticks
       while (this.accumulator >= FIXED_DT) {
-        for(const c of this.creatures) c.updateJointAngles(); //Split so that it happens first.
+        for (const c of this.creatures) c.updateJointAngles(); //Split so that it happens first.
         for (const t of this.miscTicks) t.fixedUpdate(FIXED_DT);
         for (const e of this.entities) e.fixedUpdate(FIXED_DT);
         for (const c of this.creatures) c.fixedUpdate(FIXED_DT);

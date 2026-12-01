@@ -1,4 +1,3 @@
-
 import type { Creature, CreatureJoint } from '../creature';
 import type { TreeNode } from '../skeleton';
 import { localToWorld } from '../physics';
@@ -20,6 +19,6 @@ export class RootCompensation {
     const rootBody = rootSegment.rigidBody;
     if (!rootBody.isDynamic()) return;
 
-    rootBody.applyTorqueImpulse(0.9*impulses[0], true);
+    rootBody.applyTorqueImpulse(0.9 * impulses[0], true);
   }
 }

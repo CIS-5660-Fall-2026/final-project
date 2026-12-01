@@ -79,7 +79,7 @@ export class InputManager {
 }
 
 import GUI from 'lil-gui';
-import { HEAT_METRICS} from './systems/aidebug';
+import { HEAT_METRICS } from './systems/aidebug';
 type HeatMetric = (typeof HEAT_METRICS)[number];
 export class Gui {
   readonly inputs = {
@@ -87,9 +87,8 @@ export class Gui {
     jointDisplay: true,
     heatmap: false,
     simulationSpeed: 1,
-    heatMetric : 'mass' as HeatMetric,
-    forceCompensation:true
-
+    heatMetric: 'mass' as HeatMetric,
+    forceCompensation: true,
   };
   readonly gui = new GUI();
   constructor(private engine: Engine) {
@@ -102,12 +101,20 @@ export class Gui {
     });
 
     const metricCheck = fdebug.add(this.inputs, 'heatmap');
-    const metric = fdebug.add(this.inputs, 'heatMetric', HEAT_METRICS).onChange((value : HeatMetric) => {this.engine.debug.segmentHeatmap.metric = value;}).hide()
+    const metric = fdebug
+      .add(this.inputs, 'heatMetric', HEAT_METRICS)
+      .onChange((value: HeatMetric) => {
+        this.engine.debug.segmentHeatmap.metric = value;
+      })
+      .hide();
 
-    metricCheck.onChange(() => {this.engine.debug.segmentHeatmap.setEnabled(this.inputs.heatmap); metric.show(this.inputs.heatmap)})
-    
+    metricCheck.onChange(() => {
+      this.engine.debug.segmentHeatmap.setEnabled(this.inputs.heatmap);
+      metric.show(this.inputs.heatmap);
+    });
+
     const fphysics = this.gui.addFolder('Physics');
     fphysics.add(this.inputs, 'simulationSpeed', 0, 2.5, 0.005);
-    fphysics.add(this.inputs,'forceCompensation');
+    fphysics.add(this.inputs, 'forceCompensation');
   }
 }

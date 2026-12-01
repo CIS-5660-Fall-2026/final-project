@@ -21,8 +21,8 @@ export interface CreatureJoint {
   damping: number;
 }
 
-export function flipJoint(cj : CreatureJoint){
-  return{
+export function flipJoint(cj: CreatureJoint) {
+  return {
     joint: cj.joint,
     segA: cj.segB,
     segB: cj.segA,
@@ -32,8 +32,8 @@ export function flipJoint(cj : CreatureJoint){
     restAngle: -cj.restAngle,
     targetAngle: -cj.targetAngle,
     stiffness: cj.stiffness,
-    damping: cj.damping
-  }
+    damping: cj.damping,
+  };
 }
 //should be in physics but im lazy
 
@@ -51,7 +51,7 @@ export class Creature implements Ticks {
   readonly joints: CreatureJoint[] = [];
   readonly collisionBit: number;
   readonly skeleton: Skeleton;
-  readonly ikSolver : IKSystem;
+  readonly ikSolver: IKSystem;
   readonly rootCompensation: RootCompensation;
 
   straightenStiffness = 20000.0;
@@ -110,7 +110,7 @@ export class Creature implements Ticks {
       rb.resetTorques(true);
     }
   }
-  addJoint(cj:CreatureJoint){
+  addJoint(cj: CreatureJoint) {
     this.joints.push(cj);
     this.skeleton.addJoint(cj);
   }
@@ -123,7 +123,7 @@ export class Creature implements Ticks {
       segB: b,
       angle: b.rigidBody.rotation() - a.rigidBody.rotation(),
       prevRawAngle: b.rigidBody.rotation() - a.rigidBody.rotation(),
-      restAngle : restAngle,
+      restAngle: restAngle,
       targetAngle: restAngle,
       anchorA: anchorA,
       anchorB: anchorB,
@@ -134,12 +134,12 @@ export class Creature implements Ticks {
     return cj;
   }
 
-  updateJointAngles(){
-    for(const j of this.joints){
+  updateJointAngles() {
+    for (const j of this.joints) {
       const a = j.segA.rigidBody;
       const b = j.segB.rigidBody;
       const relativeAngle = b.rotation() - a.rotation();
-      const delta = relativeAngle-j.prevRawAngle;
+      const delta = relativeAngle - j.prevRawAngle;
       const closestDelta = Math.atan2(Math.sin(delta), Math.cos(delta));
       j.angle = j.angle + closestDelta;
       j.prevRawAngle = relativeAngle;
@@ -152,21 +152,21 @@ export class Creature implements Ticks {
       this.joints,
       this.maxJointTorque,
       this.maxRelAngVel,
-    )
-    if(this.engine.gui.inputs.forceCompensation)
+    );
+    if (this.engine.gui.inputs.forceCompensation)
       this.rootCompensation.apply(this.joints, impulses);
   }
 
-  absorb(other : Creature){
+  absorb(other: Creature) {
     for (const s of other.segments) {
-        this.addSegment(s);
-      }
-      for (const j of other.joints) {
-        this.addJoint(j);
-      }
-      other.joints.length = 0;
-      other.segments.clear();
-      this.engine.removeCreature(other);
+      this.addSegment(s);
+    }
+    for (const j of other.joints) {
+      this.addJoint(j);
+    }
+    other.joints.length = 0;
+    other.segments.clear();
+    this.engine.removeCreature(other);
   }
 
   dispose() {

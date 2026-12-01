@@ -1,4 +1,4 @@
-import { ColliderShape } from "../entity";
+import { ColliderShape } from '../entity';
 import { Engine, UiTicks } from '../engine';
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -166,7 +166,6 @@ export class JointDebug {
   }
 }
 
-
 // --------------HEATMAP-----------------
 export type HeatMetric = 'mass' | 'area' | 'density' | 'rank';
 
@@ -196,7 +195,6 @@ function shapeArea(s: ColliderShape): number {
 }
 
 export class SegmentHeatmap {
-    
   enabled = false;
   metric: HeatMetric = 'mass';
   private originals = new WeakMap<Segment, THREE.Color>();
@@ -212,8 +210,7 @@ export class SegmentHeatmap {
       case 'density':
         return mass / shapeArea(seg.shape);
       case 'rank':
-        if(!seg.creature || !seg.creature.skeleton)
-          return -1;
+        if (!seg.creature || !seg.creature.skeleton) return -1;
         return seg.creature.skeleton.nodes.get(seg).rank ?? -1;
     }
   }
@@ -224,94 +221,91 @@ export class SegmentHeatmap {
   }
 
   update(creatures: Iterable<Creature>) {
-  if (!this.enabled) return;
+    if (!this.enabled) return;
 
-  const segs: Segment[] = [];
-  for (const c of creatures) for (const s of c.segments) segs.push(s);
-  if (segs.length === 0) return;
+    const segs: Segment[] = [];
+    for (const c of creatures) for (const s of c.segments) segs.push(s);
+    if (segs.length === 0) return;
 
-  const vals = segs.map((s) => this.value(s));
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const range = max - min;
+    const vals = segs.map((s) => this.value(s));
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const range = max - min;
 
-  this.updateLegend(min, max);
+    this.updateLegend(min, max);
 
-  segs.forEach((seg, i) => {
-    const mat = this.material(seg);
-    if (!mat) return;
-    if (!this.originals.has(seg)) this.originals.set(seg, mat.color.clone());
-    this.touched.add(seg);
+    segs.forEach((seg, i) => {
+      const mat = this.material(seg);
+      if (!mat) return;
+      if (!this.originals.has(seg)) this.originals.set(seg, mat.color.clone());
+      this.touched.add(seg);
 
-    const t = range > 1e-9 ? (vals[i] - min) / range : 0.5;
-    this.colorAt(t, mat.color);
-  });
-}
+      const t = range > 1e-9 ? (vals[i] - min) / range : 0.5;
+      this.colorAt(t, mat.color);
+    });
+  }
 
+  private legend: HTMLDivElement;
+  private legendMin: HTMLSpanElement;
+  private legendMax: HTMLSpanElement;
+  private legendTitle: HTMLDivElement;
+  private tmp = new THREE.Color();
 
+  constructor() {
+    this.legend = document.createElement('div');
+    this.legend.style.cssText =
+      'position: absolute; top: 8px; left: 8px; z-index: 10; display: none;' +
+      'font: 13px monospace; pointer-events: none; padding: 6px 8px;' +
+      'background: rgba(0,0,0,0.55); border-radius: 4px; line-height: 1.5;';
 
-private legend: HTMLDivElement;
-private legendMin: HTMLSpanElement;
-private legendMax: HTMLSpanElement;
-private legendTitle: HTMLDivElement;
-private tmp = new THREE.Color();
+    this.legendTitle = document.createElement('div');
+    this.legendTitle.style.color = 'white';
 
-constructor() {
-  this.legend = document.createElement('div');
-  this.legend.style.cssText =
-    'position: absolute; top: 8px; left: 8px; z-index: 10; display: none;' +
-    'font: 13px monospace; pointer-events: none; padding: 6px 8px;' +
-    'background: rgba(0,0,0,0.55); border-radius: 4px; line-height: 1.5;';
+    const minRow = document.createElement('div');
+    minRow.append('min: ');
+    this.legendMin = document.createElement('span');
+    minRow.append(this.legendMin);
 
-  this.legendTitle = document.createElement('div');
-  this.legendTitle.style.color = 'white';
+    const maxRow = document.createElement('div');
+    maxRow.append('max: ');
+    this.legendMax = document.createElement('span');
+    maxRow.append(this.legendMax);
 
-  const minRow = document.createElement('div');
-  minRow.append('min: ');
-  this.legendMin = document.createElement('span');
-  minRow.append(this.legendMin);
+    this.legend.append(this.legendTitle, minRow, maxRow);
+    document.body.appendChild(this.legend);
+  }
 
-  const maxRow = document.createElement('div');
-  maxRow.append('max: ');
-  this.legendMax = document.createElement('span');
-  maxRow.append(this.legendMax);
+  /** Single place that defines the gradient. */
+  private colorAt(t: number, out: THREE.Color): THREE.Color {
+    return out.lerpColors(BLUE, RED_C, t);
+    // or: return out.setHSL((1 - t) * 0.66, 1, 0.5);
+  }
 
-  this.legend.append(this.legendTitle, minRow, maxRow);
-  document.body.appendChild(this.legend);
-}
+  private static fmt(v: number) {
+    return Number.isFinite(v) ? v.toPrecision(3) : '-';
+  }
 
-/** Single place that defines the gradient. */
-private colorAt(t: number, out: THREE.Color): THREE.Color {
-  return out.lerpColors(BLUE, RED_C, t);
-  // or: return out.setHSL((1 - t) * 0.66, 1, 0.5);
-}
+  private updateLegend(min: number, max: number) {
+    this.legendTitle.textContent = `heatmap: ${this.metric}`;
 
-private static fmt(v: number) {
-  return Number.isFinite(v) ? v.toPrecision(3) : '-';
-}
+    this.legendMin.textContent = SegmentHeatmap.fmt(min);
+    this.legendMin.style.color = '#' + this.colorAt(0, this.tmp).getHexString();
 
-private updateLegend(min: number, max: number) {
-  this.legendTitle.textContent = `heatmap: ${this.metric}`;
+    this.legendMax.textContent = SegmentHeatmap.fmt(max);
+    this.legendMax.style.color = '#' + this.colorAt(1, this.tmp).getHexString();
+  }
 
-  this.legendMin.textContent = SegmentHeatmap.fmt(min);
-  this.legendMin.style.color = '#' + this.colorAt(0, this.tmp).getHexString();
+  dispose() {
+    this.restore();
+    this.legend.remove();
+  }
 
-  this.legendMax.textContent = SegmentHeatmap.fmt(max);
-  this.legendMax.style.color = '#' + this.colorAt(1, this.tmp).getHexString();
-}
-
-dispose() {
-  this.restore();
-  this.legend.remove();
-}
-
-
-    setEnabled(on: boolean) {
+  setEnabled(on: boolean) {
     if (this.enabled === on) return;
     this.enabled = on;
     this.legend.style.display = on ? 'block' : 'none';
     if (!on) this.restore();
-    }
+  }
 
   private restore() {
     for (const seg of this.touched) {
