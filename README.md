@@ -98,7 +98,9 @@ The most challenging part was balancing image guidance and procedural noise. Dif
 I also noticed some bright colored lines after prolonged accumulation, possibly due to floating-point precision limitations. At first, I thought it was a bug, but I really liked the visual effect, so I decided to keep it as a feature.
 
 
----
+&nbsp;
+===
+
 
 ## Design Doc  
 
