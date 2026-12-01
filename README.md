@@ -98,7 +98,7 @@ Rocks and stars share an instanced sphere mesh. Seeded hashes give each body its
 
 | Linear | Bloom Strength = 0.7 | Exposure = 1.4 | ACES Filmic | sRGB |
 | --- | --- | --- | --- | --- |
-| ![Linear scene](img/post-processing-stages/01-linear.png) | ![Scene with bloom](img/post-processing-stages/02-bloom.png) | ![Scene after exposure](img/post-processing-stages/03-exposure.png) | ![Scene after ACES filmic tone mapping](img/post-processing-stages/04-tone-map.png) | ![Final sRGB scene](img/post-processing-stages/05-srgb.png) |
+| ![Linear scene](https://github.com/user-attachments/assets/001c8fb2-3564-4516-9127-edda230508ae) | ![Scene with bloom](https://github.com/user-attachments/assets/3bf772d2-b3b2-4616-8be8-b2020bc177c9) | ![Scene after exposure](https://github.com/user-attachments/assets/e31781fb-a7f4-490d-914a-c95563ad784d) | ![Scene after ACES filmic tone mapping](https://github.com/user-attachments/assets/f1b891ae-0008-4352-ba45-5503982eef66) | ![Final sRGB scene](https://github.com/user-attachments/assets/f41a51a6-3e6f-47ea-8383-0132c95622dc) |
 
 ### Rendering performance
 
