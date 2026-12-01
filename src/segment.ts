@@ -9,6 +9,7 @@ export interface SegmentOptions {
   x: number;
   y: number;
   shape: ColliderShape;
+  rotation?: number;
   color?: THREE.ColorRepresentation;
   density?: number;
   restitution?: number;
@@ -35,6 +36,7 @@ export class Segment extends Entity {
     this.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
         .setTranslation(o.x, o.y)
+        .setRotation(o.rotation ?? 0)
         .setAngularDamping(o.angularDamping ?? 1.0),
     );
 

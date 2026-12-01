@@ -2,11 +2,12 @@ import { Creature } from '../creature';
 import { Engine } from '../engine';
 import { ColliderShape } from '../entity';
 import { linkSegments } from '../link';
-import { Vec2 } from '../physics';
+import { length, Vec2 } from '../physics';
 import { Segment } from '../segment';
-import { genElipse, genRectangle, genRock, genWeird } from '../systems/limbgen';
-import { boundingRadius, worldSupportPoint } from './placement';
+import { genCircle, genElipse, genRectangle, genRock, genWeird } from '../systems/limbgen';
+import { boundingRadius, worldSupportPoint, worldThinnest, worldWidest } from './placement';
 
+const FACING_WIDTH_RATIO = 1.78
 export class CreatureGenerator {
   constructor(private engine: Engine) {}
 
@@ -21,7 +22,7 @@ export class CreatureGenerator {
 
     let prev: Segment | null = null;
 
-  const shapeFuncs = [genRock, genElipse, genWeird, genRectangle]
+  const shapeFuncs = [genRock, genElipse, genRectangle, genCircle]
     const chfunc = shapeFuncs[Math.floor(Math.random()*shapeFuncs.length)];
     for (let i = 0; i < N; i++) {
       const r = baseR * (1 - i * 0.04);
@@ -41,6 +42,8 @@ export class CreatureGenerator {
       );
 
       if (prev) {
+        if(length(worldWidest(seg))>FACING_WIDTH_RATIO*length(worldThinnest(seg)))
+          this.orientToward(seg, prev);
         this.connectAdjacent(prev, seg, spacing);
       } else {
         creature.addSegment(seg);
@@ -50,6 +53,29 @@ export class CreatureGenerator {
     }
 
     return creature;
+  }
+
+  private orientToward(seg: Segment, prev: Segment) {
+    const pos = seg.rigidBody.translation();
+    const prevPos = prev.rigidBody.translation();
+    const dx = prevPos.x - pos.x;
+    const dy = prevPos.y - pos.y;
+    if (Math.hypot(dx, dy) < 1e-6) return;
+
+    const widest = worldWidest(seg);
+    if (Math.hypot(widest.x, widest.y) < 1e-6) return;
+
+    const desiredAngle = Math.atan2(dy, dx);
+    const currentAngle = Math.atan2(widest.y, widest.x);
+    let delta = Math.atan2(
+      Math.sin(desiredAngle - currentAngle),
+      Math.cos(desiredAngle - currentAngle),
+    );
+    if(seg.shape.type==="rect"){
+      const ninetyDegInRad = Math.PI / 2;
+      delta = Math.round(delta / ninetyDegInRad) * ninetyDegInRad;
+    }
+    seg.rigidBody.setRotation(seg.rigidBody.rotation() + delta, true);
   }
 
   private nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number): Vec2 {

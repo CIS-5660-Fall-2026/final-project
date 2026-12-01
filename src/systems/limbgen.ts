@@ -16,6 +16,10 @@ export function spawnSegment(engine: Engine, position: Vec2, shape: ColliderShap
   return seg;
 }
 
+export function genCircle(): ColliderShape {
+  return { type: "circle", radius: rand(0.2,0.7)}
+}
+
 export function genRectangle(): ColliderShape {
   return { type: 'rect', width: rand(0.1, 0.5), height: rand(0.3, 2) };
 }

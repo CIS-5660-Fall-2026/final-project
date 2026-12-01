@@ -18,6 +18,9 @@ export function boundingRadius(shape: ColliderShape): number {
 type V = [number, number];
 
 export function localWidest(shape: ColliderShape): Vec2 {
+  if (shape.type === 'circle') {
+    return { x: shape.radius * 2, y: 0 };
+  }
   const h = convexHull(shapeVertices(shape));
   const n = h.length;
 
@@ -39,6 +42,9 @@ export function localWidest(shape: ColliderShape): Vec2 {
 }
 
 export function localThinnest(shape: ColliderShape): Vec2 {
+  if (shape.type === 'circle') {
+    return { x: 0, y: shape.radius * 2 };
+  }
   const h = convexHull(shapeVertices(shape));
   const n = h.length;
   // Thinnest: for each edge normal, measure the extent of the hull along it
