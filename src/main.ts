@@ -1,11 +1,12 @@
-import GUI from 'lil-gui';
+import GUI, { type Controller } from 'lil-gui';
 import { BURST_FLOATS, BurstField, MAX_BURSTS } from './bursts';
 import { checkShader, initWebGPU, showError } from './gpu';
 import {
     applyPreset, defaultParams, DOMAIN_KM, hollandFromPhysics, hollandV, meshSize, packUniforms, PRESETS, SIM_DT, SIM_SIZE,
-    sizedParams, spinFactor,
+    sizedParams, spinFactor, stormSettings,
     UNIFORM_FLOATS, type Params,
 } from './params';
+import { isBuiltInPreset, loadUserPresets, storeUserPresets } from './presets';
 import { advectWGSL, heightfieldWGSL, renderWGSL } from './shaders/shaders';
 
 // Storm hours simulated quickly after a reset, so the cloud shield has time to spread out.
@@ -197,23 +198,99 @@ async function main() {
     // those included, also sits in its usual folder under Advanced, which starts closed. A setting
     // that appears twice listens, so both copies always show the current value.
     const restart = () => { resetSimulation(); dirty = true; };
+    const presets = gui.addFolder('Presets');
     const demo = gui.addFolder('Demo');
     const advanced = gui.addFolder('Advanced');
     advanced.close();
 
-    // One button per preset. A preset resets the storm settings (not the view, lighting or
-    // simulation settings) and restarts the storm from a clear sky; reloading the page brings
-    // back the defaults.
-    for (const name of Object.keys(PRESETS)) {
-        const apply = () => {
-            applyPreset(params, name);
-            applyPhysics();
-            gui.controllersRecursive().forEach((c) => c.updateDisplay());
-            resetSimulation();
-            dirty = true;
-        };
-        demo.add({ apply }, 'apply').name(`Preset: ${name}`);
+    // Presets, above Demo: pick a built-in or saved preset and load it, save the current settings
+    // under a new name, or delete a saved one. A preset holds the storm settings (not the view,
+    // lighting or simulation settings, nor the storm size); loading one resets the rest of them
+    // to their defaults and restarts the storm from a clear sky. Saved presets stay in this
+    // browser's localStorage.
+    const userPresets = loadUserPresets();
+    const presetUI = { selected: 'Default', newName: '' };
+    const presetNames = () => [...Object.keys(PRESETS), ...userPresets.keys()];
+    // Shows a message in place of a button's label for a moment.
+    const flashTimers = new Map<Controller, number>();
+    const flash = (ctl: Controller, label: string, message: string) => {
+        window.clearTimeout(flashTimers.get(ctl));
+        ctl.name(message);
+        flashTimers.set(ctl, window.setTimeout(() => ctl.name(label), 2000));
+    };
+    const loadPreset = () => {
+        const name = presetUI.selected;
+        const settings = isBuiltInPreset(name) ? PRESETS[name] : userPresets.get(name);
+        if (!settings) return;
+        applyPreset(params, settings);
+        applyPhysics();
+        gui.controllersRecursive().forEach((c) => c.updateDisplay());
+        resetSimulation();
+        dirty = true;
+    };
+    const savePreset = () => {
+        let name = presetUI.newName.trim().slice(0, 40);
+        if (!name) {
+            let n = 1;
+            while (userPresets.has(`My preset ${n}`)) n++;
+            name = `My preset ${n}`;
+        }
+        if (isBuiltInPreset(name)) {
+            flash(saveCtl, SAVE_LABEL, 'Name taken by a built-in preset');
+            return;
+        }
+        const replaced = userPresets.has(name);
+        userPresets.set(name, stormSettings(params));
+        const stored = storeUserPresets(userPresets);
+        presetUI.selected = name;
+        presetUI.newName = '';
+        nameCtl.updateDisplay();
+        refreshPresets();
+        flash(saveCtl, SAVE_LABEL, !stored ? 'Browser storage blocked: kept until reload'
+            : replaced ? `Updated "${name}"` : `Saved "${name}"`);
+    };
+    // Deleting asks for a second click within 3 s instead of a dialog.
+    let deleteArmed = '';
+    let deleteTimer = 0;
+    const deletePreset = () => {
+        const name = presetUI.selected;
+        if (isBuiltInPreset(name)) return;
+        window.clearTimeout(deleteTimer);
+        if (deleteArmed !== name) {
+            window.clearTimeout(flashTimers.get(deleteCtl));
+            deleteArmed = name;
+            deleteCtl.name(`Click again to delete "${name}"`);
+            deleteTimer = window.setTimeout(() => { deleteArmed = ''; deleteCtl.name(DELETE_LABEL); }, 3000);
+            return;
+        }
+        deleteArmed = '';
+        userPresets.delete(name);
+        storeUserPresets(userPresets);
+        presetUI.selected = 'Default';
+        refreshPresets();
+        flash(deleteCtl, DELETE_LABEL, `Deleted "${name}"`);
+    };
+    const SAVE_LABEL = 'Save current settings';
+    const DELETE_LABEL = 'Delete';
+    const presetCtl = presets.add(presetUI, 'selected', presetNames()).name('Preset');
+    presets.add({ loadPreset }, 'loadPreset').name('Load');
+    const deleteCtl = presets.add({ deletePreset }, 'deletePreset').name(DELETE_LABEL);
+    const nameCtl = presets.add(presetUI, 'newName').name('New preset name');
+    const saveCtl = presets.add({ savePreset }, 'savePreset').name(SAVE_LABEL);
+    // Built-in presets can't be deleted. Picking another preset also cancels a pending delete.
+    function refreshPresets() {
+        presetCtl.options(presetNames());
+        presetCtl.updateDisplay();
+        deleteCtl.enable(!isBuiltInPreset(presetUI.selected));
+        if (deleteArmed && deleteArmed !== presetUI.selected) {
+            deleteArmed = '';
+            window.clearTimeout(deleteTimer);
+            deleteCtl.name(DELETE_LABEL);
+        }
     }
+    presetCtl.onChange(() => refreshPresets());
+    refreshPresets();
+
     demo.add(params, 'deltaPhPa', 5, 110, 1).name('Intensity (hPa)').listen().onChange(() => applyPhysics());
     demo.add(params, 'shearMs', 0, 20, 0.5).name('Shear (m/s)').listen().onChange(markDirty);
     // The cloud field takes hours of storm time to fill a new size, so once the slider is let

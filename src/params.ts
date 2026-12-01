@@ -173,9 +173,11 @@ const KEPT_BY_PRESETS: (keyof Params)[] = [
     'paused', 'texSize',
 ];
 
-// Named storms, as changes to the defaults. Applying one resets every other storm, structure,
-// convection, inner-core and detail setting to its default.
+// Built-in storms, as changes to the defaults. Applying one resets every other storm, structure,
+// convection, inner-core and detail setting to its default. Presets the user saves are kept in
+// the browser (see presets.ts).
 export const PRESETS: Record<string, Partial<Params>> = {
+    'Default': {},
     // Intense, compact and symmetric: ~66 m/s, a small clear hexagonal eye, a wide canopy with
     // frequent overshooting tops, little shear.
     'Super typhoon': {
@@ -185,14 +187,24 @@ export const PRESETS: Record<string, Partial<Params>> = {
     },
 };
 
-// Resets every storm setting to its default, then applies the named preset.
-export function applyPreset(p: Params, name: string): void {
+// The settings a preset holds: everything but the view, lighting and simulation settings.
+export function presetKeys(): (keyof Params)[] {
+    return (Object.keys(defaultParams()) as (keyof Params)[]).filter((k) => !KEPT_BY_PRESETS.includes(k));
+}
+
+// A copy of the settings a preset holds, as they are now.
+export function stormSettings(p: Params): Partial<Params> {
+    const out: Record<string, unknown> = {};
+    for (const key of presetKeys()) out[key] = p[key];
+    return out as Partial<Params>;
+}
+
+// Resets every setting a preset holds to its default, then applies the preset's settings.
+export function applyPreset(p: Params, settings: Partial<Params>): void {
     const defaults = defaultParams();
     const target = p as unknown as Record<string, unknown>;
-    for (const [key, value] of Object.entries(defaults)) {
-        if (!KEPT_BY_PRESETS.includes(key as keyof Params)) target[key] = value;
-    }
-    Object.assign(p, PRESETS[name] ?? {});
+    for (const key of presetKeys()) target[key] = defaults[key];
+    Object.assign(p, settings);
 }
 
 // Coriolis parameter as written in Huang et al. (2021): f = 2 * 7.273e-5 * sin(latitude).
