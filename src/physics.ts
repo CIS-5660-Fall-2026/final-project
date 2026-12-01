@@ -27,7 +27,7 @@ export class Physics {
   private availableCreatureBits = 0xfffc; // Bits 2–15 available
 
   private constructor() {
-    this.world = new RAPIER.World({ x: 0, y: 0 });
+    this.world = new RAPIER.World({ x: 0, y: -11 });
     this.world.timestep = FIXED_DT;
   }
 
