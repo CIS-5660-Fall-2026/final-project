@@ -66,8 +66,11 @@ export class JointDebug {
 
   update(creatures: Iterable<Creature>) {
     if (!this.enabled) return;
+    
     let count = 0;
     for (const c of creatures) count += c.joints.length;
+    if(count === 0)
+      return;
     this.ensureCapacity(count);
     this.v = 0;
 
