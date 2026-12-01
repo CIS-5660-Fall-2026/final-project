@@ -9,7 +9,7 @@ A real-time WebGPU world of snowy mountains, grass and a day-night sky, ray-marc
 - **Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
 - **Fly-through video:** [images/final_flythrough.mp4](images/final_flythrough.mp4) (40 s, from day through sunset and night to the next morning, recorded in real time on an RTX 5070 Laptop GPU).
 
-<p align="center"><img src="images/final_flythrough.gif" width="560" alt="Fly-through from afternoon into sunset"></p>
+<img src="images/final_flythrough.webp" width="100%" alt="Fly-through from afternoon into sunset">
 
 ### Results at a glance
 - **Neural rocks:** a 12-level hash grid with a 24→32→32→1 MLP per rock species. The WGSL evaluator matches PyTorch to within 1.3e-6.
@@ -169,9 +169,9 @@ perf/benchmarks.md    full performance log
 
 ## Course history
 
-The design doc and milestone reports, kept as submitted (click to expand).
+The design doc and milestone reports, kept as submitted (click a title to collapse it).
 
-<details>
+<details open>
 <summary><b>Design Doc</b></summary>
 
 ### Introduction
@@ -298,7 +298,7 @@ Solo project; all tasks by Xuan Zhu.
 
 </details>
 
-<details>
+<details open>
 <summary><b>Milestone 1</b></summary>
 
 ### Progress
@@ -339,7 +339,7 @@ The procedural rocks are expensive: every ray step searches 3×3 cells, re-evalu
 
 </details>
 
-<details>
+<details open>
 <summary><b>Milestone 2</b></summary>
 
 ### Progress
