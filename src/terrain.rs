@@ -1,7 +1,7 @@
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
 use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
-use bevy::render::render_resource::AsBindGroup;
+use bevy::render::render_resource::{AsBindGroup, ShaderType};
 use bevy::shader::ShaderRef;
 
 use crate::biome::Mountain;
@@ -22,8 +22,8 @@ impl Default for Terrain {
     fn default() -> Self {
         Terrain {
             noise: Mountain::default(),
-            scale: 350.0,
-            subdivisions: 512,
+            scale: 100.0,
+            subdivisions: 1024,
         }
     }
 }
@@ -31,6 +31,10 @@ impl Default for Terrain {
 impl Terrain {
     pub fn height_at(&self, x: f32, z: f32) -> f32 {
         self.noise.height(x, z)
+    }
+
+    pub fn height_range(&self) -> Vec2 {
+        self.noise.height_range()
     }
 }
 
@@ -79,11 +83,18 @@ fn generate_terrain(
         Mesh3d(meshes.add(ground)),
         MeshMaterial3d(materials.add(TerrainMaterial {
             base: StandardMaterial {
-                base_color: Color::srgba(0.2, 0.2, 0.0, 1.0),
-                ..Default::default()
+                base_color: Color::srgba(1.0, 0.0, 1.0, 1.0),
+                perceptual_roughness: 0.5,
+                metallic: 0.0,
+                reflectance: 0.0,
+                ..default()
             }, 
             extension: TerrainExtMaterial {
-                height_scale: 2.0
+                params: TerrainParams {
+                    line_freq: 4.0,
+                    line_width_px: 2.5,
+                    height_range: terrain.height_range(),
+                },
             }
         })),
     ));
@@ -107,12 +118,20 @@ pub fn ground_hit(ray: Ray3d, ray_cast: &mut MeshRayCast, ground: Entity) -> Opt
         .map(|(_, hit)| hit.point)
 }
 
+// ===============================
 // SHADER SETUP
-
+// ===============================
 #[derive(Asset, AsBindGroup, TypePath, Debug, Clone)]
 pub struct TerrainExtMaterial {
     #[uniform(100)]
-    pub height_scale: f32,
+    pub params: TerrainParams,
+}
+
+#[derive(ShaderType, Debug, Clone)]
+pub struct TerrainParams {
+    pub line_freq: f32,
+    pub line_width_px: f32,
+    pub height_range: Vec2,
 }
 
 impl MaterialExtension for TerrainExtMaterial {
