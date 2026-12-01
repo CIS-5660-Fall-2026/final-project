@@ -203,10 +203,27 @@ fn beveled_cube(bevel: f32) -> Mesh {
     mesh
 }
 
+const BRICK_COLORS: usize = 5;
+const BRICK_LIGHTNESS_VARIATION: f32 = 0.08;
+const BRICK_HUE_VARIATION: f32 = 4.0;
+
+fn brick_palette(seed: u32, [r, g, b]: [u8; 3]) -> Vec<Color> {
+    let base = Oklcha::from(Color::srgb_u8(r, g, b));
+    (0..BRICK_COLORS)
+        .map(|k| {
+            let random = |axis: f32| Value.seed(seed as i32).sample2([k as f32, axis]);
+            let mut color = base;
+            color.lightness = (color.lightness + random(0.) * BRICK_LIGHTNESS_VARIATION).clamp(0., 1.);
+            color.hue = (color.hue + random(1.) * BRICK_HUE_VARIATION).rem_euclid(360.);
+            color.into()
+        })
+        .collect()
+}
+
 #[derive(Component)]
 struct BrickAssets {
     mesh: Handle<Mesh>,
-    material: Handle<StandardMaterial>,
+    materials: Vec<Handle<StandardMaterial>>,
 }
 
 fn build_wall_bricks(
@@ -216,20 +233,19 @@ fn build_wall_bricks(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     for (wall_entity, wall, assets) in &walls {
-        let (mesh, material) = match assets {
-            Some(a) => (a.mesh.clone(), a.material.clone()),
+        let (mesh, palette) = match assets {
+            Some(a) => (a.mesh.clone(), a.materials.clone()),
             None => {
-                let [r, g, b] = wall.settings.brick_color;
                 let mesh = meshes.add(beveled_cube(wall.settings.brick_bevel));
-                let material = materials.add(StandardMaterial {
-                    base_color: Color::srgb_u8(r, g, b),
-                    ..default()
-                });
+                let palette: Vec<_> = brick_palette(wall.seed, wall.settings.brick_color)
+                    .into_iter()
+                    .map(|color| materials.add(StandardMaterial { base_color: color, ..default() }))
+                    .collect();
                 cmds.entity(wall_entity).insert(BrickAssets {
                     mesh: mesh.clone(),
-                    material: material.clone(),
+                    materials: palette.clone(),
                 });
-                (mesh, material)
+                (mesh, palette)
             }
         };
 
@@ -237,7 +253,10 @@ fn build_wall_bricks(
             .despawn_related::<Children>() // remove the old bricks
             .insert_if_new((Transform::default(), Visibility::default())); // lets it act as a parent
 
-        for transform in get_brick_points(wall) {
+        for (j, transform) in get_brick_points(wall).into_iter().enumerate() {
+            // random shade per brick
+            let pick = Value.seed(wall.seed as i32).sample2([j as f32, 2.]) * 0.5 + 0.5; // 0..1
+            let material = &palette[((pick * palette.len() as f32) as usize).min(palette.len() - 1)];
             cmds.spawn((
                 Mesh3d(mesh.clone()),
                 MeshMaterial3d(material.clone()),
