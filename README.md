@@ -76,12 +76,12 @@ The look comes from two places I photographed: the snowy peaks and dark pine for
 | Positional encoding + MLP (M2) | 6,785 | 0.0264 | 0.0147 | 98.4% | 39.5° |
 | Hash grid + MLP (Final) | 788,321 (MLP: 1,889) | **0.0077** | **0.0027** | **99.7%** | **25.3°** |
 
-Held-out samples, averaged over the 4 species (`python training/evaluate.py public/models/positional public/models/hash_grid`). "Normal error" is the mean angle between the network's and the teacher's SDF gradients near the surface. For scale: keeping only the first 4 of the teacher's 6 noise octaves gives 25.6° (species 0), so the hash grid captures roughly the first 4 octaves of detail.
+Held-out samples, averaged over the 4 species. "Normal error" is the mean angle between the network's and the teacher's SDF gradients near the surface. For scale: keeping only the first 4 of the teacher's 6 noise octaves gives 25.6° (species 0), so the hash grid captures roughly the first 4 octaves of detail.
 
 Almost all hash-grid parameters are table entries (12 levels × 2^15 entries × 2 features = 786,432); the MLP itself has only 1,889 weights. Each evaluation reads 8 entries per level, so its cost is set by memory lookups, not by the parameter count. (The design doc estimated about 10K parameters before the table size was chosen.)
 
 ### Performance
-RTX 5070 Laptop GPU, Chrome, benchmark view with the final terrain, render scale 0.5 (1280×631), one session. Full log: `perf/benchmarks.md`.
+RTX 5070 Laptop GPU, Chrome, benchmark view with the final terrain, render scale 0.5 (1280×631), one session. Full log: [perf/benchmarks.md](perf/benchmarks.md).
 
 > Timings from different milestones are not directly comparable: the world changed between them (Milestone 2 terrain vs. the final mountains, sky and grass), and so did the window height (1280×673 vs. 1280×631). Each table compares versions measured on the same scene in one session.
 
@@ -113,7 +113,7 @@ Network alone, 2^18 evaluations (speed-up over the naive kernel):
 What the numbers say:
 - **Unrolling helps when the MLP dominates.** In the loop version, hidden activations live in arrays indexed at run time, which compilers often keep in slow local memory. Generated straight-line code turns every index into a constant, so values stay in registers: 1.46× on NVIDIA and 2.77× on AMD for the 64-wide MLP. The hash-grid network is dominated instead by its 96 hash-table lookups per evaluation, so unrolling its small MLP changes little.
 - **Shared memory makes it slower.** All threads of a workgroup read the same weight at the same time, which the hardware already serves as a cached broadcast. Copying all four species' weights into workgroup memory (about 30 KB) adds a copy and a barrier per workgroup and limits how many workgroups fit on a core, which hurts most on the AMD iGPU.
-- **fp16 storage is not worth it here.** Only the storage is fp16: weights (and the hash table) are stored as `f16` and converted to `f32` when read, and all arithmetic stays in `f32`. This halves the bytes per lookup and keeps the error below 7e-4, but the gain is at most 5% on NVIDIA and it is slower on AMD. The `f16` arithmetic planned in Milestone 2 was not implemented.
+- **fp16 storage is not worth it here.** Only the storage is fp16: weights (and the hash table) are stored as fp16 and converted to fp32 when read, and all arithmetic stays in fp32. This halves the bytes per lookup and keeps the error below 7e-4, but the gain is at most 5% on NVIDIA and it is slower on AMD. The fp16 arithmetic planned in Milestone 2 was not implemented.
 - **Micro-benchmark gains do not always survive in the renderer.** Inside the full ray marcher the naive kernel stays the fastest for the hash grid (24.4 ms, against 25.4 ms with fp16 and 28.6 ms with shared weights): the larger kernels add register pressure to a shader that is already big. Measuring in context is what decided the final default.
 - **Compile time is a real cost.** The unrolled 64-wide MLP takes minutes to compile, so the renderer only offers unrolled kernels for networks up to 4096 weights; the benchmark still measures it.
 
@@ -174,7 +174,7 @@ perf/benchmarks.md    full performance log
 
 ## Course history
 
-The design doc and milestone reports, kept as submitted (click a title to collapse it).
+The design doc and milestone reports, click a title to collapse it.
 
 <details open>
 <summary><b>Design Doc</b></summary>
@@ -197,16 +197,9 @@ This project combines the two. An infinite FBM terrain is generated procedurally
 
 ### Inspiration / Reference
 - T. Müller, A. Evans, C. Schied, A. Keller, *[Instant Neural Graphics Primitives with a Multiresolution Hash Encoding](https://nvlabs.github.io/instant-ngp/)*, SIGGRAPH 2022.
-- T. Müller, [*tiny-cuda-nn*](https://github.com/NVlabs/tiny-cuda-nn) (fully fused MLP kernels).
-- T. Takikawa et al., *Neural Geometric Level of Detail: Real-time Rendering with Implicit 3D Shapes*, CVPR 2021.
 - J. J. Park et al., *DeepSDF: Learning Continuous Signed Distance Functions for Shape Representation*, CVPR 2019.
 - J. C. Hart, *Sphere Tracing: A Geometric Method for the Antialiased Ray Tracing of Implicit Surfaces*, The Visual Computer, 1996.
 - I. Quilez, [articles on FBM, terrain ray marching and SDFs](https://iquilezles.org/articles/).
-- B. Mildenhall et al., *NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis*, ECCV 2020 (positional encoding).
-- M. Tancik et al., *Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains*, NeurIPS 2020.
-- N. Rahaman et al., *On the Spectral Bias of Neural Networks*, ICML 2019 (why small MLPs lose fine detail).
-- Z. Li et al., *Neuralangelo: High-Fidelity Neural Surface Reconstruction*, CVPR 2023 (finite-difference gradients with hash grids).
-- J. Jimenez, *Next Generation Post Processing in Call of Duty: Advanced Warfare*, SIGGRAPH 2014 course (interleaved gradient noise).
 - B. Simon, [*Infinite World*](https://github.com/brunosimon/infinite-world) (WebGL project; reference for the sky and terrain look).
 
 ### Specification
@@ -308,7 +301,7 @@ Solo project; all tasks by Xuan Zhu.
 
 ### Progress
 The core of the engine is in place:
-- **WebGPU framework:** a compute pass ray-marches into an `rgba16float` HDR texture; a blit pass upscales it with bilinear filtering and applies ACES tone mapping and gamma. The render resolution is adjustable (render scale).
+- **WebGPU framework:** a compute pass ray-marches into a 16-bit float HDR texture; a blit pass upscales it with bilinear filtering and applies ACES tone mapping and gamma. The render resolution is adjustable (render scale).
 - **Camera and tools:** free-fly camera (WASD/QE + mouse), a lil-gui panel, an FPS / frame-time overlay, and a fixed **benchmark view** so timings are comparable across versions.
 - **Procedural terrain:** infinite FBM height field (7 rotated octaves of value noise), sphere-traced with a conservative step, plus slope/height-based materials (grass, rock, snow), soft shadows, sun and distance fog.
 - **Procedural rocks (the "teacher" shapes):** one candidate rock per 14 m grid cell, chosen by hashing (existence, size, offset, flattening). Each rock SDF is a sphere displaced by **6-octave 3D FBM**, with a bounding-sphere early-out. The scene SDF combines terrain and rocks; rocks cast and receive shadows.
@@ -318,7 +311,7 @@ The core of the engine is in place:
 | ![Terrain](images/m1_terrain.jpg) | ![Rocks](images/m1_rocks.jpg) |
 
 ### Performance baseline
-RTX 5070 Laptop GPU, Chrome (WebGPU), benchmark view (also logged in `perf/benchmarks.md`):
+RTX 5070 Laptop GPU, Chrome (WebGPU), benchmark view (also logged in [perf/benchmarks.md](perf/benchmarks.md)):
 
 | Render scale | Resolution | FPS | Frame time |
 |---|---|---|---|
@@ -348,18 +341,18 @@ The procedural rocks are expensive: every ray step searches 3×3 cells, re-evalu
 <summary><b>Milestone 2</b></summary>
 
 ### Progress
-- **Neural SDF rocks, end to end.** Each of the 4 procedural rock species is distilled into its own small network: positional encoding (6 frequencies, 39 inputs) followed by a 39→64→64→1 MLP (6,785 parameters per species). Training is in PyTorch (`training/`), and the weights are exported as a little-endian float32 blob plus a JSON manifest (`public/models/`).
-- **Teacher parity is tested.** The PyTorch teacher is a line-by-line port of the WGSL rock SDF. A golden-data test, generated by running the WGSL on the GPU (`tools/sdf-golden.html`), keeps the two in sync (max difference 1.8e-7). A round-trip test checks that the exported weights reproduce PyTorch inference.
-- **WGSL inference kernel.** `src/shaders/neural.wgsl` evaluates the network inside the sphere tracer. Array sizes and loop bounds are generated from the model manifest, and the manifest is validated on load. The scene shader is compiled into two pipeline specializations with a WGSL `override` constant, so the GUI can switch **procedural ↔ neural** rocks with no runtime branch cost.
-- **GPU profiling.** WebGPU timestamp queries measure every pass. The overlay now shows per-pass GPU milliseconds. Readback is asynchronous and never stalls the frame, and the feature is optional (the app still runs without `timestamp-query`).
-- **Optimization 1: exact cell culling.** Profiling showed that the cost was not the rock shape but the rock *search*: every march step looked up the terrain height for all 9 neighboring cells. Now each cell is rejected first by an existence check and then by a cylinder bound against the nearest surface found so far. The second hash, the yaw trigonometry and the terrain lookup are only paid for cells that survive. The bound is provably never larger than the value the rock SDF would return, so procedural rendering is **pixel-identical**.
+- **Neural SDF rocks, end to end.** I distilled each of the 4 procedural rock shapes into its own small network: a positional encoding (6 frequencies) followed by a two-layer MLP, 64 wide, about 6.8K parameters per rock. Training is in PyTorch, and the weights are exported as a small binary file plus a JSON description.
+- **Tested against the original.** I ported the rock SDF from WGSL to PyTorch line by line and compared the two on the GPU: they agree to within 1.8e-7. I also check that the exported weights give the same output as PyTorch.
+- **My own inference kernel.** The network is evaluated in WGSL inside the sphere tracer. Its sizes come from the exported model, so a different network shape needs no code change. Procedural and neural rocks are two separately compiled pipelines, so switching between them in the GUI costs nothing per frame.
+- **GPU timing.** Every pass is timed with WebGPU timestamp queries and shown on screen. Reading the timings back never stalls the frame, and the app still runs on browsers that do not support it.
+- **Optimization 1: a cheaper rock search.** Profiling showed that the expensive part was not the rock shape but finding which rock is nearby: every step looked up the terrain height for all 9 neighboring cells. Now most cells are rejected early by a cheap check, and only the rest pay for the full lookup. The check never skips a rock that matters, so the image is pixel-identical.
 
 | Benchmark view: procedural vs. neural rocks |
 |---|
 | ![Benchmark view](images/m2_benchmark_view.jpg) |
 
 ### Performance
-RTX 5070 Laptop GPU, Chrome (WebGPU), benchmark view, render scale 0.5 (1280×673). GPU time is measured with timestamp queries and averaged over 30 frames. The full log is in `perf/benchmarks.md`.
+RTX 5070 Laptop GPU, Chrome (WebGPU), benchmark view, render scale 0.5 (1280×673). GPU time is measured with timestamp queries and averaged over 30 frames. The full log is in [perf/benchmarks.md](perf/benchmarks.md).
 
 | Version | Procedural rocks: scene pass | Neural rocks: scene pass |
 |---|---|---|
@@ -392,13 +385,13 @@ The neural rocks cost only about 10–15% more per frame than the procedural one
 
 ### Complications
 - **Faceted rocks** from ReLU networks (see above); fixed with SiLU.
-- **GPU `sin`/`cos` precision:** large arguments in the positional encoding lost precision on the software GPU (SwiftShader) I use for automated tests. Arguments are now range-reduced per frequency, which keeps the WGSL network within 1e-3 of PyTorch.
+- **GPU sin/cos precision:** large arguments in the positional encoding lost precision on the software GPU (SwiftShader) I use for automated tests. Arguments are now range-reduced per frequency, which keeps the WGSL network within 1e-3 of PyTorch.
 - **Hidden cost in the baseline:** without per-pass GPU timing, it was not visible that the rock search, not the rock shape, dominated the frame.
 - A WebGPU "device lost" during testing turned out to be the NVIDIA driver being unavailable. Rebooting fixed it, and the app already reports device loss on screen.
 
 ### Plan for the Final
 - **Hash-grid encoding** in WGSL plus a normal-aware loss, to recover surface detail.
-- **Isolate the neural kernel** in a micro-benchmark pass, then optimize it: weights in workgroup shared memory, fp16 weights and math (`shader-f16`), and a fused encoding + MLP kernel. Each step will be measured.
+- **Isolate the neural kernel** in a micro-benchmark pass, then optimize it: weights in workgroup shared memory, fp16 weights and math, and a fused encoding + MLP kernel. Each step will be measured.
 - GUI kernel switch (naive / optimized / fp16), visual polish, fly-through video, GitHub Pages demo and a final performance report.
 
 </details>
