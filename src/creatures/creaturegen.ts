@@ -1,42 +1,94 @@
 import { Creature } from '../creature';
 import { Engine } from '../engine';
+import { ColliderShape } from '../entity';
+import { linkSegments } from '../link';
+import { Vec2 } from '../physics';
 import { Segment } from '../segment';
+import { boundingRadius } from './placement';
 
 export class CreatureGenerator {
   constructor(private engine: Engine) {}
 
-  create() {
+  create(startPos: Vec2) {
     const creature = this.engine.addCreature(new Creature(this.engine));
 
     const N = 8;
     const baseR = 0.4;
-    const spacing = baseR * 1.6;
-    const palette = [
-      0x4ecdc4, 0x45b7aa, 0x3ca190, 0x338b76, 0x2a755c, 0x215f42, 0x184928, 0x10330e,
-    ];
+    const spacing = 1.6;
+    const paletteStart = 0x4ecdc4;
+    const paletteEnd = 0x10330e;
 
     let prev: Segment | null = null;
+
     for (let i = 0; i < N; i++) {
-      const r = baseR * (1 - i * 0.04); // taper slightly
+      const r = baseR * (1 - i * 0.04);
+
+      const pos = prev ? this.nextPosition(prev, { type: 'circle', radius: r }, spacing) : startPos;
+
       const seg = this.engine.add(
         new Segment(this.engine, {
-          x: -i * spacing,
-          y: 0,
+          x: pos.x,
+          y: pos.y,
           shape: { type: 'circle', radius: r },
-          color: gradientRGB(i / (N - 1), 0x4ecdc4, 0x10330e),
-          density: i == 0 ? 1 : 1,
+          color: gradientRGB(i / (N - 1), paletteStart, paletteEnd),
+          density: 1,
         }),
       );
+
       creature.addSegment(seg);
 
       if (prev) {
-        // anchor at the edge of each circle, toward each other
-        creature.connect(prev, seg, { x: -baseR * 0.8, y: 0 }, { x: baseR * 0.8, y: 0 });
+        this.connectAdjacent(prev, seg);
       }
+
       prev = seg;
     }
+
+    return creature;
+  }
+
+  private nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number): Vec2 {
+    const prevR = boundingRadius(prev.shape);
+    const nextR = boundingRadius(nextShape);
+
+    const pos = prev.rigidBody.translation();
+
+    return {
+      x: pos.x - ((prevR + nextR) * spacing) / 1.6,
+      y: pos.y,
+    };
+  }
+
+  private connectAdjacent(a: Segment, b: Segment) {
+    const posA = a.rigidBody.translation();
+    const posB = b.rigidBody.translation();
+
+    const dir = {
+      x: posB.x - posA.x,
+      y: posB.y - posA.y,
+    };
+
+    const distance = Math.hypot(dir.x, dir.y);
+
+    const normal = {
+      x: dir.x / distance,
+      y: dir.y / distance,
+    };
+
+    const worldA = {
+      x: posA.x + normal.x * boundingRadius(a.shape),
+      y: posA.y + normal.y * boundingRadius(a.shape),
+    };
+
+    const worldB = {
+      x: posB.x - normal.x * boundingRadius(b.shape),
+      y: posB.y - normal.y * boundingRadius(b.shape),
+    };
+
+    linkSegments(this.engine, a, b, worldA, worldB);
   }
 }
+
 
 function gradient(u: number, start: number, end: number): number {
   const toHSL = (color: number): [number, number, number] => {
