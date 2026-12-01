@@ -1,0 +1,311 @@
+TAP version 13
+# Subtest: 45-degree connectors preserve normal leads, half-grid anchors and short travel in eight orientations
+ok 1 - 45-degree connectors preserve normal leads, half-grid anchors and short travel in eight orientations
+  ---
+  duration_ms: 2.9559
+  type: 'test'
+  ...
+# Subtest: half-circles join same-facing doors with tangent constant-width arcs and bounded tile metrics
+ok 2 - half-circles join same-facing doors with tangent constant-width arcs and bounded tile metrics
+  ---
+  duration_ms: 2.857
+  type: 'test'
+  ...
+# {"layouts":200,"shortfalls":0,"loops":519,"multiBends":1369}
+# Subtest: 200 varied maps: reproducibility, physical connectivity, doorway geometry and safe population
+ok 3 - 200 varied maps: reproducibility, physical connectivity, doorway geometry and safe population
+  ---
+  duration_ms: 88708.0794
+  type: 'test'
+  ...
+# Subtest: all eight room footprints are connected and reflect their continuous geometry
+ok 4 - all eight room footprints are connected and reflect their continuous geometry
+  ---
+  duration_ms: 138.4522
+  type: 'test'
+  ...
+# Subtest: continuous union covers all cell centers and creates a single connected floor
+ok 5 - continuous union covers all cell centers and creates a single connected floor
+  ---
+  duration_ms: 914.6486
+  type: 'test'
+  ...
+# Subtest: local routing rejects oversized detours and produces usable short passages
+ok 6 - local routing rejects oversized detours and produces usable short passages
+  ---
+  duration_ms: 4.3207
+  type: 'test'
+  ...
+# Subtest: loop controls preserve room geometry and connect graph-distant rooms
+ok 7 - loop controls preserve room geometry and connect graph-distant rooms
+  ---
+  duration_ms: 238.049
+  type: 'test'
+  ...
+# Subtest: layout grammars and themes change geometry rather than only labels
+ok 8 - layout grammars and themes change geometry rather than only labels
+  ---
+  duration_ms: 1180.069
+  type: 'test'
+  ...
+# Subtest: water levels are nested and contents never move base room geometry
+ok 9 - water levels are nested and contents never move base room geometry
+  ---
+  duration_ms: 400.2163
+  type: 'test'
+  ...
+# Subtest: doors, keys and blocking furniture preserve usable access
+ok 10 - doors, keys and blocking furniture preserve usable access
+  ---
+  duration_ms: 3000.6125
+  type: 'test'
+  ...
+# Subtest: validator rejects corrupted doors, overlaps, false contacts and missing keys
+ok 11 - validator rejects corrupted doors, overlaps, false contacts and missing keys
+  ---
+  duration_ms: 769.2992
+  type: 'test'
+  ...
+# Subtest: JSON round-trip preserves edited notes, positions, titles, style and exact geometry
+ok 12 - JSON round-trip preserves edited notes, positions, titles, style and exact geometry
+  ---
+  duration_ms: 5036.4897
+  type: 'test'
+  ...
+# Subtest: shared URLs restore all controls and normalize malformed values
+ok 13 - shared URLs restore all controls and normalize malformed values
+  ---
+  duration_ms: 1.5766
+  type: 'test'
+  ...
+# Subtest: SVG styles and stages are deterministic, escaped and do not mutate the map
+ok 14 - SVG styles and stages are deterministic, escaped and do not mutate the map
+  ---
+  duration_ms: 193.4815
+  type: 'test'
+  ...
+# Subtest: VOX contains valid chunk sizes, in-bounds unique voxels, and a palette
+ok 15 - VOX contains valid chunk sizes, in-bounds unique voxels, and a palette
+  ---
+  duration_ms: 142.8166
+  type: 'test'
+  ...
+# Subtest: Poisson spacing, stable hatch subsets and merged cell boundaries remain valid
+ok 16 - Poisson spacing, stable hatch subsets and merged cell boundaries remain valid
+  ---
+  duration_ms: 309.3178
+  type: 'test'
+  ...
+# Subtest: shorter branches cannot buy a severely diluted or elongated whole map
+ok 17 - shorter branches cannot buy a severely diluted or elongated whole map
+  ---
+  duration_ms: 0.9077
+  type: 'test'
+  ...
+# Subtest: packing tolerance does not compound and existing stretched maps may improve
+ok 18 - packing tolerance does not compound and existing stretched maps may improve
+  ---
+  duration_ms: 0.4885
+  type: 'test'
+  ...
+# Subtest: repair ordering uses nominal cycle coverage and keeps the underlying program immutable
+ok 19 - repair ordering uses nominal cycle coverage and keeps the underlying program immutable
+  ---
+  duration_ms: 14.4669
+  type: 'test'
+  ...
+# Subtest: 108 circulation plans preserve continuous/raster connectivity, clear portals and requested chamber budgets
+ok 20 - 108 circulation plans preserve continuous/raster connectivity, clear portals and requested chamber budgets
+  ---
+  duration_ms: 44576.0417
+  type: 'test'
+  ...
+# Subtest: shared galleries attach several chamber doors on both sides, and arc/oblique rules are real geometry
+ok 21 - shared galleries attach several chamber doors on both sides, and arc/oblique rules are real geometry
+  ---
+  duration_ms: 213.1771
+  type: 'test'
+  ...
+# Subtest: fillets have tangent joins and annular passages maintain their specified width
+ok 22 - fillets have tangent joins and annular passages maintain their specified width
+  ---
+  duration_ms: 0.327
+  type: 'test'
+  ...
+# Subtest: planned maps round-trip geometry and curved stairs, with independent stage outputs
+ok 23 - planned maps round-trip geometry and curved stairs, with independent stage outputs
+  ---
+  duration_ms: 6570.4319
+  type: 'test'
+  ...
+# Subtest: validation catches broken door thresholds, altered curved walls and disconnected portals
+ok 24 - validation catches broken door thresholds, altered curved walls and disconnected portals
+  ---
+  duration_ms: 871.7368
+  type: 'test'
+  ...
+# Subtest: tile metrics constrain orthogonal modules and retain half tiles and clipped geometry
+ok 25 - tile metrics constrain orthogonal modules and retain half tiles and clipped geometry
+  ---
+  duration_ms: 111.1577
+  type: 'test'
+  ...
+# Subtest: function-6 no longer accepts the long side-branch regression
+ok 26 - function-6 no longer accepts the long side-branch regression
+  ---
+  duration_ms: 2710.4084
+  type: 'test'
+  ...
+# Subtest: balanced feedback protects the original composition and bounds additional search
+ok 27 - balanced feedback protects the original composition and bounds additional search
+  ---
+  duration_ms: 32880.5973
+  type: 'test'
+  ...
+# Subtest: spatial programs change topology, doorway relations and rectangular assemblies across three equal-size seeds
+ok 28 - spatial programs change topology, doorway relations and rectangular assemblies across three equal-size seeds
+  ---
+  duration_ms: 14684.8315
+  type: 'test'
+  ...
+# Subtest: coverage repair never lengthens reviewed branches and connection toggles preserve the selected rooms
+ok 29 - coverage repair never lengthens reviewed branches and connection toggles preserve the selected rooms
+  ---
+  duration_ms: 25781.3056
+  type: 'test'
+  ...
+# Subtest: program geometry remains valid at small and medium room budgets with population enabled
+ok 30 - program geometry remains valid at small and medium room budgets with population enabled
+  ---
+  duration_ms: 11804.288
+  type: 'test'
+  ...
+# Subtest: semantic audit rejects dishonest role labels, module outlines and required adjacencies
+ok 31 - semantic audit rejects dishonest role labels, module outlines and required adjacencies
+  ---
+  duration_ms: 1130.9961
+  type: 'test'
+  ...
+# Subtest: circle preference produces a true focal circle and tile exports round-trip the full spatial program
+ok 32 - circle preference produces a true focal circle and tile exports round-trip the full spatial program
+  ---
+  duration_ms: 5889.0175
+  type: 'test'
+  ...
+# Subtest: traffic adds independent narrow passages while preserving the approved room-construction demands
+ok 33 - traffic adds independent narrow passages while preserving the approved room-construction demands
+  ---
+  duration_ms: 108.4878
+  type: 'test'
+  ...
+# Subtest: complex outlines serve their component routes instead of dressing up terminal rooms
+ok 34 - complex outlines serve their component routes instead of dressing up terminal rooms
+  ---
+  duration_ms: 52.0421
+  type: 'test'
+  ...
+# Subtest: composition audit rejects vertical and diagonal chains, while reported seeds regenerate with transverse spread
+ok 35 - composition audit rejects vertical and diagonal chains, while reported seeds regenerate with transverse spread
+  ---
+  duration_ms: 3284.0007
+  type: 'test'
+  ...
+# Subtest: quarter-circle routes are tangent, half-tile anchored and optional without moving rooms
+ok 36 - quarter-circle routes are tangent, half-tile anchored and optional without moving rooms
+  ---
+  duration_ms: 4929.6032
+  type: 'test'
+  ...
+# Subtest: hexagonal halls use true face centres and retain equal edges; mixed hall types remain eligible
+ok 37 - hexagonal halls use true face centres and retain equal edges; mixed hall types remain eligible
+  ---
+  duration_ms: 4.5464
+  type: 'test'
+  ...
+# Subtest: earlier saved maps retain their original geometry under the previous interface rules
+ok 38 - earlier saved maps retain their original geometry under the previous interface rules
+  ---
+  duration_ms: 61.3514
+  type: 'test'
+  ...
+# Subtest: preplanned cycles survive physical validation and corrupted intent or scores are rejected
+ok 39 - preplanned cycles survive physical validation and corrupted intent or scores are rejected
+  ---
+  duration_ms: 391.9223
+  type: 'test'
+  ...
+# Subtest: search broad phase preserves exact overlap at concave recesses, touching walls and oblique boundaries
+ok 40 - search broad phase preserves exact overlap at concave recesses, touching walls and oblique boundaries
+  ---
+  duration_ms: 3.4115
+  type: 'test'
+  ...
+# Subtest: return planning covers the distal branch instead of spending its only loop near the fork
+ok 41 - return planning covers the distal branch instead of spending its only loop near the fork
+  ---
+  duration_ms: 1.5117
+  type: 'test'
+  ...
+# Subtest: planned straight, L and Z passages use real wall normals and stay within travel budgets
+ok 42 - planned straight, L and Z passages use real wall normals and stay within travel budgets
+  ---
+  duration_ms: 3.8412
+  type: 'test'
+  ...
+# Subtest: quality measures distinguish long dead branches, real cycles, repetition and wasted extent
+ok 43 - quality measures distinguish long dead branches, real cycles, repetition and wasted extent
+  ---
+  duration_ms: 5.9234
+  type: 'test'
+  ...
+# Subtest: regional planning changes passage geometry while preserving the approved chamber construction brief
+ok 44 - regional planning changes passage geometry while preserving the approved chamber construction brief
+  ---
+  duration_ms: 50.9992
+  type: 'test'
+  ...
+# Subtest: finite-radius feet respect wall clearance, even with a large movement request
+ok 45 - finite-radius feet respect wall clearance, even with a large movement request
+  ---
+  duration_ms: 4.76
+  type: 'test'
+  ...
+# Subtest: courtyard holes and disconnected rooms cannot be crossed
+ok 46 - courtyard holes and disconnected rooms cannot be crossed
+  ---
+  duration_ms: 1.5261
+  type: 'test'
+  ...
+# Subtest: union seams are traversable; a doorway smaller than the body is blocked
+ok 47 - union seams are traversable; a doorway smaller than the body is blocked
+  ---
+  duration_ms: 3.4556
+  type: 'test'
+  ...
+# Subtest: sliding follows diagonal walls instead of sticking or crossing
+ok 48 - sliding follows diagonal walls instead of sticking or crossing
+  ---
+  duration_ms: 0.2461
+  type: 'test'
+  ...
+# Subtest: quarter-circle and semicircle passages remain walkable along their curved centerline
+ok 49 - quarter-circle and semicircle passages remain walkable along their curved centerline
+  ---
+  duration_ms: 1.9078
+  type: 'test'
+  ...
+# Subtest: concave-room spawn is repaired to a point with full body clearance
+ok 50 - concave-room spawn is repaired to a point with full body clearance
+  ---
+  duration_ms: 1.3389
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104119.6149

@@ -1,0 +1,355 @@
+[
+  {
+    "parameters": {
+      "seed": "small-tree",
+      "rooms": 4,
+      "loops": 0
+    },
+    "ms": 61,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 4,
+      "reachableCells": 192,
+      "components": 1,
+      "loops": 0
+    },
+    "planned": 0,
+    "quality": {
+      "maxBranchTravel": 0,
+      "largestEmptyFraction": 0.06944444444444445,
+      "repetition": 0,
+      "serialRun": 1,
+      "cycleCoverage": 0,
+      "score": 8
+    }
+  },
+  {
+    "parameters": {
+      "seed": "small-cycle",
+      "rooms": 8,
+      "loops": 1
+    },
+    "ms": 130,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 8,
+      "reachableCells": 428,
+      "components": 1,
+      "loops": 0
+    },
+    "planned": 0,
+    "quality": {
+      "maxBranchTravel": 19.052630379629154,
+      "largestEmptyFraction": 0.08854166666666667,
+      "repetition": 0,
+      "serialRun": 1,
+      "cycleCoverage": 0,
+      "score": 8
+    }
+  },
+  {
+    "parameters": {
+      "seed": "sparse-small",
+      "rooms": 8,
+      "compactness": 0.25,
+      "loops": 0.2
+    },
+    "ms": 116,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 9,
+      "reachableCells": 428,
+      "components": 1,
+      "loops": 1
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 8.682529090995875,
+      "largestEmptyFraction": 0.13368055555555555,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 1,
+      "score": 0
+    }
+  },
+  {
+    "parameters": {
+      "seed": "dense-small",
+      "rooms": 8,
+      "compactness": 0.9,
+      "shapes": "rectangular"
+    },
+    "ms": 545,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 10,
+      "reachableCells": 483,
+      "components": 1,
+      "loops": 1
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 9.076915171081847,
+      "largestEmptyFraction": 0.11458333333333333,
+      "repetition": 0,
+      "serialRun": 6,
+      "cycleCoverage": 1,
+      "score": 6
+    }
+  },
+  {
+    "parameters": {
+      "seed": "round-middle",
+      "rooms": 12,
+      "shapes": "round"
+    },
+    "ms": 576,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 15,
+      "reachableCells": 824,
+      "components": 1,
+      "loops": 2
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 9.531128874149275,
+      "largestEmptyFraction": 0.06944444444444445,
+      "repetition": 0,
+      "serialRun": 6,
+      "cycleCoverage": 1,
+      "score": 6
+    }
+  },
+  {
+    "parameters": {
+      "seed": "poly-middle",
+      "rooms": 12,
+      "shapes": "polygonal"
+    },
+    "ms": 961,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 14,
+      "reachableCells": 677,
+      "components": 1,
+      "loops": 1
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 17.30730948955364,
+      "largestEmptyFraction": 0.0954861111111111,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.7142857142857143,
+      "score": 2.2857142857142856
+    }
+  },
+  {
+    "parameters": {
+      "seed": "tree-middle",
+      "rooms": 12,
+      "loops": 0
+    },
+    "ms": 511,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 15,
+      "reachableCells": 689,
+      "components": 1,
+      "loops": 0
+    },
+    "planned": 0,
+    "quality": {
+      "maxBranchTravel": 19.15356789468263,
+      "largestEmptyFraction": 0.19444444444444445,
+      "repetition": 0,
+      "serialRun": 6,
+      "cycleCoverage": 0,
+      "score": 15.444444444444446
+    }
+  },
+  {
+    "parameters": {
+      "seed": "loop-middle",
+      "rooms": 12,
+      "loops": 1,
+      "compactness": 0.9
+    },
+    "ms": 389,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 14,
+      "reachableCells": 686,
+      "components": 1,
+      "loops": 1
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 21.92110657600931,
+      "largestEmptyFraction": 0.10416666666666667,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5,
+      "score": 4
+    }
+  },
+  {
+    "parameters": {
+      "seed": "loose-twenty",
+      "rooms": 20,
+      "compactness": 0.25
+    },
+    "ms": 5008,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 26,
+      "reachableCells": 1176,
+      "components": 1,
+      "loops": 2
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 16.701562118716424,
+      "largestEmptyFraction": 0.265625,
+      "repetition": 0.05555555555555555,
+      "serialRun": 5,
+      "cycleCoverage": 0.6470588235294118,
+      "score": 15.386029411764707
+    }
+  },
+  {
+    "parameters": {
+      "seed": "dense-twenty",
+      "rooms": 20,
+      "compactness": 0.9,
+      "curves": false
+    },
+    "ms": 6191,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 23,
+      "reachableCells": 1099,
+      "components": 1,
+      "loops": 1
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 40.818038961476645,
+      "largestEmptyFraction": 0.10416666666666667,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.45454545454545453,
+      "score": 16.136263636670016
+    }
+  },
+  {
+    "parameters": {
+      "seed": "rectangle-twenty",
+      "rooms": 20,
+      "shapes": "rectangular"
+    },
+    "ms": 11023,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 26,
+      "reachableCells": 1188,
+      "components": 1,
+      "loops": 3
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 32.94062836796224,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.6875,
+      "score": 8.758439857573567
+    }
+  },
+  {
+    "parameters": {
+      "seed": "round-twenty",
+      "rooms": 20,
+      "shapes": "round"
+    },
+    "ms": 1918,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 23,
+      "reachableCells": 1156,
+      "components": 1,
+      "loops": 2
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 19.693406534317653,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.45454545454545453,
+      "score": 4.363636363636363
+    }
+  },
+  {
+    "parameters": {
+      "seed": "large-default",
+      "rooms": 24
+    },
+    "ms": 9673,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 30,
+      "reachableCells": 1378,
+      "components": 1,
+      "loops": 3
+    },
+    "planned": 1,
+    "quality": {
+      "maxBranchTravel": 27.424040434535804,
+      "largestEmptyFraction": 0.13368055555555555,
+      "repetition": 0.1,
+      "serialRun": 3,
+      "cycleCoverage": 0.6666666666666666,
+      "score": 6.86349497084173
+    }
+  },
+  {
+    "parameters": {
+      "seed": "large-tree",
+      "rooms": 24,
+      "loops": 0
+    },
+    "ms": 3174,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 30,
+      "reachableCells": 1384,
+      "components": 1,
+      "loops": 0
+    },
+    "planned": 0,
+    "quality": {
+      "maxBranchTravel": 60.78011692955021,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0,
+      "score": 33.746081850685144
+    }
+  }
+]

@@ -1,0 +1,134 @@
+{
+  "lattice": 0.5,
+  "radius": 0.28125,
+  "rows": [
+    {
+      "file": "map-01.json",
+      "seed": "1422555493",
+      "nodes": 4655,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 150
+    },
+    {
+      "file": "map-02.json",
+      "seed": "1339577409",
+      "nodes": 4519,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 111
+    },
+    {
+      "file": "map-03.json",
+      "seed": "348756536",
+      "nodes": 4601,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 100
+    },
+    {
+      "file": "map-04.json",
+      "seed": "330231815",
+      "nodes": 4178,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 123
+    },
+    {
+      "file": "map-05.json",
+      "seed": "416494912",
+      "nodes": 4688,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 165
+    },
+    {
+      "file": "map-06.json",
+      "seed": "605688204",
+      "nodes": 4581,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 99
+    },
+    {
+      "file": "map-07.json",
+      "seed": "1917673936",
+      "nodes": 3933,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 77
+    },
+    {
+      "file": "map-08.json",
+      "seed": "569508946",
+      "nodes": 3901,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 103
+    },
+    {
+      "file": "map-09.json",
+      "seed": "1117257850",
+      "nodes": 4533,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 110
+    },
+    {
+      "file": "map-10.json",
+      "seed": "1601780378",
+      "nodes": 4488,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 124
+    },
+    {
+      "file": "map-11.json",
+      "seed": "364289732",
+      "nodes": 4346,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 125
+    },
+    {
+      "file": "map-12.json",
+      "seed": "1365872641",
+      "nodes": 4355,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 102
+    },
+    {
+      "file": "map-13.json",
+      "seed": "539281773",
+      "nodes": 4440,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 101
+    },
+    {
+      "file": "map-14.json",
+      "seed": "1719104590",
+      "nodes": 4865,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 133
+    },
+    {
+      "file": "map-15.json",
+      "seed": "1739934158",
+      "nodes": 4447,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 99
+    },
+    {
+      "file": "map-16.json",
+      "seed": "859666543",
+      "nodes": 4644,
+      "unreachable": [],
+      "exitReachable": true,
+      "ms": 113
+    }
+  ]
+}

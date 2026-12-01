@@ -1,0 +1,45 @@
+{
+  "checked": "2026-12-01T05:52:47.360Z",
+  "mode": "Isolated headless Chrome, local file, existing game source unchanged",
+  "before": {
+    "x": 320,
+    "y": 299
+  },
+  "snapshot": {
+    "phase": "play",
+    "seed": "INTEGRATION-REVIEW",
+    "room": 0,
+    "type": "start",
+    "locked": false,
+    "time": 0.39532,
+    "kills": 0,
+    "cleared": 0,
+    "hp": 7,
+    "armor": 6,
+    "energy": 200,
+    "gold": 0,
+    "weapon": "pistol",
+    "slots": [
+      "pistol",
+      null
+    ],
+    "buffs": [],
+    "enemies": 0,
+    "bullets": 0,
+    "boss": null
+  },
+  "position": {
+    "x": 375.2940000000002,
+    "y": 299
+  },
+  "wallBlocked": true,
+  "tilePixels": 32,
+  "canvas": {
+    "width": 960,
+    "height": 540
+  },
+  "atlasFrames": 146,
+  "phaser": "4.2.1",
+  "movementObserved": true,
+  "errors": []
+}

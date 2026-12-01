@@ -1,0 +1,109 @@
+{
+  "created": "2026-12-01T05:42:05.497Z",
+  "sourceHash": "2379b12687d9894651002f7c42ac3ba81e300f13628a8e38f24188bb23caf62d",
+  "protocol": "Sixteen random seeds fixed before generation; identical 20-base-space settings. Sequential fresh Node processes, 45-second timeout. All failures retained, no replacement or attractiveness filtering. No generator changes during this review.",
+  "parameters": {
+    "seed": "",
+    "rooms": 20,
+    "symmetry": 0.65,
+    "loops": 0.55,
+    "layout": "program",
+    "theme": "temple",
+    "shapes": "mixed",
+    "variety": 0.8,
+    "compactness": 0.65,
+    "winding": 0.55,
+    "props": 0,
+    "water": 0,
+    "secrets": 0,
+    "danger": 0.25,
+    "levels": true,
+    "backdoor": false,
+    "colonnades": true,
+    "diagonals": true,
+    "maxCorridorLength": 12,
+    "curves": true
+  },
+  "cases": [
+    {
+      "number": 1,
+      "seed": "1422555493",
+      "name": "map-01"
+    },
+    {
+      "number": 2,
+      "seed": "1339577409",
+      "name": "map-02"
+    },
+    {
+      "number": 3,
+      "seed": "348756536",
+      "name": "map-03"
+    },
+    {
+      "number": 4,
+      "seed": "330231815",
+      "name": "map-04"
+    },
+    {
+      "number": 5,
+      "seed": "416494912",
+      "name": "map-05"
+    },
+    {
+      "number": 6,
+      "seed": "605688204",
+      "name": "map-06"
+    },
+    {
+      "number": 7,
+      "seed": "1917673936",
+      "name": "map-07"
+    },
+    {
+      "number": 8,
+      "seed": "569508946",
+      "name": "map-08"
+    },
+    {
+      "number": 9,
+      "seed": "1117257850",
+      "name": "map-09"
+    },
+    {
+      "number": 10,
+      "seed": "1601780378",
+      "name": "map-10"
+    },
+    {
+      "number": 11,
+      "seed": "364289732",
+      "name": "map-11"
+    },
+    {
+      "number": 12,
+      "seed": "1365872641",
+      "name": "map-12"
+    },
+    {
+      "number": 13,
+      "seed": "539281773",
+      "name": "map-13"
+    },
+    {
+      "number": 14,
+      "seed": "1719104590",
+      "name": "map-14"
+    },
+    {
+      "number": 15,
+      "seed": "1739934158",
+      "name": "map-15"
+    },
+    {
+      "number": 16,
+      "seed": "859666543",
+      "name": "map-16"
+    }
+  ]
+}

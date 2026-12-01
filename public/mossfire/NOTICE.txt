@@ -1,0 +1,12 @@
+Mossfire Knight / 苔火骑士 pixel artwork
+
+Copied with the user's instruction from their local dungeon game project.
+Original project artwork; no third-party commercial game sprites are included.
+Atlas files are unchanged. SHA-256 receipts are in asset-manifest.json.
+The original pixel-art generator is preserved at tools/mossfire/paint_assets.py.
+Its output directory is relative to that script; use the atlas already bundled here
+for the browser demo. The generator project uses knight, stone-floor and torch frames.
+
+The integrated continuous-map playtest is implemented in src/playtest.ts and
+src/walkable.ts. It does not run Mossfire Knight's room generator, combat systems,
+Phaser runtime, Electron runtime, or UI.

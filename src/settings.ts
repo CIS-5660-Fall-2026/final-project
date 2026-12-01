@@ -51,6 +51,8 @@ export function normalizeDrawing(
     "shadows",
     "monochrome",
     "autoRotate",
+    "showProgram",
+    "showComponents",
   ] as const)
     s[name] =
       typeof s[name] === "boolean"

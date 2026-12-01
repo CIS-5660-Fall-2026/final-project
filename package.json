@@ -1,17 +1,25 @@
 {
   "name": "2d-dungeon-generator",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test tests/core.test.ts",
-    "examples": "node scripts/generate-examples.ts"
+    "test": "node --test tests/*.test.ts",
+    "examples": "node scripts/review-examples.ts",
+    "examples:legacy": "node scripts/generate-examples.ts",
+    "postbuild": "node scripts/package-demo.mjs",
+    "check:submission": "node scripts/check-submission.mjs",
+    "test:browser": "node scripts/check-playtest.mjs && node scripts/check-interactions.mjs",
+    "test:traversal": "node scripts/audit-walkable.ts",
+    "examples:final": "node scripts/final-examples.ts",
+    "capture:final": "node scripts/capture-final.mjs"
   },
   "devDependencies": {
     "@types/node": "24.19.2",
+    "playwright": "1.62.1",
     "typescript": "7.0.2",
     "vite": "8.3.8"
   },

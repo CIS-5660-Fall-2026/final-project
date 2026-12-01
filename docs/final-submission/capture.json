@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-01",
+  "seed": "1473",
+  "actual": {
+    "seed": "1473",
+    "player": {
+      "x": 13.914213562373096,
+      "y": -8.585786437626904
+    },
+    "spawn": {
+      "x": 3,
+      "y": -3
+    },
+    "destination": {
+      "x": 23,
+      "y": -39
+    },
+    "active": true,
+    "radius": 0.28125,
+    "canStand": true,
+    "roomsVisited": 1,
+    "zoom": 1.5,
+    "speedMultiplier": 1,
+    "camera": {
+      "x": 13.914213562373096,
+      "y": -8.985786437626905
+    },
+    "following": true
+  },
+  "note": "Actual application captures. Playtest screenshot positions the knight at a valid arc midpoint for inspection; it is not a claim of a recorded entrance-to-exit traversal.",
+  "errors": []
+}

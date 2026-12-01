@@ -19,7 +19,10 @@ import {
 } from "./grid.ts";
 import { integer, random, shuffle } from "./random.ts";
 import { routeRooms } from "./routing.ts";
-import { inRoom } from "./shapes.ts";
+import type { PassageRoute } from "./routing.ts";
+import { boundaryCrossing, unit } from "./passages.ts";
+import { generatePlannedDungeon } from "./planner.ts";
+import { generateProgramDungeon } from "./program-generator.ts";
 import { populateDungeon } from "./population.ts";
 
 const BOUND = 160,
@@ -44,7 +47,17 @@ export function normalizeParameters(input: Parameters): Parameters {
     loops: clamp(p.loops, 0, 1, 0.55),
     layout: oneOf(
       p.layout,
-      ["organic", "axial", "radial", "clusters", "string"] as const,
+      [
+        "program",
+        "mixed",
+        "gallery",
+        "arcade",
+        "organic",
+        "axial",
+        "radial",
+        "clusters",
+        "string",
+      ] as const,
       "axial",
     ),
     theme: oneOf(
@@ -67,6 +80,9 @@ export function normalizeParameters(input: Parameters): Parameters {
     levels: p.levels !== false,
     backdoor: p.backdoor === true,
     colonnades: p.colonnades !== false,
+    diagonals: p.diagonals !== false,
+    maxCorridorLength: clamp(p.maxCorridorLength, 4, 16, 12),
+    curves: p.curves !== false,
   };
 }
 export function roomDistances(
@@ -89,6 +105,10 @@ export function roomDistances(
   return dist;
 }
 export function generateDungeon(input: Parameters): Dungeon {
+  const normalized = normalizeParameters(input);
+  if(normalized.layout==='program')return generateProgramDungeon(normalized);
+  if (["mixed", "gallery", "arcade"].includes(normalized.layout!))
+    return generatePlannedDungeon(normalized);
   const parameters = normalizeParameters(input),
     p = parameters,
     rng = random(p.seed + ":layout:3");
@@ -99,6 +119,14 @@ export function generateDungeon(input: Parameters): Dungeon {
     routingSearches: 0,
     routingExpanded: 0,
     routingFailures: 0,
+    rejectedLength: 0,
+    rejectedDetour: 0,
+    rejectedBends: 0,
+    rejectedCollision: 0,
+  };
+  const routingOptions = {
+    diagonals: p.diagonals,
+    maxLength: p.maxCorridorLength,
   };
   const degree = new Map<number, number>();
   let attempts = 0,
@@ -308,7 +336,7 @@ export function generateDungeon(input: Parameters): Dungeon {
         if (occupied.has(key({ x, y }))) return false;
     return roomCells(r).length >= 10;
   }
-  function accept(r: Room, parent: Room, cells: Point[]) {
+  function accept(r: Room, parent: Room, route: PassageRoute) {
     lastAccepted = attempts;
     r.id = rooms.length;
     rooms.push(r);
@@ -317,10 +345,13 @@ export function generateDungeon(input: Parameters): Dungeon {
       id: connections.length,
       from: parent.id,
       to: r.id,
-      cells,
+      cells: route.cells,
+      path: route.path,
+      width: route.width,
+      quality: route.quality,
       kind: "tree",
     });
-    cells.forEach((c) => occupied.set(key(c), -1));
+    route.cells.forEach((c) => occupied.set(key(c), -1));
     degree.set(parent.id, (degree.get(parent.id) ?? 0) + 1);
     degree.set(r.id, 1);
     if (rooms.length > furthest) {
@@ -353,12 +384,12 @@ export function generateDungeon(input: Parameters): Dungeon {
       [w, h] = size(shape, major),
       rotation = integer(rng, 0, 3);
     let gap =
-      1 + Math.round((1 - (p.compactness ?? 0.65)) * 4) + integer(rng, 0, 1);
+      1 + Math.round((1 - (p.compactness ?? 0.65)) * 2) + integer(rng, 0, 1);
     if (
       p.layout === "clusters" &&
       parent.zone !== Math.floor((rooms.length - 1) / 6) + 1
     )
-      gap += 4;
+      gap += 1;
     const offset = Math.round((rng() - 0.5) * 8 * (p.winding ?? 0.55));
     const side = ((parent.heading + 1) % 4) as Direction;
     if (
@@ -378,14 +409,25 @@ export function generateDungeon(input: Parameters): Dungeon {
           gap,
         );
       if (roomClear(a) && roomClear(b)) {
-        const ap = routeRooms(parent, a, occupied, metrics, [
-          side,
-          opposite(side),
-        ]);
+        const ap = routeRooms(
+          parent,
+          a,
+          occupied,
+          metrics,
+          [side, opposite(side)],
+          routingOptions,
+        );
         if (ap) {
           accept(a, parent, ap);
           const bp = roomClear(b)
-            ? routeRooms(parent, b, occupied, metrics, [opposite(side), side])
+            ? routeRooms(
+                parent,
+                b,
+                occupied,
+                metrics,
+                [opposite(side), side],
+                routingOptions,
+              )
             : null;
           if (bp) accept(b, parent, bp);
           continue;
@@ -409,11 +451,21 @@ export function generateDungeon(input: Parameters): Dungeon {
           : [parent.heading, side, opposite(side), opposite(parent.heading)];
     for (const dir of candidates) {
       const r = place(parent, dir, shape, w, h, rotation, offset, gap);
+      // Oblique growth is geometry, separate from presentation rotation.
+      if (p.diagonals && p.layout !== "axial" && rng() < 0.3) {
+        if (dir === 0 || dir === 2)
+          r.x = rng() < 0.5 ? parent.x + parent.w + gap : parent.x - gap - w;
+        else r.y = rng() < 0.5 ? parent.y + parent.h + gap : parent.y - gap - h;
+      }
       if (!roomClear(r)) continue;
-      const cells = routeRooms(parent, r, occupied, metrics, [
-        dir,
-        opposite(dir),
-      ]);
+      const cells = routeRooms(
+        parent,
+        r,
+        occupied,
+        metrics,
+        [dir, opposite(dir)],
+        routingOptions,
+      );
       if (!cells) continue;
       accept(r, parent, cells);
       if (p.layout === "axial" && parent.id === spine && dir === 0)
@@ -469,52 +521,71 @@ export function generateDungeon(input: Parameters): Dungeon {
     const currentDetour =
       roomDistances(rooms, connections, pair.a.id).get(pair.b.id) ?? 0;
     if (currentDetour <= 2) continue;
-    const cells = routeRooms(pair.a, pair.b, occupied, metrics, undefined, 40);
-    if (!cells) continue;
+    const route = routeRooms(
+      pair.a,
+      pair.b,
+      occupied,
+      metrics,
+      undefined,
+      routingOptions,
+    );
+    if (!route) continue;
+    const oldFloor = new Set(occupied.keys()),
+      start = center(pair.a),
+      end = center(pair.b);
+    const oldLength = findRoute(start, end, oldFloor).length - 1;
+    const newLength =
+      findRoute(start, end, new Set([...oldFloor, ...route.cells.map(key)]))
+        .length - 1;
+    const walkSaved = oldLength - newLength;
+    if (walkSaved < 3 || newLength > oldLength * 0.85) continue;
     connections.push({
       id: connections.length,
       from: pair.a.id,
       to: pair.b.id,
-      cells,
+      cells: route.cells,
+      path: route.path,
+      width: route.width,
+      quality: route.quality,
       kind: "loop",
       detourSaved: currentDetour - 1,
+      walkSaved,
     });
-    cells.forEach((c) => occupied.set(key(c), -1));
+    route.cells.forEach((c) => occupied.set(key(c), -1));
     degree.set(pair.a.id, (degree.get(pair.a.id) ?? 0) + 1);
     degree.set(pair.b.id, (degree.get(pair.b.id) ?? 0) + 1);
     loops++;
   }
   const doors: Door[] = [];
-  for (const e of connections)
-    for (const [id, endpoint] of [
-      [e.from, e.cells[0]],
-      [e.to, e.cells.at(-1)!],
-    ] as [number, Point][]) {
-      const room = rooms[id];
-      for (let dir = 0; dir < 4; dir++) {
-        const v = directions[dir],
-          inner = { x: endpoint.x - v.x, y: endpoint.y - v.y };
-        if (!inside(inner, room)) continue;
-        // Intersect the doorway axis with the actual continuous contour, not its bounding box.
-        let lo = 0,
-          hi = 1;
-        for (let i = 0; i < 24; i++) {
-          const mid = (lo + hi) / 2,
-            q = { x: inner.x + 0.5 + v.x * mid, y: inner.y + 0.5 + v.y * mid };
-          if (inRoom(q, room)) lo = mid;
-          else hi = mid;
-        }
-        doors.push({
-          x: inner.x + 0.5 + (v.x * (lo + hi)) / 2,
-          y: inner.y + 0.5 + (v.y * (lo + hi)) / 2,
-          direction: dir as Direction,
-          room: id,
-          connection: e.id,
-          outside: { ...endpoint },
-          kind: "door",
-        });
-        break;
-      }
+  for (const edge of connections)
+    for (const atEnd of [false, true]) {
+      const id = atEnd ? edge.to : edge.from,
+        room = rooms[id],
+        anchor = atEnd ? edge.path.at(-1)! : edge.path[0],
+        next = atEnd ? edge.path.at(-2)! : edge.path[1];
+      const inner = { x: Math.floor(anchor.x), y: Math.floor(anchor.y) },
+        normal = unit(anchor, next),
+        point = boundaryCrossing(anchor, next, room);
+      const candidates = directions
+        .map((v, direction) => ({
+          outside: { x: inner.x + v.x, y: inner.y + v.y },
+          direction: direction as Direction,
+          score: v.x * normal.x + v.y * normal.y,
+        }))
+        .filter((q) => edge.cells.some((p) => key(p) === key(q.outside)))
+        .sort((a, b) => b.score - a.score);
+      const port = candidates[0];
+      if (!port) throw new Error("Accepted corridor has no navigable doorway");
+      doors.push({
+        ...point,
+        direction: port.direction,
+        normal,
+        inside: inner,
+        room: id,
+        connection: edge.id,
+        outside: port.outside,
+        kind: "door",
+      });
     }
   const dist = roomDistances(rooms, connections, 0);
   let exitRoom = 0;
@@ -529,7 +600,7 @@ export function generateDungeon(input: Parameters): Dungeon {
     })
     .sort((a, b) => a.y - b.y || a.x - b.x);
   const dungeon: Dungeon = {
-    version: "0.3.0",
+    version: "0.4.0",
     parameters: p,
     rooms,
     connections,

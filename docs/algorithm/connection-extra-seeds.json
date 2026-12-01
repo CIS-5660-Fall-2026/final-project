@@ -1,0 +1,183 @@
+[
+  {
+    "seed": "connection-0",
+    "ms": 3179.5187,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 24,
+      "reachableCells": 1033,
+      "components": 1,
+      "loops": 1
+    },
+    "family": [],
+    "branch": 19.962759987618504
+  },
+  {
+    "seed": "connection-1",
+    "ms": 1440.7536,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 23,
+      "reachableCells": 1152,
+      "components": 1,
+      "loops": 2
+    },
+    "family": [
+      "diagonal"
+    ],
+    "branch": 23.311482008263837
+  },
+  {
+    "seed": "connection-2",
+    "ms": 8543.1989,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 22,
+      "reachableCells": 1112,
+      "components": 1,
+      "loops": 1
+    },
+    "family": [],
+    "branch": 21.300735254367723
+  },
+  {
+    "seed": "connection-3",
+    "ms": 3994.598600000001,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 26,
+      "reachableCells": 1232,
+      "components": 1,
+      "loops": 3
+    },
+    "family": [
+      "diagonal",
+      "diagonal"
+    ],
+    "branch": 30.219544457292887
+  },
+  {
+    "seed": "connection-4",
+    "ms": 5241.278699999999,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 24,
+      "reachableCells": 1056,
+      "components": 1,
+      "loops": 1
+    },
+    "family": [],
+    "branch": 25.875260192432428
+  },
+  {
+    "seed": "connection-5",
+    "ms": 3912.2466999999997,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 22,
+      "reachableCells": 987,
+      "components": 1,
+      "loops": 1
+    },
+    "family": [],
+    "branch": 24.580537890648426
+  },
+  {
+    "seed": "connection-6",
+    "ms": 2869.303,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 22,
+      "reachableCells": 1012,
+      "components": 1,
+      "loops": 2
+    },
+    "family": [],
+    "branch": 18.91457368274287
+  },
+  {
+    "seed": "connection-7",
+    "ms": 8362.158499999998,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 22,
+      "reachableCells": 1162,
+      "components": 1,
+      "loops": 1
+    },
+    "family": [
+      "diagonal"
+    ],
+    "branch": 33.92744663833898
+  },
+  {
+    "seed": "connection-8",
+    "ms": 7421.262500000004,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 24,
+      "reachableCells": 1233,
+      "components": 1,
+      "loops": 1
+    },
+    "family": [
+      "diagonal"
+    ],
+    "branch": 11.099019513592786
+  },
+  {
+    "seed": "connection-9",
+    "ms": 5723.8442,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 26,
+      "reachableCells": 1178,
+      "components": 1,
+      "loops": 3
+    },
+    "family": [],
+    "branch": 34.173698073716004
+  },
+  {
+    "seed": "connection-10",
+    "ms": 6485.5821,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 23,
+      "reachableCells": 1096,
+      "components": 1,
+      "loops": 2
+    },
+    "family": [
+      "diagonal"
+    ],
+    "branch": 20.675588850572996
+  },
+  {
+    "seed": "connection-11",
+    "ms": 9355.057,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 24,
+      "reachableCells": 1119,
+      "components": 1,
+      "loops": 1
+    },
+    "family": [
+      "diagonal"
+    ],
+    "branch": 43.41537202339124
+  }
+]

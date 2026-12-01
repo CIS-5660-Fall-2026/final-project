@@ -1,10 +1,43 @@
-import type { Direction, Point, Room } from "./types.ts";
-import { center, directions, inside, key, roomCells } from "./grid.ts";
+import type { Direction, Point, Room, PassageQuality } from "./types.ts";
+import { center, directions, inside, key, roomCells, walk } from "./grid.ts";
+import {
+  distance,
+  unit,
+  simplifyPath,
+  samplePassage,
+  passageQuality,
+  PASSAGE_WIDTH,
+  MAX_BENDS,
+  MAX_DETOUR,
+} from "./passages.ts";
+
 export interface Port {
   outside: Point;
   inside: Point;
   side: Direction;
 }
+export interface PassageRoute {
+  cells: Point[];
+  path: Point[];
+  width: number;
+  quality: PassageQuality;
+  from: Port;
+  to: Port;
+}
+export interface RoutingStats {
+  routingSearches: number;
+  routingExpanded: number;
+  routingFailures: number;
+  rejectedLength?: number;
+  rejectedDetour?: number;
+  rejectedBends?: number;
+  rejectedCollision?: number;
+}
+export interface RoutingOptions {
+  diagonals?: boolean;
+  maxLength?: number;
+}
+const atCenter = (p: Point): Point => ({ x: p.x + 0.5, y: p.y + 0.5 });
 export function ports(room: Room, toward: Point, side?: Direction): Port[] {
   const result: Port[] = [];
   for (const p of roomCells(room))
@@ -29,50 +62,15 @@ export function ports(room: Room, toward: Point, side?: Direction): Port[] {
   const c = center(room);
   return result.sort((a, b) => score(a) - score(b));
   function score(p: Port) {
-    return (
-      Math.hypot(p.outside.x - toward.x, p.outside.y - toward.y) +
-      0.35 * Math.hypot(p.inside.x - c.x, p.inside.y - c.y)
-    );
+    return distance(p.outside, toward) + 0.45 * distance(p.inside, c);
   }
-}
-export function pathIsClear(
-  cells: Point[],
-  a: Room,
-  b: Room,
-  occupied: Map<string, number>,
-): boolean {
-  const path = new Map(cells.map((p, i) => [key(p), i]));
-  if (!cells.length || path.size !== cells.length) return false;
-  return cells.every(
-    (p, i) =>
-      !occupied.has(key(p)) &&
-      !inside(p, b) &&
-      directions.every((v) => {
-        const q = { x: p.x + v.x, y: p.y + v.y },
-          owner = occupied.get(key(q));
-        if (inside(q, a)) return i === 0;
-        if (inside(q, b)) return i === cells.length - 1;
-        const j = path.get(key(q));
-        return (
-          owner === undefined && (j === undefined || Math.abs(j - i) === 1)
-        );
-      }),
-  );
-}
-function elbow(a: Point, b: Point, horizontal: boolean) {
-  const path = [{ ...a }],
-    p = { ...a };
-  for (const axis of horizontal ? (["x", "y"] as const) : (["y", "x"] as const))
-    while (p[axis] !== b[axis]) {
-      p[axis] += Math.sign(b[axis] - p[axis]);
-      path.push({ ...p });
-    }
-  return path;
 }
 interface Node extends Point {
   dir: number;
   g: number;
   f: number;
+  length: number;
+  turns: number;
   parent?: Node;
 }
 class Heap {
@@ -106,97 +104,218 @@ class Heap {
     return first;
   }
 }
-export interface RoutingStats {
-  routingSearches: number;
-  routingExpanded: number;
-  routingFailures: number;
-}
-/** Direction-aware A*: empty cells cost 1, bends cost 1.8; occupied neighbors are forbidden. */
+/** Prefer a short visible segment; only use a bounded directional search for modest detours. */
 export function routeRooms(
   a: Room,
   b: Room,
   occupied: Map<string, number>,
   stats: RoutingStats,
   sides?: [Direction, Direction],
-  maxLength = 48,
-): Point[] | null {
+  options: RoutingOptions = {},
+): PassageRoute | null {
+  const diagonal = options.diagonals !== false,
+    maxLength = options.maxLength ?? 12;
   const pa = ports(a, center(b), sides?.[0])
-    .filter((p) => !occupied.has(key(p.outside)))
-    .slice(0, 5);
-  const pb = ports(b, center(a), sides?.[1])
-    .filter((p) => !occupied.has(key(p.outside)))
-    .slice(0, 5);
+      .filter((p) => !occupied.has(key(p.outside)))
+      .slice(0, 8),
+    pb = ports(b, center(a), sides?.[1])
+      .filter((p) => !occupied.has(key(p.outside)))
+      .slice(0, 8);
   const pairs = pa
     .flatMap((from) =>
       pb.map((to) => ({
         from,
         to,
-        d:
-          Math.abs(from.outside.x - to.outside.x) +
-          Math.abs(from.outside.y - to.outside.y),
+        score:
+          distance(from.inside, to.inside) +
+          0.45 *
+            (distance(from.inside, center(a)) + distance(to.inside, center(b))),
       })),
     )
-    .sort((x, y) => x.d - y.d);
-  for (const { from, to, d } of pairs.slice(0, 12)) {
-    if (d > maxLength) continue;
-    for (const horizontal of [true, false]) {
-      const p = elbow(from.outside, to.outside, horizontal);
-      if (pathIsClear(p, a, b, occupied)) return p;
+    .sort((x, y) => x.score - y.score);
+  const reject = (
+    why:
+      | "rejectedLength"
+      | "rejectedDetour"
+      | "rejectedBends"
+      | "rejectedCollision",
+  ) => {
+    stats[why] = (stats[why] ?? 0) + 1;
+    return null;
+  };
+  const candidate = (
+    points: Point[],
+    from: Port,
+    to: Port,
+  ): PassageRoute | null => {
+    const path = simplifyPath(points);
+    if (path.length < 2) return null;
+    const outward = unit(path[0], path[1]),
+      inward = unit(path.at(-1)!, path.at(-2)!),
+      u = directions[from.side],
+      v = directions[to.side];
+    if (
+      outward.x * u.x + outward.y * u.y < 0.65 ||
+      inward.x * v.x + inward.y * v.y < 0.65
+    )
+      return null;
+    const quality = passageQuality(path, a, b, maxLength);
+    if (quality.length > quality.lengthLimit + 1e-6)
+      return reject("rejectedLength");
+    if (quality.detourRatio > MAX_DETOUR + 1e-6)
+      return reject("rejectedDetour");
+    if (quality.bends > MAX_BENDS) return reject("rejectedBends");
+    const sampled = samplePassage(path),
+      cells = sampled.filter((p) => !inside(p, a) && !inside(p, b));
+    if (
+      !cells.length ||
+      !cells.some((p) => key(p) === key(from.outside)) ||
+      !cells.some((p) => key(p) === key(to.outside))
+    )
+      return reject("rejectedCollision");
+    // Endpoint room contacts belong to the doorway neighborhood; unrelated paths cannot merge silently.
+    for (const p of sampled)
+      if (
+        (inside(p, a) && distance(p, from.inside) > 2) ||
+        (inside(p, b) && distance(p, to.inside) > 2)
+      )
+        return reject("rejectedCollision");
+    for (const p of cells) {
+      if (occupied.has(key(p))) return reject("rejectedCollision");
+      for (const delta of directions) {
+        const q = { x: p.x + delta.x, y: p.y + delta.y },
+          owner = occupied.get(key(q));
+        if (inside(q, a)) {
+          if (distance(q, from.inside) > 2.5)
+            return reject("rejectedCollision");
+        } else if (inside(q, b)) {
+          if (distance(q, to.inside) > 2.5) return reject("rejectedCollision");
+        } else if (owner !== undefined) return reject("rejectedCollision");
+      }
+    }
+    const local = new Set(
+      [...roomCells(a), ...roomCells(b), ...cells].map(key),
+    );
+    if (walk(center(a), local).queue.length !== local.size)
+      return reject("rejectedCollision");
+    return { cells, path, width: PASSAGE_WIDTH, quality, from, to };
+  };
+  // Direct visibility is tested before elbows. World-space segments may have arbitrary angles.
+  for (const { from, to } of pairs) {
+    const start = atCenter(from.inside),
+      end = atCenter(to.inside);
+    if (!diagonal && start.x !== end.x && start.y !== end.y) continue;
+    const result = candidate([start, end], from, to);
+    if (result) return result;
+  }
+  for (const { from, to } of pairs.slice(0, 16)) {
+    const start = atCenter(from.inside),
+      end = atCenter(to.inside);
+    for (const corner of [
+      { x: start.x, y: end.y },
+      { x: end.x, y: start.y },
+    ]) {
+      const result = candidate([start, corner, end], from, to);
+      if (result) return result;
     }
   }
-  for (const { from, to, d } of pairs.slice(0, 4)) {
-    if (d > maxLength) continue;
+  const travel = diagonal
+    ? [
+        ...directions,
+        { x: 1, y: -1 },
+        { x: 1, y: 1 },
+        { x: -1, y: 1 },
+        { x: -1, y: -1 },
+      ]
+    : directions;
+  for (const { from, to } of pairs.slice(0, 3)) {
+    if (distance(from.outside, to.outside) > maxLength + 1) continue;
     stats.routingSearches++;
     const start = from.outside,
-      end = to.outside;
-    const minX = Math.min(start.x, end.x) - 10,
-      maxX = Math.max(start.x, end.x) + 10,
-      minY = Math.min(start.y, end.y) - 10,
-      maxY = Math.max(start.y, end.y) + 10;
-    const allowed = (p: Point) => {
-      if (occupied.has(key(p)) || inside(p, b)) return false;
-      return directions.every((v) => {
-        const n = { x: p.x + v.x, y: p.y + v.y };
-        if (inside(n, a)) return key(p) === key(start);
-        if (inside(n, b)) return key(p) === key(end);
+      end = to.outside,
+      padding = 3,
+      minX = Math.min(start.x, end.x) - padding,
+      maxX = Math.max(start.x, end.x) + padding,
+      minY = Math.min(start.y, end.y) - padding,
+      maxY = Math.max(start.y, end.y) + padding;
+    const allowed = (q: Point) => {
+      if (
+        q.x < minX ||
+        q.x > maxX ||
+        q.y < minY ||
+        q.y > maxY ||
+        occupied.has(key(q)) ||
+        inside(q, b)
+      )
+        return false;
+      return directions.every((delta) => {
+        const n = { x: q.x + delta.x, y: q.y + delta.y };
+        if (inside(n, a)) return distance(q, start) < 1.5;
+        if (inside(n, b)) return distance(q, end) < 1.5;
         return !occupied.has(key(n));
       });
     };
     if (!allowed(start) || !allowed(end)) continue;
     const heap = new Heap(),
       best = new Map<string, number>();
-    heap.push({ ...start, dir: from.side, g: 0, f: d });
+    heap.push({
+      ...start,
+      dir: from.side,
+      g: 0,
+      f: distance(start, end),
+      length: 0,
+      turns: 0,
+    });
     let expanded = 0;
-    while (heap.items.length && expanded++ < 2200) {
-      const p = heap.pop();
+    while (heap.items.length && expanded++ < 1000) {
+      const n = heap.pop();
       stats.routingExpanded++;
-      if (p.x === end.x && p.y === end.y) {
-        const path: Point[] = [];
-        let n: Node | undefined = p;
-        while (n) {
-          path.push({ x: n.x, y: n.y });
-          n = n.parent;
+      if (n.x === end.x && n.y === end.y) {
+        const route: Point[] = [];
+        let q: Node | undefined = n;
+        while (q) {
+          route.push(atCenter(q));
+          q = q.parent;
         }
-        path.reverse();
-        if (path.length <= maxLength && pathIsClear(path, a, b, occupied))
-          return path;
-        break;
+        route.reverse();
+        const result = candidate(
+          [atCenter(from.inside), ...route, atCenter(to.inside)],
+          from,
+          to,
+        );
+        if (result) return result;
+        continue;
       }
-      for (let dir = 0; dir < 4; dir++) {
-        const v = directions[dir],
-          q = { x: p.x + v.x, y: p.y + v.y };
-        if (q.x < minX || q.x > maxX || q.y < minY || q.y > maxY || !allowed(q))
+      for (let dir = 0; dir < travel.length; dir++) {
+        const v = travel[dir],
+          q = { x: n.x + v.x, y: n.y + v.y };
+        if (!allowed(q)) continue;
+        if (
+          v.x &&
+          v.y &&
+          (!allowed({ x: n.x + v.x, y: n.y }) ||
+            !allowed({ x: n.x, y: n.y + v.y }))
+        )
           continue;
-        const g = p.g + 1 + (dir === p.dir ? 0 : 1.8),
-          id = key(q) + "," + dir;
-        if (g > maxLength * 2 || g >= (best.get(id) ?? Infinity)) continue;
+        const length = n.length + Math.hypot(v.x, v.y),
+          turns = n.turns + (dir === n.dir ? 0 : 1),
+          g = length + turns * 1.5,
+          id = key(q) + "," + dir + "," + turns;
+        if (
+          length + distance(q, end) > maxLength + 1 ||
+          turns > MAX_BENDS ||
+          g >= (best.get(id) ?? Infinity)
+        )
+          continue;
         best.set(id, g);
         heap.push({
           ...q,
           dir,
           g,
-          f: g + Math.abs(q.x - end.x) + Math.abs(q.y - end.y),
-          parent: p,
+          f: g + distance(q, end),
+          length,
+          turns,
+          parent: n,
         });
       }
     }

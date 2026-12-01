@@ -11,6 +11,7 @@ import {
 import { hatchCenters } from "./hatching.ts";
 import { random } from "./random.ts";
 import { generatedTitle } from "./population.ts";
+import { curveSamples, curveOutline } from "./curves.ts";
 import { propSymbol } from "./symbols.ts";
 export const escapeXml = (s: string) =>
   String(s).replace(
@@ -63,7 +64,7 @@ export const PALETTES = {
     paper: "#ffffff",
     floor: "#ffffff",
     ink: "#32393d",
-    shade: "#a5adb2",
+    shade: "#78838b",
     water: "#c2dce0",
     accent: "#ae563c",
   },
@@ -141,7 +142,15 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
   const stage = s.stage ?? 4,
     graph = s.view === "graph",
     ink = s.view === "ink",
-    visible = d.rooms.filter((r) => s.showSecrets || !r.secret),
+    visible = d.rooms.filter(
+      (r) =>
+        (s.showSecrets || !r.secret) &&
+        (!d.planner ||
+          stage > 0 ||
+          r.spaceType === "circulation" ||
+          (d.program && r.access === "public") ||
+          ["entry", "hall hub", "terminal encounter"].includes(r.motif ?? "")),
+    ),
     ids = new Set(visible.map((r) => r.id));
   const geometry = dungeonGeometry(d, stage, s.showSecrets),
     path = geometry.path;
@@ -177,9 +186,9 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
     lineWidth = 0.15 * (s.lineWidth ?? 1);
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" role="img" aria-labelledby="map-title map-description">
-<title id="map-title">${escapeXml(d.title)}</title><desc id="map-description">${d.rooms.length} rooms, ${new Set(d.rooms.map((r) => r.shape)).size} room shapes. Seed ${escapeXml(d.parameters.seed)}. ${escapeXml(s.view)} view.</desc>
+<title id="map-title">${escapeXml(d.title)}</title><desc id="map-description">${d.planner?.chamberCount ?? d.rooms.length} rooms, ${new Set(d.rooms.map((r) => r.shape)).size} room shapes. Seed ${escapeXml(d.parameters.seed)}. ${escapeXml(s.view)} view.</desc>
 <defs><clipPath id="floor-clip"><path d="${path}"/></clipPath><mask id="exterior" maskUnits="userSpaceOnUse" x="${minX - 5}" y="${minY - 5}" width="${maxX - minX + 10}" height="${maxY - minY + 10}"><rect x="${minX - 5}" y="${minY - 5}" width="${maxX - minX + 10}" height="${maxY - minY + 10}" fill="white"/><path d="${path}" fill="black"/></mask>
-<pattern id="floor-grid" width="${gridSize}" height="${gridSize}" patternUnits="userSpaceOnUse"><path d="M${gridSize} 0H0V${gridSize}" fill="none" stroke="${c.shade}" stroke-width=".035" ${s.gridMode === "dotted" ? 'stroke-dasharray=".025 .14" stroke-linecap="round"' : s.gridMode === "dashed" ? 'stroke-dasharray=".15 .1"' : s.gridMode === "broken" ? 'stroke-dasharray=".3 .07 .09 .08"' : ""}/></pattern>
+<pattern id="floor-grid" width="${gridSize}" height="${gridSize}" patternUnits="userSpaceOnUse"><path d="M${gridSize} 0H0V${gridSize}" fill="none" stroke="${c.shade}" stroke-width=".06" ${s.gridMode === "dotted" ? 'stroke-dasharray=".025 .14" stroke-linecap="round"' : s.gridMode === "dashed" ? 'stroke-dasharray=".15 .1"' : s.gridMode === "broken" ? 'stroke-dasharray=".3 .07 .09 .08"' : ""}/></pattern>
 <pattern id="masonry" width="1.3" height=".9" patternUnits="userSpaceOnUse"><path d="M0 0H1.3M0 .45H1.3M.65 0V.45M0 .45V.9M1.3 .45V.9" stroke="${c.shade}" stroke-width=".05" fill="none"/></pattern>
 <pattern id="stonework" width="1.4" height="1.2" patternUnits="userSpaceOnUse"><path d="M.08 .08L.68 .02.78 .48.05 .55ZM.86 .07L1.32 .15 1.28 .68.88 .56ZM.15 .67L.71 .63.65 1.12.04 1.05ZM.83 .78L1.34 .77 1.32 1.15.8 1.12Z" stroke="${c.shade}" stroke-width=".045" fill="none"/></pattern></defs>
 <rect width="1200" height="900" fill="${c.paper}"/>
@@ -252,6 +261,29 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
     }
   }
   parts.push(`<path d="${path}" fill="${c.floor}"/>`);
+  const useColors: Record<string, string> = {
+    "Terminal room": "#93a7b5",
+    "Through room": "#74a99d",
+    "Turning room": "#74a99d",
+    "Offset room": "#74a99d",
+    Junction: "#ba91ba",
+    Corridor: "#d6b677",
+    Passage: "#d6b677",
+    Hall: "#d38a67",
+  };
+  if (d.program && s.showProgram && !graph)
+    for (const r of visible) {
+      parts.push(
+        `<path data-use="${escapeXml(r.purpose ?? "")}" d="${polygonPath(roomPolygon(r))}" fill="${useColors[r.purpose ?? ""] ?? "#aab5bd"}" opacity=".24"/>`,
+      );
+    }
+  if (d.program && (s.showComponents || stage === 1) && !graph)
+    for (const r of visible)
+      for (const part of r.components ?? []) {
+        parts.push(
+          `<rect data-component="${escapeXml(part.use)}" x="${part.x}" y="${part.y}" width="${part.w}" height="${part.h}" fill="none" stroke="${useColors[r.purpose ?? ""] ?? "#788b98"}" stroke-width=".09" stroke-dasharray=".3 .16" opacity=".9"/>`,
+        );
+      }
   if (s.showWater && stage >= 3 && d.water.length && !graph) {
     parts.push(
       `<g clip-path="url(#floor-clip)"><path data-layer="water" d="${waterPath(d)}" fill="${c.water}" opacity=".65"/>`,
@@ -265,7 +297,7 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
     );
   }
   if (s.grid && !graph)
-    parts.push(`<path d="${path}" fill="url(#floor-grid)" opacity=".4"/>`);
+    parts.push(`<path d="${path}" fill="url(#floor-grid)" opacity=".75"/>`);
   if (s.shadows && ink && stage >= 4)
     parts.push(
       `<g clip-path="url(#floor-clip)"><path d="${path}" transform="translate(.2 .22)" fill="none" stroke="${c.ink}" stroke-width=".5" opacity=".13"/></g>`,
@@ -278,6 +310,14 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
       `<path d="${path}" transform="translate(-.045 .035)" fill="none" stroke="${c.ink}" stroke-width=".025" opacity=".45"/>`,
     );
   if (graph) {
+    for (const r of visible.filter((r) => r.curve))
+      parts.push(
+        `<polyline data-centerline="${r.id}" points="${curveSamples(r.curve!)
+          .map((q) => `${q.x},${q.y}`)
+          .join(
+            " ",
+          )}" fill="none" stroke="#397c76" stroke-width=".17" stroke-dasharray=".5 .25"/>`,
+      );
     const colors = ["#b67e5c", "#6c9c98", "#a69c64", "#9383a6", "#8ca37c"];
     for (const r of visible)
       parts.push(
@@ -291,25 +331,48 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
         !ids.has(e.to)
       )
         continue;
-      const points = [
-        center(d.rooms[e.from]),
-        ...e.cells,
-        center(d.rooms[e.to]),
-      ];
+      const points = e.path.map((p) => ({ x: p.x - 0.5, y: p.y - 0.5 }));
       parts.push(
         `<polyline points="${points.map((p) => `${p.x + 0.5},${p.y + 0.5}`).join(" ")}" fill="none" stroke="${e.kind === "loop" ? c.accent : "#397c76"}" stroke-width=".2" ${e.kind === "loop" ? 'stroke-dasharray=".5 .28"' : ""}/>`,
       );
     }
-  } else if (stage >= 1) {
+  } else if (stage >= (d.planner ? 2 : 1)) {
     for (const door of d.doors) {
       const e = d.connections[door.connection];
+      if (d.program) {
+        if (
+          door !== d.doors.find((q) => q.connection === e.id) ||
+          !ids.has(e.from) ||
+          !ids.has(e.to)
+        )
+          continue;
+        if (e.curves || e.type==='angled' || e.type==='return') {
+          const openings=d.doors.filter(q=>q.connection===e.id);
+          parts.push(`<g data-door="arch" fill="none" stroke="${e.kind==='loop'?c.accent:c.ink}" stroke-width=".1">${openings.map((q,i)=>`<g transform="translate(${f(q.x)} ${f(q.y)}) rotate(${Math.atan2(q.normal.y,q.normal.x)*180/Math.PI+90})"><path d="M-1-.23V.23M1-.23V.23"/>${i===0 && e.kind==='loop'?'<path data-return="true" d="M-.7 0H.7" stroke-dasharray=".18 .12"/>':''}</g>`).join('')}</g>`);
+          continue;
+        }
+        const other =
+          d.doors.find((q) => q.connection === e.id && q.room !== door.room) ??
+          door;
+        const mid = { x: (door.x + other.x) / 2, y: (door.y + other.y) / 2 },
+          turn =
+            (Math.atan2(door.normal.y, door.normal.x) * 180) / Math.PI + 90;
+        parts.push(
+          `<g data-door="arch" transform="translate(${f(mid.x)} ${f(mid.y)}) rotate(${turn})" fill="none" stroke="${e.kind === "loop" ? c.accent : c.ink}" stroke-width=".1"><path d="M-1-.23V.23M1-.23V.23"/>${e.kind === "loop" ? '<path data-return="true" d="M-.7 0H.7" stroke-dasharray=".18 .12"/>' : ""}</g>`,
+        );
+        continue;
+      }
       if (
         (stage === 1 && e.kind === "loop") ||
         !ids.has(e.from) ||
         !ids.has(e.to)
       )
         continue;
-      const turn = door.direction % 2 === 0 ? 0 : 90,
+      const turn = door.normal
+          ? (Math.atan2(door.normal.y, door.normal.x) * 180) / Math.PI + 90
+          : door.direction % 2 === 0
+            ? 0
+            : 90,
         k = door.kind;
       let symbol =
         k === "open"
@@ -324,7 +387,7 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
                   ? '<path d="M-.45 0H.45M-.3-.25V.25M0-.25V.25M.3-.25V.25"/>'
                   : `<rect x="-.45" y="-.13" width=".9" height=".26" fill="${c.floor}"/>${k === "locked" ? '<circle r=".075" fill="currentColor"/>' : ""}`;
       parts.push(
-        `<g data-door="${k}" transform="translate(${f(door.x)} ${f(door.y)}) rotate(${turn})" stroke="${c.ink}" color="${c.ink}" stroke-width=".09" fill="none">${symbol}</g>`,
+        `<g data-door="${k}" transform="translate(${f(door.x)} ${f(door.y)}) rotate(${turn}) scale(${e.width / 0.9} 1)" stroke="${c.ink}" color="${c.ink}" stroke-width=".09" fill="none">${symbol}</g>`,
       );
     }
   }
@@ -337,6 +400,27 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
           : s.showProps)
       )
         parts.push(propSymbol(prop, c.ink, c.floor));
+  if (s.showExits && stage >= 3 && !graph)
+    for (const stair of d.stairs ?? []) {
+      if (!ids.has(stair.room)) continue;
+      const curve = {
+        kind: "arc" as const,
+        center: stair.center,
+        radius: stair.innerRadius + stair.width / 2,
+        start: stair.start,
+        sweep: stair.sweep,
+      };
+      const outline = curveOutline(curve, stair.width);
+      const treads = Array.from({ length: stair.treads + 1 }, (_, i) => {
+        const a = stair.start + (stair.sweep * i) / stair.treads,
+          ux = Math.cos(a),
+          uy = Math.sin(a);
+        return `M${stair.center.x + ux * stair.innerRadius} ${stair.center.y + uy * stair.innerRadius}L${stair.center.x + ux * (stair.innerRadius + stair.width)} ${stair.center.y + uy * (stair.innerRadius + stair.width)}`;
+      }).join("");
+      parts.push(
+        `<g data-stair="${stair.direction}" stroke="${c.ink}" stroke-width=".065" fill="none"><path d="M${outline.map((q) => `${q.x},${q.y}`).join("L")}Z"/><path d="${treads}"/></g>`,
+      );
+    }
   if (s.route && stage >= 2)
     parts.push(
       `<polyline data-layer="route" points="${d.route.map((p) => `${p.x + 0.5},${p.y + 0.5}`).join(" ")}" fill="none" stroke="${c.accent}" stroke-width=".24" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>`,
@@ -348,18 +432,49 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
         `<path d="${roomPath}" fill="${c.accent}" fill-opacity=".12" stroke="${c.accent}" stroke-width=".16" stroke-dasharray=".4 .2"/>`,
       );
     parts.push(
-      `<path data-room="${r.id}" d="${roomPath}" fill="transparent" stroke="none" style="cursor:pointer"><title>${escapeXml(r.role ?? "Room")} · ${r.shape}</title></path>`,
+      `<path data-room="${r.id}" d="${roomPath}" fill="none" stroke="none" pointer-events="all" style="cursor:pointer"><title>${escapeXml(r.role ?? "Room")} · ${r.shape}</title></path>`,
     );
     if (
-      graph ||
-      s.notes === "numbers" ||
-      (s.notes !== "off" && d.notes.some((n) => n.room === r.id && n.visible))
+      (graph ||
+        s.notes === "numbers" ||
+        (s.notes !== "off" &&
+          d.notes.some((n) => n.room === r.id && n.visible))) &&
+      r.spaceType !== "circulation"
     ) {
-      const q = center(r),
-        y = q.y + 0.5 - (r.id === 0 || r.id === d.exitRoom ? 1.15 : 0);
-      parts.push(
-        `<text transform="rotate(${-(s.rotate ?? 0)} ${q.x + 0.5} ${y})" x="${q.x + 0.5}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="${font}" font-style="italic" font-size="${graph ? 1.15 : 1.05}" fill="${c.ink}" stroke="${c.floor}" stroke-width=".18" paint-order="stroke" pointer-events="none">${r.id + 1}${r.secret ? "*" : ""}</text>`,
-      );
+      const largest = r.components?.reduce((a, b) =>
+          a.w * a.h > b.w * b.h ? a : b,
+        ),
+        q =
+          d.program && largest
+            ? {
+                x: largest.x + largest.w / 2 - 0.5,
+                y: largest.y + largest.h / 2 - 0.5,
+              }
+            : center(r),
+        stair =
+          s.showExits && stage >= 3
+            ? d.stairs?.find((v) => v.room === r.id)
+            : undefined,
+        y =
+          q.y +
+          0.5 +
+          (stair
+            ? stair.direction === "down"
+              ? 1.2
+              : -1.2
+            : r.id === 0 || r.id === d.exitRoom
+              ? -1.15
+              : 0);
+      if (d.program && s.showProgram) {
+        const words = wrap(r.purpose ?? "", 12).slice(0, 2),
+          baseY = q.y + 0.5 - (words.length === 2 ? 0.65 : 0.35);
+        parts.push(
+          `<g data-purpose-label="${r.id}" transform="rotate(${-(s.rotate ?? 0)} ${q.x + 0.5} ${q.y + 0.5})" font-family="${font}" text-anchor="middle" fill="${c.ink}" pointer-events="none"><text x="${q.x + 0.5}" y="${baseY - 0.45}" font-size=".52" opacity=".65">${r.label ?? r.id + 1}${r.id === 0 ? " · ENTRY" : r.id === d.exitRoom ? " · GOAL" : ""}</text>${words.map((word, i) => `<text x="${q.x + 0.5}" y="${baseY + 0.4 + i * 0.7}" font-size=".64" font-weight="600" stroke="${c.floor}" stroke-width=".035" paint-order="stroke">${escapeXml(word)}</text>`).join("")}</g>`,
+        );
+      } else
+        parts.push(
+          `<text transform="rotate(${-(s.rotate ?? 0)} ${q.x + 0.5} ${y})" x="${q.x + 0.5}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="${font}" font-style="italic" font-size="${graph ? 1.15 : 1.05}" fill="${c.ink}" stroke="none" pointer-events="none">${r.label ?? r.id + 1}${r.secret ? "*" : ""}</text>`,
+        );
     }
   }
   parts.push("</g>");
@@ -371,6 +486,18 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
       parts.push(
         `<text x="600" y="${85 + i * 18}" text-anchor="middle" font-family="${font}" font-size="15" font-style="italic" fill="${c.ink}" opacity=".8">${escapeXml(line)}</text>`,
       );
+    if (d.program && s.showProgram && !graph) {
+      const legend = [
+        ["Terminal", "#93a7b5"],
+        ["Through / turn / offset", "#74a99d"],
+        ["Junction", "#ba91ba"],
+        ["Gallery", "#d6b677"],
+        ["Hall", "#d38a67"],
+      ];
+      parts.push(
+        `<g font-family="Arial,sans-serif" font-size="11" fill="${c.ink}">${legend.map(([label, color], i) => `<rect x="${235 + i * 155}" y="105" width="10" height="10" rx="2" fill="${color}"/><text x="${250 + i * 155}" y="114">${label}</text>`).join("")}</g>`,
+      );
+    }
   }
   const notes = d.notes.filter((n) => n.visible && ids.has(n.room));
   if (floating) {
@@ -438,7 +565,7 @@ export function renderDungeon(d: Dungeon, input: DrawingSettings): string {
     }
   }
   parts.push(
-    `<path d="M40 853H1160" stroke="${c.shade}" stroke-width=".6" opacity=".4"/><g font-family="Arial,sans-serif" font-size="12" fill="${c.ink}" opacity=".8"><text x="40" y="878">${d.rooms.length} ROOMS · ${d.connections.filter((e) => e.kind === "loop").length} LOOPS · ${escapeXml(d.parameters.theme ?? "temple").toUpperCase()} / ${escapeXml(d.parameters.layout ?? "axial").toUpperCase()}</text><text x="1160" y="878" text-anchor="end">SEED ${escapeXml(d.parameters.seed.slice(0, 35))} · 2D DUNGEON GENERATOR</text></g></svg>`,
+    `<path d="M40 853H1160" stroke="${c.shade}" stroke-width=".6" opacity=".4"/><g font-family="Arial,sans-serif" font-size="12" fill="${c.ink}" opacity=".8"><text x="40" y="878">${d.planner?.chamberCount ?? d.rooms.length} ROOMS · ${d.connections.filter((e) => e.kind === "loop").length} LOOPS · ${d.program ? "SPATIAL PROGRAM · 1 SQUARE = 1 TILE" : escapeXml(d.parameters.theme ?? "temple").toUpperCase() + " / " + escapeXml(d.parameters.layout ?? "axial").toUpperCase()}</text><text x="1160" y="878" text-anchor="end">SEED ${escapeXml(d.parameters.seed.slice(0, 35))} · 2D DUNGEON GENERATOR</text></g></svg>`,
   );
   return parts.join("\n");
 }

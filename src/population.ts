@@ -9,6 +9,7 @@ import {
   walk,
 } from "./grid.ts";
 import { integer, random, shuffle } from "./random.ts";
+import { samplePassage } from "./passages.ts";
 import { SHAPE_LABELS } from "./shapes.ts";
 
 export const propCells = (p: Prop): Point[] =>
@@ -21,7 +22,8 @@ export function traversable(d: Dungeon): Set<string> {
   for (const p of d.props)
     if (p.blocking) propCells(p).forEach((c) => floor.delete(key(c)));
   for (const door of d.doors)
-    if (door.kind === "barred" && door.outside) floor.delete(key(door.outside));
+    if (door.kind === "barred")
+      d.connections[door.connection].cells.forEach((p) => floor.delete(key(p)));
   return floor;
 }
 function reachRooms(d: Dungeon, start: number, omit: number) {
@@ -113,9 +115,10 @@ export function populateDungeon(d: Dungeon): void {
       floor = new Set(roomCells(r).map(key));
     reserved.add(key(c));
     for (const door of d.doors.filter((x) => x.room === r.id)) {
-      const v = directions[door.direction],
-        out = door.outside!,
-        inner = { x: out.x - v.x, y: out.y - v.y };
+      const passage = d.connections[door.connection];
+      for (const q of samplePassage(passage.path, passage.width + 0.8))
+        if (inside(q, r)) reserved.add(key(q));
+      const inner = door.inside;
       for (const cell of findRoute(c, inner, floor)) {
         reserved.add(key(cell));
         for (const n of directions)
@@ -123,27 +126,28 @@ export function populateDungeon(d: Dungeon): void {
       }
     }
     r.secret = secretIds.has(r.id);
-    r.level = p.levels ? Math.min(3, Math.floor(r.id / 8)) : 0;
-    r.role =
-      r.id === 0
-        ? "Entrance hall"
-        : r.id === d.exitRoom
-          ? theme === "temple"
-            ? "Inner sanctuary"
-            : theme === "crypt"
-              ? "Royal tomb"
-              : theme === "fortress"
-                ? "Treasury"
-                : "Heart of the ruins"
-          : r.secret
-            ? "Hidden reliquary"
-            : r.shape === "courtyard"
-              ? "Inner courtyard"
-              : r.w * r.h >= 100
-                ? theme === "crypt"
-                  ? "Hall of remembrance"
-                  : "Great hall"
-                : roles[theme][integer(rng, 0, 3)];
+    r.level = d.planner ? 0 : p.levels ? Math.min(3, Math.floor(r.id / 8)) : 0;
+    if (!d.planner)
+      r.role =
+        r.id === 0
+          ? "Entrance hall"
+          : r.id === d.exitRoom
+            ? theme === "temple"
+              ? "Inner sanctuary"
+              : theme === "crypt"
+                ? "Royal tomb"
+                : theme === "fortress"
+                  ? "Treasury"
+                  : "Heart of the ruins"
+            : r.secret
+              ? "Hidden reliquary"
+              : r.shape === "courtyard"
+                ? "Inner courtyard"
+                : r.w * r.h >= 100
+                  ? theme === "crypt"
+                    ? "Hall of remembrance"
+                    : "Great hall"
+                  : roles[theme][integer(rng, 0, 3)];
   }
   const tryProp = (
     r: Room,
@@ -193,6 +197,7 @@ export function populateDungeon(d: Dungeon): void {
     return prop;
   };
   for (const r of d.rooms) {
+    if (r.spaceType === "circulation") continue;
     const c = center(r);
     if (r.id === 0 || (r.id === d.exitRoom && p.levels))
       tryProp(
@@ -211,7 +216,8 @@ export function populateDungeon(d: Dungeon): void {
       p.colonnades &&
       r.w >= 7 &&
       r.h >= 7 &&
-      r.shape !== "L"
+      r.shape !== "L" &&
+      (!d.program || r.purpose === "Hall")
     ) {
       if (
         r.shape === "circle" ||
@@ -275,6 +281,12 @@ export function populateDungeon(d: Dungeon): void {
         if (tryProp(r, kind, q.x, q.y, w, h, blocking)) return;
     };
     if (density > 0.05) {
+      if (d.program) {
+        if (r.access === "private" && r.id !== 0) pick("chest");
+        if (r.purpose !== "Corridor" && rng() < density) pick("rubble");
+        if (r.id !== 0 && rng() < (p.danger ?? 0.25)) pick("trap", 1, 1, false);
+        continue;
+      }
       if ((theme === "crypt" || theme === "fortress") && r.w >= 9 && r.h >= 7) {
         for (let x = r.x + 2; x < r.x + r.w - 2; x += 3)
           for (const y of [r.y + 1, r.y + r.h - 3])
@@ -319,6 +331,10 @@ export function populateDungeon(d: Dungeon): void {
   }
   const doorRng = random(p.seed + ":doors:3");
   for (const door of d.doors) {
+    if (d.program) {
+      door.kind = "arch";
+      continue;
+    }
     const r = d.rooms[door.room];
     const roll = doorRng();
     door.kind = r.secret
@@ -395,35 +411,37 @@ export function populateDungeon(d: Dungeon): void {
     depth: Math.min(1, 0.25 + (threshold - n) * 2.5),
   }));
   d.route = findRoute(d.entrance, d.exit, traversable(d));
-  d.notes = d.rooms.map((r) => {
-    const contents = d.props.filter(
-      (prop) =>
-        prop.room === r.id &&
-        !["column", "stairs-up", "stairs-down"].includes(prop.kind),
-    );
-    const counts = new Map<string, number>();
-    for (const prop of contents)
-      counts.set(prop.kind, (counts.get(prop.kind) ?? 0) + 1);
-    const items = [...counts]
-      .slice(0, 3)
-      .map(([kind, n]) => {
-        const noun =
-          kind === "rubble" ? "rubble heap" : kind.replaceAll("-", " ");
-        return `${n} ${n === 1 ? noun : kind === "sarcophagus" ? "sarcophagi" : noun + "s"}`;
-      })
-      .join(", ");
-    const wet = d.water.filter((q) => inside(q, r)).length;
-    const keyProp = contents.find((q) => q.kind === "key");
-    const text = `${r.role}. ${SHAPE_LABELS[r.shape ?? "rectangle"]}${items ? "; " + items : ". Bare flagstones and worn masonry"}.${wet > roomCells(r).length * 0.2 ? " Water gathers across the floor." : ""}${r.secret ? " Concealed behind a secret door." : ""}${keyProp ? " A key opens a locked chamber elsewhere in the dungeon." : ""}`;
-    return {
-      room: r.id,
-      text,
-      visible:
-        r.id === 0 ||
-        r.id === d.exitRoom ||
-        !!r.secret ||
-        r.w * r.h >= 100 ||
-        r.id % 4 === 0,
-    };
-  });
+  d.notes = d.rooms
+    .filter((r) => r.spaceType !== "circulation")
+    .map((r) => {
+      const contents = d.props.filter(
+        (prop) =>
+          prop.room === r.id &&
+          !["column", "stairs-up", "stairs-down"].includes(prop.kind),
+      );
+      const counts = new Map<string, number>();
+      for (const prop of contents)
+        counts.set(prop.kind, (counts.get(prop.kind) ?? 0) + 1);
+      const items = [...counts]
+        .slice(0, 3)
+        .map(([kind, n]) => {
+          const noun =
+            kind === "rubble" ? "rubble heap" : kind.replaceAll("-", " ");
+          return `${n} ${n === 1 ? noun : kind === "sarcophagus" ? "sarcophagi" : noun + "s"}`;
+        })
+        .join(", ");
+      const wet = d.water.filter((q) => inside(q, r)).length;
+      const keyProp = contents.find((q) => q.kind === "key");
+      const text = `${r.role}. ${SHAPE_LABELS[r.shape ?? "rectangle"]}${items ? "; " + items : ". Bare flagstones and worn masonry"}.${wet > roomCells(r).length * 0.2 ? " Water gathers across the floor." : ""}${r.secret ? " Concealed behind a secret door." : ""}${keyProp ? " A key opens a locked chamber elsewhere in the dungeon." : ""}`;
+      return {
+        room: r.id,
+        text,
+        visible:
+          r.id === 0 ||
+          r.id === d.exitRoom ||
+          !!r.secret ||
+          r.w * r.h >= 100 ||
+          r.id % 4 === 0,
+      };
+    });
 }

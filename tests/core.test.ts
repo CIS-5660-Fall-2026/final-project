@@ -7,7 +7,10 @@ import { boundarySegments, dungeonGeometry } from "../src/geometry.ts";
 import { hatchCenters, poisson } from "../src/hatching.ts";
 import { random } from "../src/random.ts";
 import { renderDungeon } from "../src/renderer.ts";
-import { DEFAULT_DRAWING, DEFAULT_PARAMETERS } from "../src/types.ts";
+import {
+  DEFAULT_DRAWING,
+  DEFAULT_PARAMETERS as APP_PARAMETERS,
+} from "../src/types.ts";
 import type { Layout, Parameters, Room, Shape } from "../src/types.ts";
 import { center, inside, key, roomCells, walk } from "../src/grid.ts";
 import { inRing } from "../src/shapes.ts";
@@ -25,6 +28,12 @@ import {
 } from "../src/export.ts";
 import { propCells, traversable } from "../src/population.ts";
 
+const DEFAULT_PARAMETERS: Parameters = {
+  ...APP_PARAMETERS,
+  layout: "axial",
+  props: 0.7,
+  water: 0.12,
+};
 const geometry = (d: ReturnType<typeof generateDungeon>) =>
   d.rooms.map(({ x, y, w, h, shape, rotation, parent, zone }) => ({
     x,
@@ -155,22 +164,28 @@ test("continuous union covers all cell centers and creates a single connected fl
   }
 });
 
-test("direction-aware routing goes around an intervening room with multiple bends", () => {
-  const a: Room = { id: 0, x: 0, y: 0, w: 5, h: 5, parent: null, heading: 1 },
-    b: Room = { ...a, id: 1, x: 24 },
-    obstacle: Room = { ...a, id: 2, x: 10, y: -5, w: 5, h: 15 };
+test("local routing rejects oversized detours and produces usable short passages", () => {
+  const a: Room = { id: 0, x: 0, y: 0, w: 7, h: 7, parent: null, heading: 1 };
+  const b: Room = { ...a, id: 1, x: 24 };
   const occupied = new Map([
     ...roomCells(a).map((p) => [key(p), 0] as const),
     ...roomCells(b).map((p) => [key(p), 1] as const),
-    ...roomCells(obstacle).map((p) => [key(p), 2] as const),
   ]);
-  const stats = { routingSearches: 0, routingExpanded: 0, routingFailures: 0 },
-    route = routeRooms(a, b, occupied, stats, undefined, 70);
+  const stats = { routingSearches: 0, routingExpanded: 0, routingFailures: 0 };
+  assert.equal(
+    routeRooms(a, b, occupied, stats, undefined, { maxLength: 12 }),
+    null,
+  );
+  const near = { ...b, x: 10 };
+  const local = new Map([
+    ...roomCells(a).map((p) => [key(p), 0] as const),
+    ...roomCells(near).map((p) => [key(p), 1] as const),
+  ]);
+  const route = routeRooms(a, near, local, stats, undefined, { maxLength: 12 });
   assert.ok(route);
-  assert.ok(stats.routingSearches > 0);
-  assert.ok(route.some((p) => p.y < -5 || p.y > 9));
-  assert.equal(new Set(route.map(key)).size, route.length);
-  assert.ok(route.every((p) => !occupied.has(key(p))));
+  assert.ok(route.quality.length <= 12);
+  assert.equal(new Set(route.cells.map(key)).size, route.cells.length);
+  assert.ok(route.cells.every((p) => !local.has(key(p))));
 });
 
 test("loop controls preserve room geometry and connect graph-distant rooms", () => {
@@ -279,7 +294,7 @@ test("JSON round-trip preserves edited notes, positions, titles, style and exact
   const restored = importJSON(exportJSON(d, drawing));
   assert.deepEqual(restored.dungeon, d);
   assert.deepEqual(restored.drawing, drawing);
-  assert.throws(() => importJSON('{"version":"0.2.0"}'), /v0.3.0/);
+  assert.throws(() => importJSON('{"version":"0.2.0"}'), /v0.4.0/);
   const malformed = JSON.parse(exportJSON(d, drawing));
   malformed.props[0].kind = '"><script>';
   assert.throws(() => importJSON(JSON.stringify(malformed)), /Unknown/);
@@ -342,7 +357,12 @@ test("SVG styles and stages are deterministic, escaped and do not mutate the map
     );
   }
   const rooms = renderDungeon(d, { ...DEFAULT_DRAWING, stage: 0 }),
-    ink = renderDungeon(d, DEFAULT_DRAWING);
+    ink = renderDungeon(d, {
+      ...DEFAULT_DRAWING,
+      view: "ink",
+      hatch: 0.8,
+      shading: "hatching",
+    });
   assert.notEqual(rooms, ink);
   assert.ok(!rooms.includes("data-prop="));
   assert.ok(ink.includes('mask="url(#exterior)"'));

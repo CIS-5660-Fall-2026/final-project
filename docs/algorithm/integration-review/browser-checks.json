@@ -1,0 +1,111 @@
+{
+  "checks": [
+    {
+      "name": "Preview fits the viewport; current connection controls are enabled"
+    },
+    {
+      "name": "Keyboard movement and real wall collision",
+      "before": {
+        "seed": "1473",
+        "player": {
+          "x": 3,
+          "y": -3
+        },
+        "spawn": {
+          "x": 3,
+          "y": -3
+        },
+        "destination": {
+          "x": 23,
+          "y": -39
+        },
+        "active": true,
+        "radius": 0.28125,
+        "canStand": true,
+        "roomsVisited": 1,
+        "zoom": 1.5,
+        "speedMultiplier": 1,
+        "camera": {
+          "x": 3,
+          "y": -3.066164436428808
+        },
+        "following": true
+      },
+      "after": {
+        "seed": "1473",
+        "player": {
+          "x": 5.42567000000001,
+          "y": -3
+        },
+        "spawn": {
+          "x": 3,
+          "y": -3
+        },
+        "destination": {
+          "x": 23,
+          "y": -39
+        },
+        "active": true,
+        "radius": 0.28125,
+        "canStand": true,
+        "roomsVisited": 1,
+        "zoom": 1.5,
+        "speedMultiplier": 1,
+        "camera": {
+          "x": 5.075684985988018,
+          "y": -3.399366028610726
+        },
+        "following": true
+      },
+      "wall": {
+        "seed": "1473",
+        "player": {
+          "x": 5.71002000000001,
+          "y": -3
+        },
+        "spawn": {
+          "x": 3,
+          "y": -3
+        },
+        "destination": {
+          "x": 23,
+          "y": -39
+        },
+        "active": true,
+        "radius": 0.28125,
+        "canStand": true,
+        "roomsVisited": 1,
+        "zoom": 1.5,
+        "speedMultiplier": 1,
+        "camera": {
+          "x": 5.7100198773473645,
+          "y": -3.3999999998967128
+        },
+        "following": true
+      }
+    },
+    {
+      "name": "Tab switching preserves position without generation; sidebar input cannot move the knight"
+    },
+    {
+      "name": "Slider release starts one generation and refreshes the active playtest"
+    },
+    {
+      "name": "Imported map uses exactly its exported floor contours",
+      "seed": "1422555493"
+    },
+    {
+      "name": "Imported map uses exactly its exported floor contours",
+      "seed": "605688204"
+    },
+    {
+      "name": "Imported map uses exactly its exported floor contours",
+      "seed": "1719104590"
+    },
+    {
+      "name": "Compact and mobile layouts have no horizontal overflow"
+    }
+  ],
+  "errors": [],
+  "failedRequests": []
+}

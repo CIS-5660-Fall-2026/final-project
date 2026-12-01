@@ -1,82 +1,152 @@
 # 2D Dungeon Generator
 
-**CIS 5660 Final Project · Individual project · Generator v0.3.0**
+**Jingyu Fu · CIS 5660 Final Project · Individual project · v0.4.0**
 
-A procedural map generator built around architectural room geometry, spatial growth rules and constrained connectivity. The current implementation replaces the earlier rectangle-only prototype. The historical milestone reports and proposal are preserved below; their former cuts of circular rooms and additional styles no longer describe the current scope.
+A seeded 2D dungeon generator for roguelikes. Spatial relationships guide room construction, doorway placement, shared corridors and return routes. A clean map preview and a playable pixel-art explorer use the same generated floor.
 
-## Final generator — November 30, 2026
+[Run locally](#run-locally) · [Algorithm explanation](docs/final-submission/algorithms.md) · [Final gallery](docs/final-submission/gallery.html) · [Presentation script](docs/final-submission/demo-script.md) · [Submission / Pages setup](docs/final-submission/submission.md)
 
-### Run the working copy
+## Final Results
 
-Requires Node.js 24 or later.
+The final deliverable is a working browser-based generation tool. It supports reproducible seeds, editable parameters, rectangle-composed rooms, regular focal halls, independent corridors, compatible doorway connections, return routes and continuous-floor validation. The playtest adds character movement and collision to inspect the output; procedural generation remains the focus.
+
+![Final generator interface](docs/final-submission/interface.png)
+
+*The final interface: generation controls on the left, Map preview / Playtest on the right. The pictured map is actual output from seed 1473.*
+
+### Main technical contributions
+
+| Problem | Final mechanism |
+| --- | --- |
+| Random shapes did not serve a spatial purpose | Plan topology, doorway relationships and area demands before constructing geometry. |
+| Complex rooms were decorative | Assemble rectangles into L/Z/U forms and reserve interfaces in the components that must carry traffic. |
+| Rooms could replace meaningful corridors | Generate actual narrow passage polygons and shared galleries as explicit circulation spaces. |
+| Additional routes were blocked by already-placed rooms | Plan useful public returns and reserve their space before fitting terminal rooms. |
+| Shortening a branch could ruin the whole composition | Evaluate branch travel, occupancy and proportions together; reject repairs that dilute the original map too far. |
+| Visible walls disagreed with navigation | Union the floor once, then use that geometry for SVG, exports, pixel rendering and finite-radius collision. |
+
+The implementation uses **TypeScript**, **SVG**, **Canvas 2D**, **Vite**, and **polygon-clipping** for Boolean geometry. The current browser engine is `spatial-program-v2`. [Detailed algorithms, source-module map and references](docs/final-submission/algorithms.md).
+
+### Same parameters, different seeds
+
+These are **curated presentation examples**, generated from the current code with identical 20-room settings except seed. The base room count includes halls, junctions and galleries; independent narrow passages are additional spaces. JSON files restore the exact demonstrated geometry.
+
+![Final geometry, seed 1473](docs/final-submission/map-1473.png)
+
+**1473:** 20 base spaces + 6 independent passages, 3 loops, an octagonal focal hall and a quarter-circle connection. [SVG](docs/final-submission/map-1473.svg) · [JSON](docs/final-submission/map-1473.json) · [Spatial roles](docs/final-submission/roles-1473.svg).
+
+![Final geometry, seed 5660](docs/final-submission/map-5660.png)
+
+**5660:** 20 base spaces + 4 independent passages, 2 loops, a hexagonal focal hall and a quarter-circle connection. [SVG](docs/final-submission/map-5660.svg) · [JSON](docs/final-submission/map-5660.json) · [Spatial roles](docs/final-submission/roles-5660.svg).
+
+![Final geometry, seed 2306](docs/final-submission/map-2306.png)
+
+**2306:** 20 base spaces + 6 independent passages, 2 loops, an octagonal focal hall and a 45-degree shortcut. [SVG](docs/final-submission/map-2306.svg) · [JSON](docs/final-submission/map-2306.json) · [Spatial roles](docs/final-submission/roles-2306.svg).
+
+All three pass independent validation. [Parameters, measured outputs and source fingerprint](docs/final-submission/examples.json). The [unfiltered 16-seed review](docs/algorithm/random-review-2026-12-01/README.md) preserves a broader sample, including unattractive or long-branch results.
+
+### Play the generated map
+
+![Knight exploring a generated curved passage](docs/final-submission/playtest.png)
+
+*Actual application capture of the same seed 1473. The knight is positioned at a valid curved passage for inspection. Stone textures, the knight and sparse torches are reused from my separate Mossfire Knight project; this continuous-map rendering and collision layer uses the generator's floor.*
+
+| View | Controls |
+| --- | --- |
+| Map preview | Left/middle drag to pan; wheel zooms around the pointer; Fit or `0` restores the view. Click a room for details. |
+| Playtest | Click the scene; WASD / arrows to move; hold Space or either Shift for 3× speed. Modifiers do not stack. |
+| Playtest camera | Drag to pan; wheel to zoom; moving or Follow player resumes tracking. `R` / Back to entrance resets the knight. |
+| Output | PNG and JSON are visible; More contains SVG and the retained additional exports. |
+
+The player has a **9/32-tile foot radius** and collides with real polygon boundaries, including curved/diagonal walls and holes. Movement substeps prevent tunnelling. Drawing options and camera interaction do not regenerate the floor. Switching views pauses/resumes the explorer; a new map resets its position.
+
+A GitHub Pages workflow is included. **The online target becomes available after the owner enables Pages and pushes this version:** [jingyufu.github.io/final-project](https://jingyufu.github.io/final-project/). This README does not claim the local final version is already deployed. [Setup instructions](docs/final-submission/submission.md#optional-github-pages-setup). The app and gallery also run locally without external assets or CDN access.
+
+### Validation and measured limits
+
+| Evidence | Result and scope |
+| --- | --- |
+| Automated suites | 50 tests, covering the current spatial program, geometry/connection mutations, export round-trips and player collision, plus retained earlier-engine regression cases. |
+| Unfiltered 20-room review | 16/16 valid maps. Local serial generation: 1.78–10.14 s, median 4.98 s; excludes validation and rendering. These stored measurements are machine/run dependent. |
+| Harder held-out review | 10/12 valid: 6/6 at 20 rooms, 4/6 at 24 rooms. Both 24-room failures remain in the report. |
+| Player-radius traversal | All room interiors and exits reachable in the 16 stored maps, using a half-tile navigation audit with the actual foot radius. |
+| Browser interaction | Generation, import, matching floor contours, pan/zoom, sprint, wall contact, focus handling, tab pause/resume and responsive layout checked. |
+
+[Final verification record](docs/final-submission/verification.json) · [Random sample results](docs/algorithm/random-review-2026-12-01/summary.json) · [Harder held-out audit](docs/algorithm/balanced-feedback/README.md) · [Traversal audit](docs/algorithm/integration-review/walkable-audit.json) · [Interaction report](docs/algorithm/interaction-review/checks.json).
+
+The 24-tile side-excursion preference is **not a hard guarantee**: only 6/16 maps in the random review met it, and the maximum estimate was 47.9 tiles. Composition scores are heuristics, not a proof of architectural quality. Initial embedding still dominates difficult runs; the interface reports failures and preserves the previous map. Use 20 rooms for a reliable classroom demonstration.
+
+## Post Mortem
+
+### What I accomplished
+
+The project grew from a basic seeded room tree into a generator that plans spatial relationships, builds composite geometry, reserves circulation and checks its actual output. It produces varied connected layouts, preserves a useful tile metric, exposes the generated structure in the UI and exports exact maps. The playable explorer provides a direct check that the geometry can support a character with physical size.
+
+The most useful improvement was separating spatial intent from the room outline. Assigning a through connection, two gallery frontages or a distributing role before constructing a room produced more coherent results than changing shape probabilities alone. Treating corridors as first-class spaces also restored a readable hierarchy between rooms and circulation.
+
+### How the project changed direction
+
+The proposal emphasized partly symmetric room growth and hand-drawn hatching inspired by Watabou. Iterative visual review showed that decoration could not hide weak topology, excessive U-shaped dead ends, awkward interfaces or long detours. I shifted the core toward spatial programs, rectangular assemblies, explicit corridors and whole-map evaluation. The optional illustration renderer remains available, but clean geometry became the primary view.
+
+A lightweight playable view was added after the generator and interface stabilized. I reused pixel artwork from a separate project, then implemented continuous-map rendering and collision around the generated floor. This kept the final demonstration focused on evaluating procedural layouts rather than expanding into a full combat game.
+
+### What did not fully meet the original goals
+
+The original roughly one-second target for a typical 24-room map was not achieved. Bounded search keeps the program finite and responsive in a worker, but some 24-room requests remain slow or fail. Shorter side branches also cannot always be obtained without harming density or proportions; the acceptance rules deliberately preserve a better overall composition in those cases.
+
+Circular and regular polygonal focal halls are supported. Quarter-circle and 45-degree connections appear in generated results. Semicircle connections are implemented and tested as candidates, but have not been naturally selected in the reviewed default-seed sample, so I do not count them as a demonstrated final feature. Multi-floor navigation, mission/key progression and combat were left out. Decorative furniture and water in illustration exports are not gameplay obstacles in the traversal demo.
+
+### What I would improve next
+
+I would focus on local layout repair and initial-search efficiency, then evaluate whether branch travel and empty-space scores correlate with human judgments. A broader held-out parameter sweep and real player route measurements would provide stronger evidence than a small gallery. The main lesson is that functional geometry, spatial organization and visual review need to develop together: connectivity alone is insufficient, and adding attractive shapes is not a substitute for planning their relationships.
+
+## Run locally
+
+Requires **Node.js 24+**. From the repository root:
 
 ```sh
 npm ci
 npm run dev
-npm test
-npm run build
-npm run examples
 ```
 
-`npm run examples` writes the current [output gallery](docs/final/gallery.html) and [validation report](docs/final/validation-report.json). The previous milestone galleries remain historical snapshots. [Demo walkthrough](docs/final/demo.md) · [Detailed algorithm notes](docs/final/algorithms.md).
+For the production build:
 
-### What changed
+```sh
+npm run build
+npm run preview
+```
 
-| System | Current implementation |
-| --- | --- |
-| Room geometry | Eight actual footprints: rectangle, circle, hexagon, octagon, cross, apse, L and courtyard. Curves, holes, floor samples, ports and SVG contours share a geometric model. |
-| Spatial organization | Axial, radial, clustered, organic and linear growth. Theme-dependent shape distributions, variable scales, local paired growth, compactness and lateral offsets. Linear dead ends use bounded backtracking. |
-| Connections | Footprint-aware door ports, direct/elbow candidates and direction-aware A* around obstacles. Shortcuts favor graph-distant nearby rooms and recheck detour savings as the graph changes. |
-| Population | Column rhythms, tomb/barracks rows, boundary-aware furnishings, sanctuary focal points, secret leaf chambers, door varieties and reachable keys. Reserved access paths and a connectivity check prevent blocking props from sealing a room. |
-| Water | A coherent two-scale value-noise field, nested water thresholds and smoothed shoreline contours. Changing water does not move rooms. |
-| Cartography | Five palettes; hatching, stonework, brickwork and dots; interior shadows; four grid styles; fine grid; editable colors, line weight, typeface and note size; automatic/manual rotation and zoom. |
-| Inspection | Click a room for its role and note. View floor geometry, room graph and a usable route. Five pipeline stages expose the same generated model. |
-| Annotations | Editable title, description and room notes; show/hide notes, drag boxes, rearrange them, vary details, and use floating/leader-line/legend/symbol/number modes. |
-| Persistence and export | PNG, SVG, JSON, Markdown and VOX. JSON import restores custom notes and placement. Local save/restore and style files are supported. Recipe links restore generation/drawing settings. |
+Open the URL printed by Vite. On Windows, after `npm ci`, double-click [Start-Generator.cmd](Start-Generator.cmd) to build, run a hidden local server and open the app. The project needs a local HTTP server; opening `index.html` directly is not supported.
 
-### Actual output
+```sh
+npm test
+npm run check:submission
+npm run test:traversal
+```
 
-![Current generator output: eight room geometries, architectural props, water and ink](docs/final/sanctuary.png)
+Optional browser verification, while a preview server is running:
 
-*Seed 1473: 20 rooms, all eight room forms, seven shortcuts and one secret chamber. [SVG](docs/final/sanctuary.svg) · [Restore JSON](docs/final/sanctuary.json).*
+```sh
+npx playwright install chromium
+npm run test:browser
+```
 
-![Eight procedural room footprints](docs/final/room-geometries.svg)
+Use `REVIEW_URL` for a different preview address and `CHROME_BIN` for a custom browser. Generate the final examples with `npm run examples:final`; capture them with `npm run capture:final`. Older source-frozen audit scripts intentionally keep their original batches immutable.
 
-| Radial rotundas | Clustered tombs |
-| --- | --- |
-| ![Radial layout](docs/final/rotundas.svg) | ![Necropolis with annotations](docs/final/necropolis.svg) |
+## References and attribution
 
-| Polygonal citadel | Waterlogged ruins |
-| --- | --- |
-| ![Citadel blueprint](docs/final/citadel.svg) | ![Ruins with coherent water](docs/final/ruins.svg) |
+[Watabou's One Page Dungeon](https://watabou.github.io/one-page-dungeon/) is the main visual/interaction reference. Its output is labeled as reference material in the archived proposal; no Watabou engine or artwork is used as this generator's output. Other influences include spatial-program research, the separation of level structure and space, modular doorway rules, and Poisson-disk hatching. [References and specific uses](docs/final-submission/algorithms.md#references-and-what-was-adopted).
 
-| Same rooms, no shortcuts | Same rooms, high shortcut probability |
-| --- | --- |
-| ![Tree only](docs/final/loops-none.svg) | ![Shortcuts](docs/final/loops-full.svg) |
+`polygon-clipping` supplies Boolean operations. Pixel art is reused from **Mossfire Knight / 苔火骑士**, with the original atlas, checksums and asset-generation source retained. [Third-party notices](THIRD_PARTY_NOTICES.md) · [Art provenance](public/mossfire/NOTICE.txt).
 
-| Low water | High water, same geometry |
-| --- | --- |
-| ![Low water](docs/final/water-low.svg) | ![High water](docs/final/water-high.svg) |
+## Development history
 
-### Validation and limits
+The sections below preserve the earlier coursework checkpoints and November 4 proposal. Their future-tense plans, test counts and limitations describe those historical versions; the **Final Results** and **Post Mortem** above describe the submitted implementation. The course's Milestone 2 hand-in was explicitly requested under the heading **Milestone #3**.
 
-The current suite contains 14 tests, including 200 cross-cutting map configurations spanning all five layout grammars, four shape policies, four themes and 8–48 rooms. Every fixture is regenerated and compared for deterministic equality. Checks cover geometry ownership, graph/floor connectivity, doorway alignment, blocking props, keys, routes, continuous polygon coverage, settings round-trips, JSON restoration, escaped SVG output and the VOX binary structure. The saved report records actual failures, shortfalls and timings; these cases are evidence, not proof for every possible seed.
+[Archived course brief](docs/assignment.md) · [Pre-final development snapshot](docs/final-submission/development-snapshot.md) · [Detailed visual review](docs/algorithm/visual-review.md).
 
-Browser verification covers all six composition presets, all five styles and four shading methods, secret visibility, route overlays, generation stages, room-note editing and dragging, local restoration, typography, style files, zoom/rotation, JSON re-import and actual downloads of PNG/SVG/JSON/Markdown/VOX. [Browser observations](docs/final/browser-checks.json) · [Interface screenshot](docs/final/interface.jpg).
-
-The engine uses conservative clearance and bounded searches. Symmetry is local and probabilistic. Water and elevation are map data/visual features, not fluid simulation or a fully navigable multi-floor game. Unit cells approximate curved geometry; exported continuous contours are available for a future character controller. This work focuses on the generator; characters and 3C remain a later integration.
-
-Recipe links omit manual text/annotation edits; use JSON or local save for exact edited state. Single-sheet labels abbreviate long notes while Markdown and JSON preserve the full text. VOX is a coarse extrusion of the generated model. A localhost recipe needs the local app running.
-
-### Development reflection
-
-The earlier implementation established connectivity and validation but produced visually repetitive rooms. The main revision was replacing rectangle assumptions throughout geometry, ports and rendering, rather than drawing new shapes over an unchanged rectangular floor. The other substantial change was introducing spatial grammars and population constraints so that the result has architectural organization and usable interior space.
-
-Validation exposed trapped linear-growth tips and stalled cluster connectors; progressive backtracking and fallback parent selection resolved the tested shortfalls. Visual review exposed undersized viewport rendering, stepped water boundaries, rotated room labels and secret-room hatching leaks. Those checks informed the current layout, shoreline, labeling and visibility logic.
-
-Original code implements the growth grammars, routing, population, field sampling and renderer. `polygon-clipping` supplies Boolean polygon operations. Watabou is the design/algorithm reference; no Watabou code or artwork is redistributed. See the [algorithm notes and references](docs/final/algorithms.md).
-
----
+<details>
+<summary>Earlier milestones and original proposal</summary>
 
 ## Milestone #3
 
@@ -382,3 +452,6 @@ This is an individual project. I am responsible for all research, algorithms, re
 ---
 
 The original course brief is preserved in [docs/assignment.md](docs/assignment.md).
+
+
+</details>

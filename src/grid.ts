@@ -8,6 +8,7 @@ export const directions: Point[] = [
   { x: -1, y: 0 },
 ];
 export const center = (r: Room): Point => {
+  if (r.anchor && inside(r.anchor, r)) return r.anchor;
   const p = { x: r.x + Math.floor(r.w / 2), y: r.y + Math.floor(r.h / 2) };
   if (inside(p, r)) return p;
   return footprint(r).cells.reduce(

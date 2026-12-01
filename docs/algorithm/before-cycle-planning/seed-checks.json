@@ -1,0 +1,477 @@
+[
+  {
+    "seed": "1094090848",
+    "ms": 6509,
+    "composition": {
+      "aspectRatio": 1.548780487804878,
+      "principalAspect": 1.4605180066055379,
+      "occupancy": 0.4226670684055958,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 1,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "431373316",
+    "ms": 6086,
+    "composition": {
+      "aspectRatio": 1.0566037735849056,
+      "principalAspect": 1.1986440319281382,
+      "occupancy": 0.4361232185289652,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 2,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "1473",
+    "ms": 1603,
+    "composition": {
+      "aspectRatio": 2,
+      "principalAspect": 2.482739730512708,
+      "occupancy": 0.31046649160459533,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 2,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "5660",
+    "ms": 5185,
+    "composition": {
+      "aspectRatio": 1.0185185185185186,
+      "principalAspect": 1.8043562721304158,
+      "occupancy": 0.39919277441077444,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 1,
+    "wings": 0,
+    "turningPassages": 3,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "2306",
+    "ms": 7243,
+    "composition": {
+      "aspectRatio": 1.514018691588785,
+      "principalAspect": 1.4655797618728743,
+      "occupancy": 0.2892381937450026,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 0,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "function-6",
+    "ms": 3446,
+    "composition": {
+      "aspectRatio": 1.7173913043478262,
+      "principalAspect": 1.434008948880178,
+      "occupancy": 0.34640691038404137,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 2,
+    "wings": 1,
+    "turningPassages": 3,
+    "loops": 3,
+    "errors": []
+  },
+  {
+    "seed": "42",
+    "ms": 5054,
+    "composition": {
+      "aspectRatio": 1.03125,
+      "principalAspect": 1.3367393543571804,
+      "occupancy": 0.42904617533416195,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 0,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "2026",
+    "ms": 6375,
+    "composition": {
+      "aspectRatio": 1.7317073170731707,
+      "principalAspect": 1.7801835069932492,
+      "occupancy": 0.41071883888698035,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 1,
+    "wings": 0,
+    "turningPassages": 2,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "1037",
+    "ms": 6590,
+    "composition": {
+      "aspectRatio": 1.3786407766990292,
+      "principalAspect": 1.9412648304652684,
+      "occupancy": 0.321732179022007,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 0,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "82319",
+    "ms": 7852,
+    "composition": {
+      "aspectRatio": 1.3636363636363635,
+      "principalAspect": 1.8685377854190688,
+      "occupancy": 0.39202176201589417,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 3,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "90371",
+    "ms": 7367,
+    "composition": {
+      "aspectRatio": 1.2828282828282829,
+      "principalAspect": 1.3351952361895612,
+      "occupancy": 0.4030359380690707,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 1,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "827361",
+    "ms": 3172,
+    "composition": {
+      "aspectRatio": 1.2954545454545454,
+      "principalAspect": 1.4389331671309478,
+      "occupancy": 0.4750453399497483,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 1,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "function-1",
+    "ms": 6394,
+    "composition": {
+      "aspectRatio": 1.6046511627906976,
+      "principalAspect": 2.0117737313665955,
+      "occupancy": 0.40998102884865817,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 1,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "9841",
+    "ms": 7051,
+    "composition": {
+      "aspectRatio": 1.0404040404040404,
+      "principalAspect": 1.2394746944696586,
+      "occupancy": 0.4459518338082206,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 1,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "8117",
+    "ms": 6808,
+    "composition": {
+      "aspectRatio": 1.6823529411764706,
+      "principalAspect": 2.0886598298707466,
+      "occupancy": 0.3813550678192041,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 2,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "70001",
+    "ms": 12489,
+    "composition": {
+      "aspectRatio": 1.5555555555555556,
+      "principalAspect": 1.7328171303875004,
+      "occupancy": 0.3372461531139889,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 1,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "70002",
+    "ms": 3520,
+    "composition": {
+      "aspectRatio": 1.2528735632183907,
+      "principalAspect": 1.43179774991227,
+      "occupancy": 0.44729039864767217,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 0,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-0",
+    "ms": 7033,
+    "composition": {
+      "aspectRatio": 1.2323232323232323,
+      "principalAspect": 1.3388537526222044,
+      "occupancy": 0.412788114785219,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 1,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-1",
+    "ms": 5967,
+    "composition": {
+      "aspectRatio": 1.576086956521739,
+      "principalAspect": 2.431739288997777,
+      "occupancy": 0.36846857941097644,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 0,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-2",
+    "ms": 5157,
+    "composition": {
+      "aspectRatio": 1.2584269662921348,
+      "principalAspect": 1.5025574632688998,
+      "occupancy": 0.4694392906643685,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 1,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-3",
+    "ms": 8138,
+    "composition": {
+      "aspectRatio": 1.6987951807228916,
+      "principalAspect": 1.645400659253292,
+      "occupancy": 0.3697788915576274,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 0,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-4",
+    "ms": 3349,
+    "composition": {
+      "aspectRatio": 1.6826923076923077,
+      "principalAspect": 1.4150444972413982,
+      "occupancy": 0.29595660219780223,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 2,
+    "wings": 1,
+    "turningPassages": 4,
+    "loops": 3,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-5",
+    "ms": 4744,
+    "composition": {
+      "aspectRatio": 1.1639344262295082,
+      "principalAspect": 1.1793195044086573,
+      "occupancy": 0.29757309501269913,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 2,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-6",
+    "ms": 5661,
+    "composition": {
+      "aspectRatio": 2.039473684210526,
+      "principalAspect": 2.4354545300761483,
+      "occupancy": 0.3940925432937182,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 1,
+    "loops": 0,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-7",
+    "ms": 1921,
+    "composition": {
+      "aspectRatio": 1.5119047619047619,
+      "principalAspect": 1.7795991666957984,
+      "occupancy": 0.41913862479775266,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 3,
+    "loops": 0,
+    "errors": []
+  }
+]

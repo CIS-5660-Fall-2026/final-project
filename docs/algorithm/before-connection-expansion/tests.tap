@@ -1,0 +1,227 @@
+TAP version 13
+# {"layouts":200,"shortfalls":0,"loops":519,"multiBends":1369}
+# Subtest: 200 varied maps: reproducibility, physical connectivity, doorway geometry and safe population
+ok 1 - 200 varied maps: reproducibility, physical connectivity, doorway geometry and safe population
+  ---
+  duration_ms: 101268.6733
+  type: 'test'
+  ...
+# Subtest: all eight room footprints are connected and reflect their continuous geometry
+ok 2 - all eight room footprints are connected and reflect their continuous geometry
+  ---
+  duration_ms: 175.0495
+  type: 'test'
+  ...
+# Subtest: continuous union covers all cell centers and creates a single connected floor
+ok 3 - continuous union covers all cell centers and creates a single connected floor
+  ---
+  duration_ms: 1228.1022
+  type: 'test'
+  ...
+# Subtest: local routing rejects oversized detours and produces usable short passages
+ok 4 - local routing rejects oversized detours and produces usable short passages
+  ---
+  duration_ms: 6.8704
+  type: 'test'
+  ...
+# Subtest: loop controls preserve room geometry and connect graph-distant rooms
+ok 5 - loop controls preserve room geometry and connect graph-distant rooms
+  ---
+  duration_ms: 330.5564
+  type: 'test'
+  ...
+# Subtest: layout grammars and themes change geometry rather than only labels
+ok 6 - layout grammars and themes change geometry rather than only labels
+  ---
+  duration_ms: 1407.5473
+  type: 'test'
+  ...
+# Subtest: water levels are nested and contents never move base room geometry
+ok 7 - water levels are nested and contents never move base room geometry
+  ---
+  duration_ms: 491.8737
+  type: 'test'
+  ...
+# Subtest: doors, keys and blocking furniture preserve usable access
+ok 8 - doors, keys and blocking furniture preserve usable access
+  ---
+  duration_ms: 3657.0692
+  type: 'test'
+  ...
+# Subtest: validator rejects corrupted doors, overlaps, false contacts and missing keys
+ok 9 - validator rejects corrupted doors, overlaps, false contacts and missing keys
+  ---
+  duration_ms: 999.6715
+  type: 'test'
+  ...
+# Subtest: JSON round-trip preserves edited notes, positions, titles, style and exact geometry
+ok 10 - JSON round-trip preserves edited notes, positions, titles, style and exact geometry
+  ---
+  duration_ms: 6274.8731
+  type: 'test'
+  ...
+# Subtest: shared URLs restore all controls and normalize malformed values
+ok 11 - shared URLs restore all controls and normalize malformed values
+  ---
+  duration_ms: 1.2396
+  type: 'test'
+  ...
+# Subtest: SVG styles and stages are deterministic, escaped and do not mutate the map
+ok 12 - SVG styles and stages are deterministic, escaped and do not mutate the map
+  ---
+  duration_ms: 241.9022
+  type: 'test'
+  ...
+# Subtest: VOX contains valid chunk sizes, in-bounds unique voxels, and a palette
+ok 13 - VOX contains valid chunk sizes, in-bounds unique voxels, and a palette
+  ---
+  duration_ms: 174.6639
+  type: 'test'
+  ...
+# Subtest: Poisson spacing, stable hatch subsets and merged cell boundaries remain valid
+ok 14 - Poisson spacing, stable hatch subsets and merged cell boundaries remain valid
+  ---
+  duration_ms: 330.9765
+  type: 'test'
+  ...
+# Subtest: 108 circulation plans preserve continuous/raster connectivity, clear portals and requested chamber budgets
+ok 15 - 108 circulation plans preserve continuous/raster connectivity, clear portals and requested chamber budgets
+  ---
+  duration_ms: 52408.3898
+  type: 'test'
+  ...
+# Subtest: shared galleries attach several chamber doors on both sides, and arc/oblique rules are real geometry
+ok 16 - shared galleries attach several chamber doors on both sides, and arc/oblique rules are real geometry
+  ---
+  duration_ms: 323.7665
+  type: 'test'
+  ...
+# Subtest: fillets have tangent joins and annular passages maintain their specified width
+ok 17 - fillets have tangent joins and annular passages maintain their specified width
+  ---
+  duration_ms: 0.473
+  type: 'test'
+  ...
+# Subtest: planned maps round-trip geometry and curved stairs, with independent stage outputs
+ok 18 - planned maps round-trip geometry and curved stairs, with independent stage outputs
+  ---
+  duration_ms: 6240.2123
+  type: 'test'
+  ...
+# Subtest: validation catches broken door thresholds, altered curved walls and disconnected portals
+ok 19 - validation catches broken door thresholds, altered curved walls and disconnected portals
+  ---
+  duration_ms: 926.6239
+  type: 'test'
+  ...
+# Subtest: tile metrics constrain orthogonal modules and retain half tiles and clipped geometry
+ok 20 - tile metrics constrain orthogonal modules and retain half tiles and clipped geometry
+  ---
+  duration_ms: 124.7275
+  type: 'test'
+  ...
+# Subtest: function-6 no longer accepts the long side-branch regression
+ok 21 - function-6 no longer accepts the long side-branch regression
+  ---
+  duration_ms: 2515.3106
+  type: 'test'
+  ...
+# Subtest: spatial programs change topology, doorway relations and rectangular assemblies across three equal-size seeds
+ok 22 - spatial programs change topology, doorway relations and rectangular assemblies across three equal-size seeds
+  ---
+  duration_ms: 30559.8434
+  type: 'test'
+  ...
+# Subtest: program geometry remains valid at small and medium room budgets with population enabled
+ok 23 - program geometry remains valid at small and medium room budgets with population enabled
+  ---
+  duration_ms: 12264.7551
+  type: 'test'
+  ...
+# Subtest: semantic audit rejects dishonest role labels, module outlines and required adjacencies
+ok 24 - semantic audit rejects dishonest role labels, module outlines and required adjacencies
+  ---
+  duration_ms: 1572.575
+  type: 'test'
+  ...
+# Subtest: circle preference produces a true focal circle and tile exports round-trip the full spatial program
+ok 25 - circle preference produces a true focal circle and tile exports round-trip the full spatial program
+  ---
+  duration_ms: 8455.0558
+  type: 'test'
+  ...
+# Subtest: traffic adds independent narrow passages while preserving the approved room-construction demands
+ok 26 - traffic adds independent narrow passages while preserving the approved room-construction demands
+  ---
+  duration_ms: 145.476
+  type: 'test'
+  ...
+# Subtest: complex outlines serve their component routes instead of dressing up terminal rooms
+ok 27 - complex outlines serve their component routes instead of dressing up terminal rooms
+  ---
+  duration_ms: 52.7662
+  type: 'test'
+  ...
+# Subtest: composition audit rejects vertical and diagonal chains, while reported seeds regenerate with transverse spread
+ok 28 - composition audit rejects vertical and diagonal chains, while reported seeds regenerate with transverse spread
+  ---
+  duration_ms: 16239.9279
+  type: 'test'
+  ...
+# Subtest: quarter-circle routes are tangent, half-tile anchored and optional without moving rooms
+ok 29 - quarter-circle routes are tangent, half-tile anchored and optional without moving rooms
+  ---
+  duration_ms: 6830.1593
+  type: 'test'
+  ...
+# Subtest: hexagonal halls use true face centres and retain equal edges; mixed hall types remain eligible
+ok 30 - hexagonal halls use true face centres and retain equal edges; mixed hall types remain eligible
+  ---
+  duration_ms: 4.2026
+  type: 'test'
+  ...
+# Subtest: earlier saved maps retain their original geometry under the previous interface rules
+ok 31 - earlier saved maps retain their original geometry under the previous interface rules
+  ---
+  duration_ms: 73.5615
+  type: 'test'
+  ...
+# Subtest: preplanned cycles survive physical validation and corrupted intent or scores are rejected
+ok 32 - preplanned cycles survive physical validation and corrupted intent or scores are rejected
+  ---
+  duration_ms: 518.9516
+  type: 'test'
+  ...
+# Subtest: search broad phase preserves exact overlap at concave recesses, touching walls and oblique boundaries
+ok 33 - search broad phase preserves exact overlap at concave recesses, touching walls and oblique boundaries
+  ---
+  duration_ms: 3.0261
+  type: 'test'
+  ...
+# Subtest: planned straight, L and Z passages use real wall normals and stay within travel budgets
+ok 34 - planned straight, L and Z passages use real wall normals and stay within travel budgets
+  ---
+  duration_ms: 2.0326
+  type: 'test'
+  ...
+# Subtest: quality measures distinguish long dead branches, real cycles, repetition and wasted extent
+ok 35 - quality measures distinguish long dead branches, real cycles, repetition and wasted extent
+  ---
+  duration_ms: 3.0793
+  type: 'test'
+  ...
+# Subtest: regional planning changes passage geometry while preserving the approved chamber construction brief
+ok 36 - regional planning changes passage geometry while preserving the approved chamber construction brief
+  ---
+  duration_ms: 36.6575
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 116786.7796

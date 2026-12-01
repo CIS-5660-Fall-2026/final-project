@@ -2,17 +2,29 @@ import type { Dungeon, Point, Validation } from "./types.ts";
 import { center, directions, inside, key, roomCells, walk } from "./grid.ts";
 import { inRoom } from "./shapes.ts";
 import { propCells, traversable } from "./population.ts";
+import {
+  distance,
+  unit,
+  samplePassage,
+  passageQuality,
+  MAX_BENDS,
+  MAX_DETOUR,
+} from "./passages.ts";
+import { validatePlannedDungeon } from "./planner-validation.ts";
+import { validateSpatialProgram } from "./program-validation.ts";
 
-/** Check physical cell ownership as well as abstract graph connectivity. */
+/** Independently audit the graph, raster ownership, continuous centerlines and doorway axes. */
 export function validateDungeon(d: Dungeon): Validation {
-  const errors = new Set<string>();
-  const rooms = new Map(d.rooms.map((room) => [room.id, room]));
-  const edges = new Map(d.connections.map((edge) => [edge.id, edge]));
-  const owners = new Map<
-    string,
-    { kind: "room" | "corridor"; id: number; index: number }
-  >();
-  const expected = new Set<string>();
+  if (d.planner) {
+    const result = validatePlannedDungeon(d),
+      errors = [...result.errors, ...validateSpatialProgram(d)];
+    return { ...result, errors, valid: errors.length === 0 };
+  }
+  const errors = new Set<string>(),
+    rooms = new Map(d.rooms.map((r) => [r.id, r])),
+    edges = new Map(d.connections.map((e) => [e.id, e]));
+  const owners = new Map<string, { kind: "room" | "corridor"; id: number }>(),
+    expected = new Set<string>();
   const inBounds = (p: Point) =>
     Number.isInteger(p.x) &&
     Number.isInteger(p.y) &&
@@ -34,14 +46,12 @@ export function validateDungeon(d: Dungeon): Validation {
     for (const p of roomCells(room)) {
       if (owners.has(key(p))) errors.add("Overlapping room interiors");
       if (!inBounds(p)) errors.add("Room outside grid bounds");
-      owners.set(key(p), { kind: "room", id: room.id, index: 0 });
+      owners.set(key(p), { kind: "room", id: room.id });
       expected.add(key(p));
     }
   }
-  const adjacency = new Map(
-    d.rooms.map((room) => [room.id, new Set<number>()]),
-  );
-  const pairs = new Set<string>();
+  const adjacency = new Map(d.rooms.map((r) => [r.id, new Set<number>()])),
+    pairs = new Set<string>();
   for (const edge of d.connections) {
     const from = rooms.get(edge.from),
       to = rooms.get(edge.to);
@@ -54,62 +64,99 @@ export function validateDungeon(d: Dungeon): Validation {
     pairs.add(pair);
     adjacency.get(edge.from)!.add(edge.to);
     adjacency.get(edge.to)!.add(edge.from);
-    if (!edge.cells.length) {
-      errors.add("Empty corridor");
+    if (
+      !edge.path ||
+      edge.path.length < 2 ||
+      edge.path.length > 4 ||
+      edge.path.some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y)) ||
+      edge.path.slice(1).some((p, i) => distance(p, edge.path[i]) < 1e-6)
+    ) {
+      errors.add("Invalid corridor centerline");
       continue;
     }
-    const touches = (p: Point, room: typeof from) =>
-      directions.some((v) => inside({ x: p.x + v.x, y: p.y + v.y }, room));
-    if (!touches(edge.cells[0], from) || !touches(edge.cells.at(-1)!, to))
-      errors.add("Corridor misses an endpoint room");
-    edge.cells.forEach((p, index) => {
-      const owner = owners.get(key(p));
-      if (owner?.kind === "room")
-        errors.add("Corridor crosses a room interior");
-      if (owner?.kind === "corridor") errors.add("Overlapping corridor cells");
-      if (!inBounds(p)) errors.add("Corridor outside grid bounds");
-      if (
-        index &&
-        Math.abs(p.x - edge.cells[index - 1].x) +
-          Math.abs(p.y - edge.cells[index - 1].y) !==
-          1
+    if (!Number.isFinite(edge.width) || edge.width < 1.45 || edge.width > 2) {
+      errors.add("Invalid corridor width");
+      continue;
+    }
+    const quality = passageQuality(
+      edge.path,
+      from,
+      to,
+      d.parameters.maxCorridorLength ?? 12,
+    );
+    if (quality.length > quality.lengthLimit + 1e-5)
+      errors.add("Corridor exceeds length budget");
+    if (quality.detourRatio > MAX_DETOUR + 1e-5)
+      errors.add("Excessive corridor detour");
+    if (quality.bends > MAX_BENDS) errors.add("Too many corridor bends");
+    if (d.parameters.diagonals === false && quality.diagonalSegments)
+      errors.add("Diagonal corridor in orthogonal mode");
+    if (
+      !edge.quality ||
+      Object.entries(quality).some(
+        ([name, value]) =>
+          Math.abs(value - edge.quality[name as keyof typeof quality]) > 1e-5,
       )
-        errors.add("Broken corridor");
-      if (!owner) owners.set(key(p), { kind: "corridor", id: edge.id, index });
+    )
+      errors.add("Incorrect corridor quality metrics");
+    const sampled = new Set(
+      samplePassage(edge.path, edge.width)
+        .filter((p) => !inside(p, from) && !inside(p, to))
+        .map(key),
+    );
+    if (
+      !edge.cells.length ||
+      sampled.size !== edge.cells.length ||
+      edge.cells.some((p) => !sampled.has(key(p)))
+    )
+      errors.add("Corridor cells disagree with continuous geometry");
+    for (const p of edge.cells) {
+      if (owners.has(key(p))) errors.add("Overlapping corridor cells");
+      if (!inBounds(p)) errors.add("Corridor outside grid bounds");
+      owners.set(key(p), { kind: "corridor", id: edge.id });
       expected.add(key(p));
-    });
-    const doors = d.doors.filter((door) => door.connection === edge.id);
+    }
+    const doors = d.doors.filter((q) => q.connection === edge.id);
     if (doors.length !== 2) errors.add("Missing or duplicate door opening");
-    for (const [room, endpoint] of [
-      [from, edge.cells[0]],
-      [to, edge.cells.at(-1)!],
+    for (const [room, atEnd] of [
+      [from, false],
+      [to, true],
     ] as const) {
-      const matching = doors.filter((door) => door.room === room.id);
+      const matching = doors.filter((q) => q.room === room.id);
       if (matching.length !== 1) {
         errors.add("Missing or duplicate door opening");
         continue;
       }
       const door = matching[0],
-        v = directions[door.direction];
+        anchor = atEnd ? edge.path.at(-1)! : edge.path[0],
+        next = atEnd ? edge.path.at(-2)! : edge.path[1],
+        normal = unit(anchor, next);
       if (
-        !v ||
-        !inside({ x: endpoint.x - v.x, y: endpoint.y - v.y }, room) ||
-        !inRoom({ x: door.x - v.x * 0.01, y: door.y - v.y * 0.01 }, room) ||
-        inRoom({ x: door.x + v.x * 0.01, y: door.y + v.y * 0.01 }, room) ||
-        (v.x === 0
-          ? Math.abs(door.x - endpoint.x - 0.5) > 1e-6
-          : Math.abs(door.y - endpoint.y - 0.5) > 1e-6)
+        !door.inside ||
+        !door.normal ||
+        !door.outside ||
+        !inside(door.inside, room) ||
+        !sampled.has(key(door.outside)) ||
+        distance(anchor, { x: door.inside.x + 0.5, y: door.inside.y + 0.5 }) >
+          1e-5 ||
+        distance(normal, door.normal) > 1e-5 ||
+        Math.abs(
+          (door.x - anchor.x) * normal.y - (door.y - anchor.y) * normal.x,
+        ) > 1e-5 ||
+        !inRoom(
+          { x: door.x - normal.x * 0.01, y: door.y - normal.y * 0.01 },
+          room,
+        ) ||
+        inRoom(
+          { x: door.x + normal.x * 0.01, y: door.y + normal.y * 0.01 },
+          room,
+        )
       )
         errors.add("Door does not match corridor endpoint");
     }
   }
-  if (
-    d.doors.some((door) => !edges.has(door.connection) || !rooms.has(door.room))
-  )
+  if (d.doors.some((q) => !edges.has(q.connection) || !rooms.has(q.room)))
     errors.add("Orphan door");
-
-  // A flood fill misses accidental junctions: they remain connected but create
-  // shortcuts absent from the room graph. Audit every occupied-cell contact.
   for (const [cell, owner] of owners) {
     const [x, y] = cell.split(",").map(Number);
     for (const v of directions) {
@@ -125,13 +172,14 @@ export function validateDungeon(d: Dungeon): Validation {
       const edge = edges.get(owner.id)!;
       if (neighbor.kind === "corridor") {
         if (neighbor.id !== owner.id) errors.add("Unmodeled corridor junction");
-        else if (Math.abs(neighbor.index - owner.index) !== 1)
-          errors.add("Self-touching corridor");
-      } else if (!(
-        (owner.index === 0 && neighbor.id === edge.from) ||
-        (owner.index === edge.cells.length - 1 && neighbor.id === edge.to)
-      ))
+      } else if (neighbor.id !== edge.from && neighbor.id !== edge.to)
         errors.add("Unmodeled corridor-room contact");
+      else {
+        const anchor =
+          neighbor.id === edge.from ? edge.path[0] : edge.path.at(-1)!;
+        if (distance({ x: x + v.x + 0.5, y: y + v.y + 0.5 }, anchor) > 2.5)
+          errors.add("Corridor contacts room away from doorway");
+      }
     }
   }
   const floor = new Set(d.floor.map(key));

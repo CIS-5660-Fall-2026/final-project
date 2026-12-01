@@ -4,6 +4,8 @@ import type { MultiPolygon, Polygon } from "polygon-clipping";
 import { roomRings } from "./shapes.ts";
 import { directions } from "./grid.ts";
 import { key } from "./grid.ts";
+import { passagePolygons } from "./passages.ts";
+import { connectionPolygons } from "./connection-geometry.ts";
 export interface Segment {
   a: Point;
   b: Point;
@@ -27,7 +29,7 @@ export function boundarySegments(floor: Point[]): Segment[] {
     const [axis, n] = k.split(":"),
       line = Number(n),
       sorted = [...new Set(values)].sort((a, b) => a - b);
-    for (let i = 0; i < sorted.length;) {
+    for (let i = 0; i < sorted.length; ) {
       const start = sorted[i];
       let end = start + 1;
       i++;
@@ -98,36 +100,35 @@ export function dungeonGeometry(d: Dungeon, stage = 4, showSecrets = true) {
     d.rooms.filter((r) => showSecrets || !r.secret).map((r) => r.id),
   );
   const shapes: Polygon[] = d.rooms
-    .filter((r) => visible.has(r.id))
+    .filter(
+      (r) =>
+        visible.has(r.id) &&
+        (!d.planner ||
+          stage > 0 ||
+          r.spaceType === "circulation" ||
+          (d.program && r.access === "public") ||
+          ["entry", "hall hub", "terminal encounter"].includes(r.motif ?? "")),
+    )
     .map(roomPolygon);
   for (const e of d.connections) {
     if (
-      stage === 0 ||
+      (d.planner ? stage <= 1 : stage === 0) ||
       (stage === 1 && e.kind === "loop") ||
       !visible.has(e.from) ||
       !visible.has(e.to)
     )
       continue;
-    // Extend each tunnel into the room: smooth circular/diagonal walls cannot leave hairline gaps.
-    const cells = [...e.cells];
-    for (const door of d.doors.filter((q) => q.connection === e.id)) {
-      const v = directions[door.direction],
-        q = door.outside!;
-      cells.push({ x: q.x - v.x, y: q.y - v.y });
-    }
-    shapes.push(...cells.map((p) => rectPolygon(p.x, p.y, 1, 1)));
+    if (e.type !== "junction") shapes.push(...connectionPolygons(e));
   }
   const polygons = shapes.length
     ? clipping.union(shapes[0], ...shapes.slice(1))
     : [];
   const segments: Segment[] = polygons.flatMap((poly) =>
     poly.flatMap((ring) =>
-      ring
-        .slice(1)
-        .map((p, i) => ({
-          a: { x: ring[i][0], y: ring[i][1] },
-          b: { x: p[0], y: p[1] },
-        })),
+      ring.slice(1).map((p, i) => ({
+        a: { x: ring[i][0], y: ring[i][1] },
+        b: { x: p[0], y: p[1] },
+      })),
     ),
   );
   const result = { polygons, path: polygonPath(polygons), segments };

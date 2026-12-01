@@ -1,0 +1,2179 @@
+{
+  "sourceHash": "2379b12687d9894651002f7c42ac3ba81e300f13628a8e38f24188bb23caf62d",
+  "cases": [
+    {
+      "number": 1,
+      "seed": "1422555493",
+      "name": "map-01",
+      "status": "ok",
+      "generationMs": 4777.9578,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 25,
+        "reachableCells": 1214,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 40.89560558675254,
+        "largestEmptyFraction": 0.07291666666666667,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.4375,
+        "score": 16.326923910726777
+      },
+      "composition": {
+        "aspectRatio": 1.2396694214876034,
+        "principalAspect": 1.520155730821118,
+        "occupancy": 0.2809041410468319,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 5,
+      "regularForms": [
+        "hexagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "curved"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 3,
+        "accepted": false,
+        "before": 40.89560558675254,
+        "after": 40.89560558675254,
+        "considered": 2,
+        "probeBudget": 1500000,
+        "probes": 128031,
+        "rejections": {
+          "no-branch-gain": 1,
+          "spatial-score-loss": 1,
+          "density-loss": 1,
+          "repair-search-failed": 2
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.2396694214876034,
+          "principalAspect": 1.520155730821118,
+          "occupancy": 0.2809041410468319,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.2396694214876034,
+          "principalAspect": 1.520155730821118,
+          "occupancy": 0.2809041410468319,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 2,
+      "seed": "1339577409",
+      "name": "map-02",
+      "status": "ok",
+      "generationMs": 5084.2309,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 22,
+        "reachableCells": 1142,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 47.90021168562076,
+        "largestEmptyFraction": 0.140625,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.4444444444444444,
+        "score": 21.174592624378974
+      },
+      "composition": {
+        "aspectRatio": 1.0782608695652174,
+        "principalAspect": 1.8185041252727407,
+        "occupancy": 0.3519895406270986,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 2,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 2,
+        "accepted": false,
+        "before": 47.90021168562076,
+        "after": 47.90021168562076,
+        "considered": 0,
+        "probeBudget": 1500000,
+        "probes": 275590,
+        "rejections": {
+          "repair-search-failed": 2
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.0782608695652174,
+          "principalAspect": 1.8185041252727407,
+          "occupancy": 0.3519895406270986,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.0782608695652174,
+          "principalAspect": 1.8185041252727407,
+          "occupancy": 0.3519895406270986,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 3,
+      "seed": "348756536",
+      "name": "map-03",
+      "status": "ok",
+      "generationMs": 3632.4617000000003,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 21,
+        "reachableCells": 1171,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 25.099019513592786,
+        "largestEmptyFraction": 0.07291666666666667,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.5,
+        "score": 4.769313659514951
+      },
+      "composition": {
+        "aspectRatio": 1.5116279069767442,
+        "principalAspect": 1.6729558124460437,
+        "occupancy": 0.45280949552772803,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 1,
+      "regularForms": [
+        "hexagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 3,
+        "accepted": false,
+        "before": 25.099019513592786,
+        "after": 25.099019513592786,
+        "considered": 3,
+        "probeBudget": 1500000,
+        "probes": 363461,
+        "rejections": {
+          "elongated-bounds": 2,
+          "dominant-axis": 2,
+          "no-branch-gain": 1,
+          "repair-search-failed": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.5116279069767442,
+          "principalAspect": 1.6729558124460437,
+          "occupancy": 0.45280949552772803,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.5116279069767442,
+          "principalAspect": 1.6729558124460437,
+          "occupancy": 0.45280949552772803,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 4,
+      "seed": "330231815",
+      "name": "map-04",
+      "status": "ok",
+      "generationMs": 9215.6822,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 23,
+        "reachableCells": 1066,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 26.869106036011246,
+        "largestEmptyFraction": 0.078125,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.6363636363636364,
+        "score": 4.917465134298782
+      },
+      "composition": {
+        "aspectRatio": 2.0533333333333332,
+        "principalAspect": 2.686969865697686,
+        "occupancy": 0.39362858528138533,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 3,
+      "regularForms": [
+        "hexagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 2,
+        "accepted": true,
+        "before": 30.00518186589204,
+        "after": 26.869106036011246,
+        "considered": 1,
+        "probeBudget": 1500000,
+        "probes": 166529,
+        "rejections": {
+          "repair-search-failed": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 2.0533333333333332,
+          "principalAspect": 2.701068998518891,
+          "occupancy": 0.3915506632034632,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 2.0533333333333332,
+          "principalAspect": 2.686969865697686,
+          "occupancy": 0.39362858528138533,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 5,
+      "seed": "416494912",
+      "name": "map-05",
+      "status": "ok",
+      "generationMs": 5249.1961,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 25,
+        "reachableCells": 1271,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 21.594011644778263,
+        "largestEmptyFraction": 0.1579861111111111,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.7333333333333333,
+        "score": 2.1333333333333337
+      },
+      "composition": {
+        "aspectRatio": 1.088,
+        "principalAspect": 2.1361135458693354,
+        "occupancy": 0.30208955105287727,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 5,
+      "regularForms": [
+        "circle"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "curved"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 0,
+        "accepted": false,
+        "before": 21.594011644778263,
+        "after": 21.594011644778263,
+        "considered": 0,
+        "probeBudget": 1500000,
+        "probes": 0,
+        "rejections": {},
+        "compositionBefore": {
+          "aspectRatio": 1.088,
+          "principalAspect": 2.1361135458693354,
+          "occupancy": 0.30208955105287727,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.088,
+          "principalAspect": 2.1361135458693354,
+          "occupancy": 0.30208955105287727,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 6,
+      "seed": "605688204",
+      "name": "map-06",
+      "status": "ok",
+      "generationMs": 4983.6449,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 22,
+        "reachableCells": 1207,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 35.02552658401797,
+        "largestEmptyFraction": 0.1388888888888889,
+        "repetition": 0.1111111111111111,
+        "serialRun": 3,
+        "cycleCoverage": 0.5555555555555556,
+        "score": 13.273424164368132
+      },
+      "composition": {
+        "aspectRatio": 1.0980392156862746,
+        "principalAspect": 1.7711621808342046,
+        "occupancy": 0.44581221364980034,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 2,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 2,
+        "accepted": false,
+        "before": 35.02552658401797,
+        "after": 35.02552658401797,
+        "considered": 1,
+        "probeBudget": 1500000,
+        "probes": 285587,
+        "rejections": {
+          "density-loss": 1,
+          "repair-search-failed": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.0980392156862746,
+          "principalAspect": 1.7711621808342046,
+          "occupancy": 0.44581221364980034,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.0980392156862746,
+          "principalAspect": 1.7711621808342046,
+          "occupancy": 0.44581221364980034,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 7,
+      "seed": "1917673936",
+      "name": "map-07",
+      "status": "ok",
+      "generationMs": 1783.1077,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 22,
+        "reachableCells": 1019,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 20.408089261299047,
+        "largestEmptyFraction": 0.1111111111111111,
+        "repetition": 0,
+        "serialRun": 5,
+        "cycleCoverage": 0.5555555555555556,
+        "score": 6.555555555555555
+      },
+      "composition": {
+        "aspectRatio": 1.8493150684931507,
+        "principalAspect": 2.0404228031241067,
+        "occupancy": 0.4423511770007535,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 2,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 0,
+        "accepted": false,
+        "before": 20.408089261299047,
+        "after": 20.408089261299047,
+        "considered": 0,
+        "probeBudget": 1500000,
+        "probes": 0,
+        "rejections": {},
+        "compositionBefore": {
+          "aspectRatio": 1.8493150684931507,
+          "principalAspect": 2.0404228031241067,
+          "occupancy": 0.4423511770007535,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.8493150684931507,
+          "principalAspect": 2.0404228031241067,
+          "occupancy": 0.4423511770007535,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 8,
+      "seed": "569508946",
+      "name": "map-08",
+      "status": "ok",
+      "generationMs": 4497.7708,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 22,
+        "reachableCells": 1027,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 29.63014838774206,
+        "largestEmptyFraction": 0.13541666666666666,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.5,
+        "score": 7.941103871419442
+      },
+      "composition": {
+        "aspectRatio": 1.3488372093023255,
+        "principalAspect": 1.8506133547848111,
+        "occupancy": 0.436813838249386,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 2,
+      "regularForms": [
+        "circle"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 3,
+        "accepted": false,
+        "before": 29.63014838774206,
+        "after": 29.63014838774206,
+        "considered": 2,
+        "probeBudget": 1500000,
+        "probes": 899043,
+        "rejections": {
+          "density-loss": 1,
+          "elongated-bounds": 1,
+          "dominant-axis": 1,
+          "no-branch-gain": 1,
+          "spatial-score-loss": 1,
+          "repair-search-failed": 3
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.3488372093023255,
+          "principalAspect": 1.8506133547848111,
+          "occupancy": 0.436813838249386,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.3488372093023255,
+          "principalAspect": 1.8506133547848111,
+          "occupancy": 0.436813838249386,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 9,
+      "seed": "1117257850",
+      "name": "map-09",
+      "status": "ok",
+      "generationMs": 3430.8273000000004,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 24,
+        "reachableCells": 1167,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 20.145726557818605,
+        "largestEmptyFraction": 0.09375,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.38461538461538464,
+        "score": 4.923076923076923
+      },
+      "composition": {
+        "aspectRatio": 1.962962962962963,
+        "principalAspect": 2.836082939729884,
+        "occupancy": 0.3928387956628951,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 4,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "curved"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 0,
+        "accepted": false,
+        "before": 20.145726557818605,
+        "after": 20.145726557818605,
+        "considered": 0,
+        "probeBudget": 1500000,
+        "probes": 0,
+        "rejections": {},
+        "compositionBefore": {
+          "aspectRatio": 1.962962962962963,
+          "principalAspect": 2.836082939729884,
+          "occupancy": 0.3928387956628951,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.962962962962963,
+          "principalAspect": 2.836082939729884,
+          "occupancy": 0.3928387956628951,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 10,
+      "seed": "1601780378",
+      "name": "map-10",
+      "status": "ok",
+      "generationMs": 10137.9024,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 23,
+        "reachableCells": 1138,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 25.12013622185505,
+        "largestEmptyFraction": 0.109375,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.5454545454545454,
+        "score": 4.420458991662171
+      },
+      "composition": {
+        "aspectRatio": 1.18,
+        "principalAspect": 1.4812628162638264,
+        "occupancy": 0.41757380079173095,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 3,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "curved"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 2,
+        "accepted": true,
+        "before": 27.19902735711075,
+        "after": 25.12013622185505,
+        "considered": 1,
+        "probeBudget": 1500000,
+        "probes": 362456,
+        "rejections": {
+          "repair-search-failed": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.12,
+          "principalAspect": 1.487328257562048,
+          "occupancy": 0.43994382583414515,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.18,
+          "principalAspect": 1.4812628162638264,
+          "occupancy": 0.41757380079173095,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 11,
+      "seed": "364289732",
+      "name": "map-11",
+      "status": "ok",
+      "generationMs": 7898.8683,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 22,
+        "reachableCells": 1144,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 17.074447567356838,
+        "largestEmptyFraction": 0.13020833333333334,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.7,
+        "score": 2.4000000000000004
+      },
+      "composition": {
+        "aspectRatio": 1.0714285714285714,
+        "principalAspect": 1.5119991789650293,
+        "occupancy": 0.3535246167665495,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 2,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "curved"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "curved"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 0,
+        "accepted": true,
+        "before": 24.864540800097163,
+        "after": 17.074447567356838,
+        "considered": 1,
+        "probeBudget": 1500000,
+        "probes": 0,
+        "rejections": {},
+        "compositionBefore": {
+          "aspectRatio": 1.7058823529411764,
+          "principalAspect": 2.095603314121089,
+          "occupancy": 0.3915951448275862,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.0714285714285714,
+          "principalAspect": 1.5119991789650293,
+          "occupancy": 0.3535246167665495,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 12,
+      "seed": "1365872641",
+      "name": "map-12",
+      "status": "ok",
+      "generationMs": 3327.8643,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 23,
+        "reachableCells": 1131,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 20.98451978952793,
+        "largestEmptyFraction": 0.11458333333333333,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.36363636363636365,
+        "score": 5.090909090909091
+      },
+      "composition": {
+        "aspectRatio": 1.5555555555555556,
+        "principalAspect": 1.8981821029704622,
+        "occupancy": 0.38558810793650794,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 3,
+      "regularForms": [
+        "hexagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 0,
+        "accepted": false,
+        "before": 20.98451978952793,
+        "after": 20.98451978952793,
+        "considered": 0,
+        "probeBudget": 1500000,
+        "probes": 0,
+        "rejections": {},
+        "compositionBefore": {
+          "aspectRatio": 1.5555555555555556,
+          "principalAspect": 1.8981821029704622,
+          "occupancy": 0.38558810793650794,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.5555555555555556,
+          "principalAspect": 1.8981821029704622,
+          "occupancy": 0.38558810793650794,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 13,
+      "seed": "539281773",
+      "name": "map-13",
+      "status": "ok",
+      "generationMs": 2726.8808000000004,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 23,
+        "reachableCells": 1157,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 39.373112351975514,
+        "largestEmptyFraction": 0.11458333333333333,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.5833333333333334,
+        "score": 14.094511979716192
+      },
+      "composition": {
+        "aspectRatio": 2.324675324675325,
+        "principalAspect": 2.9213901414314045,
+        "occupancy": 0.35169200096803493,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 3,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 2,
+        "accepted": false,
+        "before": 39.373112351975514,
+        "after": 39.373112351975514,
+        "considered": 1,
+        "probeBudget": 1500000,
+        "probes": 193316,
+        "rejections": {
+          "repair-search-failed": 1,
+          "no-branch-gain": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 2.324675324675325,
+          "principalAspect": 2.9213901414314045,
+          "occupancy": 0.35169200096803493,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 2.324675324675325,
+          "principalAspect": 2.9213901414314045,
+          "occupancy": 0.35169200096803493,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 14,
+      "seed": "1719104590",
+      "name": "map-14",
+      "status": "ok",
+      "generationMs": 4976.6058,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 25,
+        "reachableCells": 1308,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 24.576822311148852,
+        "largestEmptyFraction": 0.140625,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.7333333333333333,
+        "score": 2.5371089511375304
+      },
+      "composition": {
+        "aspectRatio": 1.0283687943262412,
+        "principalAspect": 1.1522691302998167,
+        "occupancy": 0.26032820542920027,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 5,
+      "regularForms": [
+        "hexagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "curved"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 2,
+        "accepted": false,
+        "before": 24.576822311148852,
+        "after": 24.576822311148852,
+        "considered": 1,
+        "probeBudget": 1500000,
+        "probes": 182254,
+        "rejections": {
+          "no-branch-gain": 1,
+          "repair-search-failed": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.0283687943262412,
+          "principalAspect": 1.1522691302998167,
+          "occupancy": 0.26032820542920027,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.0283687943262412,
+          "principalAspect": 1.1522691302998167,
+          "occupancy": 0.26032820542920027,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 15,
+      "seed": "1739934158",
+      "name": "map-15",
+      "status": "ok",
+      "generationMs": 5539.580800000001,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 22,
+        "reachableCells": 1160,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 10.645306134579183,
+        "largestEmptyFraction": 0.171875,
+        "repetition": 0.1,
+        "serialRun": 4,
+        "cycleCoverage": 0.7777777777777778,
+        "score": 3.5777777777777775
+      },
+      "composition": {
+        "aspectRatio": 1.423529411764706,
+        "principalAspect": 1.774778480855242,
+        "occupancy": 0.47237823626640735,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 2,
+      "regularForms": [
+        "hexagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        },
+        {
+          "type": "angled"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return",
+          "routeFamily": "diagonal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 0,
+        "accepted": true,
+        "before": 26.109883830855217,
+        "after": 10.645306134579183,
+        "considered": 4,
+        "probeBudget": 1500000,
+        "probes": 0,
+        "rejections": {
+          "no-branch-gain": 2,
+          "spatial-score-loss": 1,
+          "density-loss": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.524390243902439,
+          "principalAspect": 1.814141546367658,
+          "occupancy": 0.47720691213096833,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.423529411764706,
+          "principalAspect": 1.774778480855242,
+          "occupancy": 0.47237823626640735,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    },
+    {
+      "number": 16,
+      "seed": "859666543",
+      "name": "map-16",
+      "status": "ok",
+      "generationMs": 6437.6004,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 26,
+        "reachableCells": 1237,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 29.85821191184294,
+        "largestEmptyFraction": 0.25,
+        "repetition": 0.05263157894736842,
+        "serialRun": 4,
+        "cycleCoverage": 0.5882352941176471,
+        "score": 15.342234406401513
+      },
+      "composition": {
+        "aspectRatio": 1.1311475409836065,
+        "principalAspect": 1.3701086830172322,
+        "occupancy": 0.3064487318450003,
+        "issues": [],
+        "accepted": true
+      },
+      "passages": 6,
+      "regularForms": [
+        "octagon"
+      ],
+      "connections": [
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "curved"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "return"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        },
+        {
+          "type": "portal"
+        }
+      ],
+      "repair": {
+        "policy": "balanced-feedback-v1",
+        "attempted": 3,
+        "accepted": true,
+        "before": 33.9846268306174,
+        "after": 29.85821191184294,
+        "considered": 4,
+        "probeBudget": 1500000,
+        "probes": 428157,
+        "rejections": {
+          "no-branch-gain": 2,
+          "elongated-bounds": 1,
+          "dominant-axis": 1,
+          "repair-search-failed": 1
+        },
+        "compositionBefore": {
+          "aspectRatio": 1.1666666666666667,
+          "principalAspect": 1.4257879291991045,
+          "occupancy": 0.30139112198466816,
+          "issues": [],
+          "accepted": true
+        },
+        "compositionAfter": {
+          "aspectRatio": 1.1311475409836065,
+          "principalAspect": 1.3701086830172322,
+          "occupancy": 0.3064487318450003,
+          "issues": [],
+          "accepted": true
+        }
+      }
+    }
+  ]
+}

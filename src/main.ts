@@ -1,7 +1,9 @@
 import "./style.css";
+import { renderShell } from "./ui.ts";
+import type { Playtest } from "./playtest.ts";
 import type { DrawingSettings, Dungeon, Parameters } from "./types.ts";
 import { DEFAULT_DRAWING, DEFAULT_PARAMETERS } from "./types.ts";
-import { generateDungeon, normalizeParameters } from "./generator.ts";
+import { normalizeParameters } from "./generator.ts";
 import { validateDungeon } from "./validation.ts";
 import {
   bestRotation,
@@ -16,7 +18,11 @@ import { random } from "./random.ts";
 import { roomCells } from "./grid.ts";
 
 const initial = readSettings(location.search);
-let parameters = initial.parameters,
+const qaEnabled = new URLSearchParams(location.search).has("qa");
+// A compact survey is the default canvas; explicit shared drawing settings survive.
+if (!new URLSearchParams(location.search).has("showTitle")) initial.drawing.showTitle = false;
+if (!new URLSearchParams(location.search).has("showExits")) initial.drawing.showExits = false;
+let parameters = normalizeParameters({ ...initial.parameters, layout: "program" }),
   drawing = initial.drawing,
   dungeon: Dungeon;
 let selected: number | undefined,
@@ -26,105 +32,72 @@ let selected: number | undefined,
   edited = false,
   animation: ReturnType<typeof setInterval> | undefined;
 const presets: Record<string, Parameters> = {
-  sanctuary: { ...DEFAULT_PARAMETERS, seed: "1473" },
-  rotundas: {
-    ...DEFAULT_PARAMETERS,
-    seed: "2306",
-    layout: "radial",
-    shapes: "round",
-    rooms: 18,
-    water: 0,
-  },
-  necropolis: {
-    ...DEFAULT_PARAMETERS,
-    seed: "5660",
-    theme: "crypt",
-    layout: "clusters",
-    rooms: 24,
-    water: 0.23,
-    secrets: 0.6,
-  },
-  citadel: {
-    ...DEFAULT_PARAMETERS,
-    seed: "8117",
-    theme: "fortress",
-    layout: "axial",
-    shapes: "polygonal",
-    rooms: 22,
-    water: 0,
-    backdoor: true,
-  },
-  ruins: {
-    ...DEFAULT_PARAMETERS,
-    seed: "9841",
-    theme: "ruins",
-    layout: "organic",
-    rooms: 26,
-    symmetry: 0.15,
-    water: 0.45,
-    compactness: 0.8,
-  },
-  pilgrimage: {
-    ...DEFAULT_PARAMETERS,
-    seed: "path-42",
-    layout: "string",
-    theme: "temple",
-    rooms: 15,
-    symmetry: 0,
-    winding: 0.8,
-    loops: 0.1,
-  },
+  program: { ...DEFAULT_PARAMETERS, seed: "1473", layout: "program" },
+  branches: { ...DEFAULT_PARAMETERS, seed: "5660", layout: "program" },
+  connections: { ...DEFAULT_PARAMETERS, seed: "2306", layout: "program" },
+  wings: { ...DEFAULT_PARAMETERS, seed: "function-6", layout: "program" },
 };
-const options = (values: Record<string, string>) =>
-  Object.entries(values)
-    .map(([value, label]) => `<option value="${value}">${label}</option>`)
-    .join("");
-const select = (id: string, label: string, values: Record<string, string>) =>
-  `<div class="field"><label for="${id}">${label}</label><select id="${id}">${options(values)}</select></div>`;
-const range = (id: string, label: string, min = 0, max = 100, step = 5) =>
-  `<label class="field range-label" for="${id}"><span>${label}</span><output id="${id}-value"></output></label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}"/>`;
-const check = (id: string, label: string) =>
-  `<label class="check"><input id="${id}" type="checkbox"/>${label}</label>`;
-document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
-<header class="masthead"><a class="brand" href="${location.pathname}"><span class="brand-mark">◈</span><span>2D Dungeon Generator<small>PROCEDURAL CARTOGRAPHY STUDIO</small></span></a><div class="header-actions"><button id="load-map" class="quiet">Import map</button><button id="save-map" class="quiet">Save locally</button><button id="restore-map" class="quiet">Restore saved</button><a href="https://watabou.github.io/one-page-dungeon/" target="_blank" rel="noreferrer">Reference ↗</a></div></header>
-<main class="workspace"><aside class="sidebar">
-<div class="sidebar-heading"><span class="eyebrow">MAKE A PLACE WORTH EXPLORING</span><h1>Every room has a reason.</h1><p>Choose an architectural rule. Grow a connected world.</p></div>
-${select("preset", "Start from a composition", { "": "Custom composition", sanctuary: "The ceremonial axis", rotundas: "Rotundas around a central hall", necropolis: "Clusters of buried tombs", citadel: "The fortified citadel", ruins: "Waterlogged ruins", pilgrimage: "A winding pilgrimage" })}
-<form id="seed-form"><label class="field" for="seed"><span>Seed</span></label><div class="seed-row"><input id="seed" maxlength="120" spellcheck="false" aria-label="Map seed"/><button id="randomize" type="button" title="Random seed" aria-label="Random seed">⤨</button><button class="primary" type="submit">Generate</button></div></form>
-<nav class="control-tabs" aria-label="Generator controls"><button data-tab="layout" aria-selected="true">Layout</button><button data-tab="contents" aria-selected="false">Contents</button><button data-tab="drawing" aria-selected="false">Drawing</button></nav>
-<section data-panel="layout">
-${select("layout", "Spatial organization", { axial: "Ceremonial axis", radial: "Central hub and wings", clusters: "Connected room clusters", organic: "Organic branching", string: "Linear sequence" })}
-<p class="hint" id="layout-help"></p>
-${select("shapes", "Room geometry", { mixed: "Mixed architectural forms", rectangular: "Rectangular chambers", round: "Rotundas and apses", polygonal: "Hexagons and octagons" })}
-${range("rooms", "Rooms", 4, 48, 1)}${range("variety", "Shape & scale variety")}${range("symmetry", "Paired growth")}${range("compactness", "Compactness")}${range("winding", "Lateral offsets")}${range("loops", "Shortcut connections")}
-<p class="hint">Loops favor nearby rooms that are far apart along existing passages. Corridors route around occupied space.</p>
-</section><section data-panel="contents" hidden>
-${select("theme", "Architectural theme", { temple: "Temple & sanctuary", crypt: "Tombs & catacombs", fortress: "Fortress & garrison", ruins: "Abandoned ruins" })}
-${range("props", "Furnishing density")}${range("water", "Water level")}${range("secrets", "Secret chambers")}${range("danger", "Trap frequency")}
-${check("colonnades", "Architectural columns")}${check("levels", "Stairs & elevation markers")}${check("backdoor", "Secondary entrance")}
-<div class="field"><label for="map-name">Map name</label><input id="map-name" maxlength="140"/></div><div class="field"><label for="map-story">Map description</label><textarea id="map-story" rows="4" maxlength="2000"></textarea></div><button id="apply-story" class="secondary full">Apply title & description</button>
-</section><section data-panel="drawing" hidden>
-${select("style", "Style preset", { parchment: "Parchment & ink", graphite: "Graphite survey", blueprint: "Blueprint", ancient: "Ancient manuscript", minimal: "Clean linework" })}
-${select("shading", "Wall shading", { hatching: "Dyson-inspired hatching", stone: "Stonework", bricks: "Brickwork", dots: "Stippled dots", none: "None" })}${range("hatch", "Shading density")}${range("lineWidth", "Wall weight", 40, 250, 10)}
-${select("gridMode", "Floor grid", { dotted: "Dotted", solid: "Solid", dashed: "Dashed", broken: "Broken flagstones" })}${check("grid", "Show floor grid")}${check("smallGrid", "Half-size floor tiles")}
-${select("notes", "Annotations", { symbols: "Noted rooms only", numbers: "Number every room", floating: "Floating notes", tailed: "Notes with leader lines", legend: "Bottom legend", off: "No labels" })}${select("font", "Typography", { serif: "Book serif", sans: "Clean sans serif", mono: "Survey monospace" })}${range("fontSize", "Note text size", 11, 22, 1)}
-<div class="color-fields"><label>Ink<input id="inkColor" type="color"/></label><label>Paper<input id="paperColor" type="color"/></label><label>Floor<input id="floorColor" type="color"/></label><label>Water<input id="waterColor" type="color"/></label></div>
-${check("showProps", "Show furnishings")}${check("showWater", "Show water")}${check("showSecrets", "Reveal secret rooms")}${check("showTitle", "Title & description")}${check("showExits", "Entrance & exit stairs")}${check("shadows", "Interior wall shadows")}${check("monochrome", "Monochrome")}
-<div class="button-pair"><button id="save-style" class="secondary">Save style</button><button id="load-style" class="secondary">Load style</button></div>
-</section>
-<section id="room-editor" class="room-editor" hidden><div class="editor-heading"><h2 id="room-heading"></h2><button id="close-room" aria-label="Close room details">×</button></div><p id="room-info" class="hint"></p><label class="field" for="room-role">Room name<input id="room-role" maxlength="100"/></label><label class="field" for="room-note">Room note<textarea id="room-note" maxlength="1500" rows="4"></textarea></label>${check("note-visible", "Include in map annotations")}<div class="button-pair"><button id="apply-note" class="primary">Save note</button><button id="delete-note" class="secondary">Delete note</button></div></section>
-<button id="reset" class="text-button">Reset generation parameters</button><p class="sidebar-foot">Independent implementation · Inspired by Watabou<br/>Seeded geometry, constrained routing, procedural ink.</p>
-</aside><section class="studio" aria-label="Generated dungeon">
-<div class="studio-toolbar"><div class="view-switch" role="group" aria-label="Map view"><button data-view="ink">Illustrated map</button><button data-view="geometry">Floor geometry</button><button data-view="graph">Room graph</button></div><div class="toolbar-right">${check("route", "Trace route")}<button id="fullscreen" class="quiet" title="Toggle full-screen canvas">Expand</button></div></div>
-<div class="map-tools"><span id="map-details"></span><div class="zoom-controls"><button id="rotate-left" aria-label="Rotate left">↶</button><button id="rotate-right" aria-label="Rotate right">↷</button><button id="auto-rotate">Best fit</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-value">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-fit">Fit</button></div></div>
-<div class="map-surface" id="map-surface" tabindex="0" aria-label="Dungeon map. Select a room to inspect it. Drag to pan when zoomed. Drag note boxes to rearrange them."></div>
-<div class="pipeline"><span class="eyebrow">GENERATION STAGES</span><div class="stage-buttons"><button data-stage="0">Rooms</button><button data-stage="1">Tree</button><button data-stage="2">Shortcuts</button><button data-stage="3">Contents</button><button data-stage="4">Ink</button></div><button id="animate" class="quiet">Animate</button></div>
-<div class="map-caption"><span id="map-summary" role="status"></span><span id="timing"></span></div>
-<div class="export-bar"><span class="hint">Click a room to inspect its role, shape and contents.</span><div class="export-actions"><select id="png-scale" aria-label="PNG resolution"><option value="1">1200 px</option><option value="2" selected>2400 px</option><option value="4">4800 px</option></select><button id="export-png" class="primary">PNG</button><button id="export-svg" class="secondary">SVG</button><button id="export-json" class="secondary">JSON</button><button id="export-md" class="secondary">Markdown</button><button id="export-vox" class="secondary">VOX</button><button id="copy-link" class="secondary">Copy recipe</button></div></div>
-<div class="annotation-actions"><button id="rearrange-notes" class="text-button">Rearrange notes</button><button id="reroll-notes" class="text-button">Vary note details</button><span id="notice" role="status" aria-live="polite"></span></div>
-</section></main><input id="map-file" type="file" accept="application/json,.json" hidden/><input id="style-file" type="file" accept="application/json,.json" hidden/>`;
+document.querySelector<HTMLDivElement>("#app")!.innerHTML = renderShell();
 const el = (id: string) => document.getElementById(id)!,
   input = (id: string) => el(id) as HTMLInputElement;
+let mode: "preview" | "play" = "preview";
+let explorer: Playtest | undefined;
+let explorerPromise: Promise<Playtest> | undefined;
+let playRevision = 0;
+const validationCache = new WeakMap<Dungeon, ReturnType<typeof validateDungeon>>();
+async function updatePlaytest() {
+  if (!dungeon || mode !== "play") return;
+  const revision = ++playRevision;
+  el("play-loading").hidden = false;
+  try {
+    explorerPromise ??= import("./playtest.ts").then(({ Playtest }) =>
+      explorer = new Playtest(el("play-canvas") as HTMLCanvasElement, el("play-status")));
+    const game = await explorerPromise;
+    await game.setMap(dungeon);
+    if (revision !== playRevision || mode !== "play") return;
+    game.setActive(true);
+    // Opt-in test hook; ordinary page users get no mutable game globals.
+    if (qaEnabled)
+      Object.assign(window, { dungeonPlaytest: game });
+  } catch (error) {
+    if (revision === playRevision) {
+      explorer?.setActive(false);
+      notice("Playtest could not load: " + String(error));
+      el("play-status").textContent = "Return to Map preview to inspect or regenerate this map.";
+    }
+  } finally {
+    if (revision === playRevision) el("play-loading").hidden = true;
+  }
+}
+for (const button of document.querySelectorAll<HTMLButtonElement>("[data-mode]"))
+  button.addEventListener("click", () => {
+    endPreviewDrag();
+    mode = button.dataset.mode as typeof mode;
+    stopAnimation();
+    playRevision++;
+    explorer?.setActive(false);
+    el("preview-pane").hidden = mode !== "preview";
+    el("play-pane").hidden = mode !== "play";
+    document.querySelectorAll<HTMLButtonElement>("[data-mode]").forEach(b => {
+      b.setAttribute("aria-selected", String(b === button));
+      b.tabIndex = b === button ? 0 : -1;
+    });
+    if (mode === "play") void updatePlaytest();
+  });
+el("reset-player").addEventListener("click", () => {
+  explorer?.reset();el("play-canvas").focus();
+});
+el("follow-player").addEventListener("click", () => {
+  explorer?.followPlayer();el("play-canvas").focus();
+});
+document.querySelector("[role=tablist]")!.addEventListener("keydown", e => {
+  const event=e as KeyboardEvent;
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+  event.preventDefault();
+  const id=event.key==="Home"?"preview-tab":event.key==="End"?"play-tab":mode==="preview"?"play-tab":"preview-tab";
+  const tab=el(id) as HTMLButtonElement;
+  if(!tab.disabled){tab.click();if(id==="preview-tab")tab.focus();}
+});
 const numericParams = [
   "rooms",
   "variety",
@@ -138,7 +111,13 @@ const numericParams = [
   "danger",
 ] as const;
 const selectParams = ["layout", "shapes", "theme"] as const,
-  booleanParams = ["colonnades", "levels", "backdoor"] as const;
+  booleanParams = [
+    "colonnades",
+    "levels",
+    "backdoor",
+    "curves",
+    "diagonals",
+  ] as const;
 const selectDrawing = [
     "style",
     "shading",
@@ -147,6 +126,8 @@ const selectDrawing = [
     "font",
   ] as const,
   booleanDrawing = [
+    "showProgram",
+    "showComponents",
     "grid",
     "smallGrid",
     "showProps",
@@ -159,6 +140,11 @@ const selectDrawing = [
     "route",
   ] as const;
 const layoutHelp = {
+  program:
+    "Room uses and required adjacencies guide module assembly, placement search and public return routes.",
+  mixed: "Shared galleries, rounded bypasses, a hall hub and an oblique wing.",
+  gallery: "Rooms grow on both sides of galleries with aligned doorway bays.",
+  arcade: "A true semicircular bypass with radially aligned chamber entrances.",
   axial:
     "A main spine with mirrored side chambers and larger ceremonial halls.",
   radial: "A central rotunda branches into outward-growing wings.",
@@ -197,6 +183,37 @@ function syncControls() {
   for (const name of ["ink", "paper", "floor", "water"] as const)
     input(name + "Color").value = drawing[`${name}Color`] ?? colors[name];
   el("layout-help").textContent = layoutHelp[parameters.layout ?? "axial"];
+  const shapeLabels =
+    parameters.layout === "program"
+      ? {
+          mixed: "Round / hexagonal / octagonal",
+          rectangular: "Rectangular",
+          round: "Circular",
+          polygonal: "Octagonal",
+        }
+      : {
+          mixed: "Mixed architectural forms",
+          rectangular: "Rectangular chambers",
+          round: "Rotundas and apses",
+          polygonal: "Hexagons and octagons",
+        };
+  for (const option of (el("shapes") as HTMLSelectElement).options)
+    option.text = shapeLabels[option.value as keyof typeof shapeLabels];
+  for (const name of [
+    "variety",
+    "symmetry",
+    "winding",
+    "theme",
+    "secrets",
+    "levels",
+    "backdoor",
+  ]) {
+    input(name).disabled = parameters.layout === "program";
+    input(name).title =
+      parameters.layout === "program"
+        ? "Available in the earlier layout engines. The spatial program controls these choices through adjacency."
+        : "";
+  }
   document
     .querySelectorAll<HTMLButtonElement>("[data-view]")
     .forEach((b) =>
@@ -210,6 +227,14 @@ function syncControls() {
         String(Number(b.dataset.stage) === drawing.stage),
       ),
     );
+  const stageNames = dungeon.program
+    ? ["Public spaces", "Room modules", "Doorways", "Contents", "Final"]
+    : dungeon.planner
+      ? ["Circulation", "Room frontages", "Doorways", "Contents", "Final"]
+      : ["Rooms", "Tree", "Shortcuts", "Contents", "Final"];
+  document.querySelectorAll<HTMLButtonElement>("[data-stage]").forEach((b) => {
+    b.textContent = stageNames[Number(b.dataset.stage)];
+  });
   input("map-name").value = dungeon.title;
   input("map-story").value = dungeon.story;
 }
@@ -221,17 +246,18 @@ function address() {
   );
 }
 function paint(sync = true) {
+  if (!dungeon) return;
   const seedDraft = input("seed").value,
     start = performance.now();
   el("map-surface").innerHTML = renderDungeon(dungeon, {
     ...drawing,
     selectedRoom: selected,
   });
-  const checks = validateDungeon(dungeon),
+  if (!validationCache.has(dungeon)) validationCache.set(dungeon, validateDungeon(dungeon));
+  const checks = validationCache.get(dungeon)!,
     ms = performance.now() - start;
-  const secrets = dungeon.rooms.filter((r) => r.secret).length;
   el("map-summary").textContent = checks.valid
-    ? `${dungeon.rooms.length} rooms connected · ${checks.loops} shortcut${checks.loops === 1 ? "" : "s"} · ${dungeon.props.length} furnishings · ${secrets} secret room${secrets === 1 ? "" : "s"}`
+    ? `${dungeon.planner?.chamberCount ?? dungeon.rooms.length} rooms · ${checks.loops} loops · Connected`
     : "Validation: " + checks.errors.join("; ");
   el("map-summary").classList.toggle("error", !checks.valid);
   const bends = (cells: { x: number; y: number }[]) =>
@@ -245,10 +271,24 @@ function paint(sync = true) {
           : 0),
       0,
     );
-  el("map-details").textContent =
-    `${new Set(dungeon.rooms.map((r) => r.shape)).size} room forms · ${dungeon.connections.filter((e) => bends(e.cells) > 1).length} multi-bend passages · ${dungeon.route.length - 1} route steps`;
+  el("map-details").textContent = dungeon.program
+    ? `${dungeon.program.evaluation.passages ?? 0} passages · ${dungeon.connections.filter(e=>e.curves && e.routeFamily!=='semicircle').length} quarter-circle connections · ${dungeon.connections.filter(e=>e.routeFamily==='semicircle').length} semicircle connections · ${dungeon.planner?.diagonalCount ?? 0} diagonal shortcuts · ${dungeon.program.evaluation.composites} composite rooms${dungeon.program.composition ? ` · Map proportion ${dungeon.program.composition.aspectRatio.toFixed(2)}:1` : ''}`
+    : dungeon.planner
+      ? `${dungeon.planner.arcCount} curved passages · ${dungeon.planner.diagonalCount} oblique galleries · ${dungeon.planner.motifs.length} spatial rules`
+      : `${new Set(dungeon.rooms.map((r) => r.shape)).size} room forms · ${dungeon.connections.filter((e) => bends(e.cells) > 1).length} multi-bend passages · ${dungeon.route.length - 1} route steps`;
   el("timing").textContent =
-    `${Math.round(generationMs)} ms generation · ${Math.round(ms)} ms drawing/checks`;
+    `${(generationMs/1000).toFixed(2)} s generation · ${Math.round(ms)} ms preview`;
+  el("current-seed").textContent = "Seed " + dungeon.parameters.seed;
+  (el("play-tab") as HTMLButtonElement).disabled = !checks.valid;
+  const quality=dungeon.program?.quality;
+  el('layout-review').hidden=!quality;
+  if(quality)el('layout-quality').textContent=
+    `${dungeon.connections.filter(e=>e.returnIntent!==undefined).length} planned return links; `+
+    `${Math.round(quality.cycleCoverage*100)}% of public spaces lie on a cycle. `+
+    `Longest side excursion ≈ ${quality.maxBranchTravel.toFixed(1)} tiles; `+
+    `largest empty block ≈ ${Math.round(quality.largestEmptyFraction*100)}% of map bounds. `+
+    `Regional organization: ${[...new Set(dungeon.program!.regions?.map(r=>r.mode)??[])].join(', ')}. `+
+    `These are layout heuristics; side-excursion length is estimated from the room graph.`;
   document.title = dungeon.title + " — 2D Dungeon Generator";
   address();
   if (sync) {
@@ -257,25 +297,75 @@ function paint(sync = true) {
   }
   applyZoom();
 }
-function regenerate() {
+let generationWorker: Worker | undefined;
+let finishGeneration: (() => void) | undefined;
+let pendingGeneration: Promise<void> | undefined;
+function regenerate(): Promise<void> {
+  endPreviewDrag();
+  parameters = normalizeParameters({ ...parameters, layout: "program" });
   if (timer) {
     clearTimeout(timer);
     timer = undefined;
   }
   stopAnimation();
+  playRevision++;
+  explorer?.setActive(false);
+  generationWorker?.terminate();
+  finishGeneration?.();
   selected = undefined;
   el("room-editor").hidden = true;
-  const start = performance.now();
-  dungeon = generateDungeon(parameters);
-  generationMs = performance.now() - start;
-  parameters = { ...dungeon.parameters };
-  edited = false;
-  zoom = 1;
-  viewCenter = { x: 600, y: 450 };
-  drawing.stage = 4;
-  input("seed").value = parameters.seed;
-  paint();
-  notice(dungeon.warnings.join(" "));
+  const worker = new Worker(
+    new URL("./generation-worker.ts", import.meta.url),
+    { type: "module" },
+  );
+  generationWorker = worker;
+  notice("Generating spatial alternatives and checking room frontages…");
+  el("generate").textContent = "Generating…";
+  el("map-surface").setAttribute("aria-busy", "true");
+  pendingGeneration = new Promise<void>((resolve) => {
+    finishGeneration = resolve;
+    const finish = () => {
+      worker.terminate();
+      if (generationWorker === worker) {
+        generationWorker = undefined;
+        finishGeneration = undefined;
+        el("map-surface").setAttribute("aria-busy", "false");
+        el("generate").textContent = "Generate map";
+      }
+      resolve();
+    };
+    const fail = (message: string) => {
+      if (dungeon) {
+        parameters = normalizeParameters({ ...dungeon.parameters, layout: "program" });
+        syncControls();
+      }
+      notice(message);
+      finish();
+      if (dungeon && mode === "play") void updatePlaytest();
+    };
+    worker.onerror = (event) => fail(event.message);
+    worker.onmessage = (event) => {
+      if (generationWorker !== worker) return;
+      if (event.data.error) {
+        fail(event.data.error);
+        return;
+      }
+      dungeon = event.data.dungeon;
+      generationMs = event.data.ms;
+      parameters = normalizeParameters({ ...dungeon.parameters, layout: "program" });
+      edited = false;
+      zoom = 1;
+      viewCenter = { x: 600, y: 450 };
+      drawing.stage = 4;
+      input("seed").value = parameters.seed;
+      paint();
+      notice(dungeon.warnings.join(" "));
+      finish();
+      if (mode === "play") void updatePlaytest();
+    };
+    worker.postMessage(parameters);
+  });
+  return pendingGeneration;
 }
 function notice(message: string) {
   el("notice").textContent = message;
@@ -288,23 +378,24 @@ function schedule() {
     regenerate();
   }, 180);
 }
-function flush() {
+async function flush() {
   if (timer) {
     clearTimeout(timer);
     timer = undefined;
-    regenerate();
-  }
+    await regenerate();
+  } else await pendingGeneration;
 }
+
 el("seed-form").addEventListener("submit", (e) => {
   e.preventDefault();
   parameters.seed = input("seed").value;
   regenerate();
 });
-el("randomize").addEventListener("click", () => {
+el("randomize").addEventListener("click", async () => {
   parameters.seed = String(crypto.getRandomValues(new Uint32Array(1))[0]);
   regenerate();
 });
-for (const name of numericParams)
+for (const name of numericParams) {
   input(name).addEventListener("input", () => {
     parameters = {
       ...parameters,
@@ -312,22 +403,25 @@ for (const name of numericParams)
     };
     el(name + "-value").textContent =
       input(name).value + (name === "rooms" ? "" : "%");
-    schedule();
+    notice("Release the slider to generate with these parameters.");
   });
+  input(name).addEventListener("change", schedule);
+}
 for (const name of selectParams)
-  input(name).addEventListener("change", () => {
+  input(name).addEventListener("change", async () => {
     parameters = { ...parameters, [name]: input(name).value };
     regenerate();
   });
 for (const name of booleanParams)
-  input(name).addEventListener("change", () => {
+  input(name).addEventListener("change", async () => {
     parameters = { ...parameters, [name]: input(name).checked };
     regenerate();
   });
 for (const name of selectDrawing)
-  input(name).addEventListener("change", () => {
-    flush();
-    drawing = { ...drawing, [name]: input(name).value };
+  input(name).addEventListener("change", async () => {
+    const value = input(name).value;
+    await flush();
+    drawing = { ...drawing, [name]: value };
     if (name === "style") {
       delete drawing.inkColor;
       delete drawing.paperColor;
@@ -337,9 +431,9 @@ for (const name of selectDrawing)
     paint();
   });
 for (const name of booleanDrawing)
-  input(name).addEventListener("change", () => {
+  input(name).addEventListener("change", async () => {
     const checked = input(name).checked;
-    flush();
+    await flush();
     drawing = { ...drawing, [name]: checked };
     paint();
   });
@@ -358,21 +452,21 @@ for (const name of [
     drawing[name] = input(name).value;
     paint();
   });
-input("preset").addEventListener("change", () => {
+input("preset").addEventListener("change", async () => {
   const p = presets[input("preset").value];
   if (p) {
     parameters = { ...p };
-    drawing = { ...DEFAULT_DRAWING };
+    drawing = { ...DEFAULT_DRAWING, showTitle: false, showExits: false };
     regenerate();
   }
 });
-el("reset").addEventListener("click", () => {
+el("reset").addEventListener("click", async () => {
   parameters = { ...DEFAULT_PARAMETERS, seed: parameters.seed };
-  drawing = { ...DEFAULT_DRAWING };
+  drawing = { ...DEFAULT_DRAWING, showTitle: false, showExits: false };
   regenerate();
 });
 document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
-  b.addEventListener("click", () => {
+  b.addEventListener("click", async () => {
     document
       .querySelectorAll<HTMLButtonElement>("[data-tab]")
       .forEach((tab) => tab.setAttribute("aria-selected", String(tab === b)));
@@ -382,8 +476,8 @@ document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((b) =>
   }),
 );
 document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((b) =>
-  b.addEventListener("click", () => {
-    flush();
+  b.addEventListener("click", async () => {
+    await flush();
     drawing.view = b.dataset.view as DrawingSettings["view"];
     paint();
   }),
@@ -394,13 +488,13 @@ function stopAnimation() {
   el("animate").textContent = "Animate";
 }
 document.querySelectorAll<HTMLButtonElement>("[data-stage]").forEach((b) =>
-  b.addEventListener("click", () => {
+  b.addEventListener("click", async () => {
     stopAnimation();
     drawing.stage = Number(b.dataset.stage);
     paint();
   }),
 );
-el("animate").addEventListener("click", () => {
+el("animate").addEventListener("click", async () => {
   if (animation) {
     stopAnimation();
     return;
@@ -419,21 +513,24 @@ function selectRoom(id: number) {
   const r = dungeon.rooms[id],
     note = dungeon.notes.find((n) => n.room === id);
   el("room-editor").hidden = false;
-  el("room-heading").textContent = `Room ${id + 1}`;
+  el("room-heading").textContent =
+    r.spaceType === "circulation"
+      ? "Shared passage"
+      : `Room ${r.label ?? id + 1}`;
   el("room-info").textContent =
-    `${SHAPE_LABELS[r.shape ?? "rectangle"]} · ${roomCells(r).length} floor cells · ${dungeon.connections.filter((e) => e.from === id || e.to === id).length} connections${r.secret ? " · Secret" : ""}`;
+    `${r.spaceType === "circulation" ? r.motif : SHAPE_LABELS[r.shape ?? "rectangle"]} · ${roomCells(r).length} navigation samples · ${dungeon.connections.filter((e) => e.from === id || e.to === id).length} connections${r.secret ? " · Secret" : ""}`;
   input("room-role").value = r.role ?? "";
   input("room-note").value = note?.text ?? "";
   input("note-visible").checked = note?.visible ?? false;
   paint(false);
   el("room-editor").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
-el("close-room").addEventListener("click", () => {
+el("close-room").addEventListener("click", async () => {
   selected = undefined;
   el("room-editor").hidden = true;
   paint();
 });
-el("apply-note").addEventListener("click", () => {
+el("apply-note").addEventListener("click", async () => {
   if (selected === undefined) return;
   dungeon.rooms[selected].role = input("room-role").value;
   let note = dungeon.notes.find((n) => n.room === selected);
@@ -447,7 +544,7 @@ el("apply-note").addEventListener("click", () => {
   paint();
   notice("Room annotation saved. Export JSON to preserve edits.");
 });
-el("delete-note").addEventListener("click", () => {
+el("delete-note").addEventListener("click", async () => {
   if (selected === undefined) return;
   const n = dungeon.notes.find((n) => n.room === selected);
   if (n) {
@@ -459,19 +556,19 @@ el("delete-note").addEventListener("click", () => {
   edited = true;
   paint();
 });
-el("apply-story").addEventListener("click", () => {
+el("apply-story").addEventListener("click", async () => {
   dungeon.title = input("map-name").value.trim() || "Untitled dungeon";
   dungeon.story = input("map-story").value;
   edited = true;
   paint();
 });
-el("rearrange-notes").addEventListener("click", () => {
+el("rearrange-notes").addEventListener("click", async () => {
   dungeon.notes.forEach((n) => delete n.position);
   edited = true;
   paint();
 });
 let noteVariation = 0;
-el("reroll-notes").addEventListener("click", () => {
+el("reroll-notes").addEventListener("click", async () => {
   const rng = random(parameters.seed + ":note-variation:" + ++noteVariation),
     details = [
       "A draft passes through the stonework.",
@@ -502,31 +599,31 @@ function download(data: BlobPart, type: string, extension: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   notice(extension.toUpperCase() + " exported.");
 }
-el("export-svg").addEventListener("click", () => {
-  flush();
+el("export-svg").addEventListener("click", async () => {
+  await flush();
   download(renderDungeon(dungeon, drawing), "image/svg+xml", "svg");
 });
-el("export-json").addEventListener("click", () => {
-  flush();
+el("export-json").addEventListener("click", async () => {
+  await flush();
   download(exportJSON(dungeon, drawing), "application/json", "json");
 });
-el("export-md").addEventListener("click", () => {
-  flush();
+el("export-md").addEventListener("click", async () => {
+  await flush();
   download(
     exportMarkdown(dungeon, drawing, location.href),
     "text/markdown",
     "md",
   );
 });
-el("export-vox").addEventListener("click", () => {
-  flush();
+el("export-vox").addEventListener("click", async () => {
+  await flush();
   const bytes = exportVOX(dungeon);
   download(bytes.buffer as ArrayBuffer, "application/octet-stream", "vox");
 });
 el("export-png").addEventListener("click", async () => {
   const button = el("export-png") as HTMLButtonElement;
   button.disabled = true;
-  flush();
+  await flush();
   const svg = renderDungeon(dungeon, drawing),
     url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
@@ -551,7 +648,7 @@ el("export-png").addEventListener("click", async () => {
   }
 });
 el("copy-link").addEventListener("click", async () => {
-  flush();
+  await flush();
   try {
     await navigator.clipboard.writeText(location.href);
     notice(
@@ -565,13 +662,19 @@ el("copy-link").addEventListener("click", async () => {
 });
 function loadMap(text: string) {
   const imported = importJSON(text);
+  endPreviewDrag();
+  generationWorker?.terminate();
+  finishGeneration?.();
+  generationWorker = undefined;
+  finishGeneration = undefined;
+  el("map-surface").setAttribute("aria-busy", "false");
   if (timer) {
     clearTimeout(timer);
     timer = undefined;
   }
   stopAnimation();
   dungeon = imported.dungeon;
-  parameters = normalizeParameters(dungeon.parameters);
+  parameters = normalizeParameters({ ...dungeon.parameters, layout: "program" });
   drawing = imported.drawing;
   generationMs = 0;
   zoom = 1;
@@ -581,6 +684,8 @@ function loadMap(text: string) {
   el("room-editor").hidden = true;
   input("seed").value = parameters.seed;
   paint();
+  el("generate").textContent = "Generate map";
+  if (mode === "play") void updatePlaytest();
 }
 el("load-map").addEventListener("click", () => input("map-file").click());
 input("map-file").addEventListener("change", async () => {
@@ -594,8 +699,8 @@ input("map-file").addEventListener("change", async () => {
   }
   input("map-file").value = "";
 });
-el("save-map").addEventListener("click", () => {
-  flush();
+el("save-map").addEventListener("click", async () => {
+  await flush();
   try {
     localStorage.setItem(
       "dungeon-generator:saved",
@@ -606,7 +711,7 @@ el("save-map").addEventListener("click", () => {
     notice("Could not save locally: " + String(e));
   }
 });
-el("restore-map").addEventListener("click", () => {
+el("restore-map").addEventListener("click", async () => {
   try {
     const text = localStorage.getItem("dungeon-generator:saved");
     if (text) {
@@ -647,8 +752,9 @@ input("style-file").addEventListener("change", async () => {
 function applyZoom() {
   const w = 1200 / zoom,
     h = 900 / zoom;
-  viewCenter.x = Math.max(w / 2, Math.min(1200 - w / 2, viewCenter.x));
-  viewCenter.y = Math.max(h / 2, Math.min(900 - h / 2, viewCenter.y));
+  // Allow panning at Fit and below; keep the page's center range bounded.
+  viewCenter.x = Math.max(0, Math.min(1200, viewCenter.x));
+  viewCenter.y = Math.max(0, Math.min(900, viewCenter.y));
   el("map-surface")
     .querySelector("svg")
     ?.setAttribute(
@@ -656,24 +762,30 @@ function applyZoom() {
       `${viewCenter.x - w / 2} ${viewCenter.y - h / 2} ${w} ${h}`,
     );
   el("zoom-value").textContent = Math.round(zoom * 100) + "%";
-  el("map-surface").classList.toggle("zoomed", zoom > 1);
 }
-function changeZoom(delta: number) {
-  zoom = Math.min(4, Math.max(1, zoom + delta));
+function setPreviewZoom(value: number, anchor = viewCenter) {
+  const next = Math.min(8, Math.max(.5, value)), ratio = zoom / next;
+  viewCenter = {
+    x: anchor.x + (viewCenter.x - anchor.x) * ratio,
+    y: anchor.y + (viewCenter.y - anchor.y) * ratio,
+  };
+  zoom = next;
+  applyZoom();
+}
+function changeZoom(delta: number) { setPreviewZoom(zoom + delta); }
+function fitPreview() {
+  zoom = 1;
+  viewCenter = { x: 600, y: 450 };
   applyZoom();
 }
 el("zoom-in").addEventListener("click", () => changeZoom(0.5));
 el("zoom-out").addEventListener("click", () => changeZoom(-0.5));
-el("zoom-fit").addEventListener("click", () => {
-  zoom = 1;
-  viewCenter = { x: 600, y: 450 };
-  applyZoom();
-});
+el("zoom-fit").addEventListener("click", fitPreview);
 for (const [id, delta] of [
   ["rotate-left", -15],
   ["rotate-right", 15],
 ] as const)
-  el(id).addEventListener("click", () => {
+  el(id).addEventListener("click", async () => {
     drawing.rotate =
       (((drawing.autoRotate ? bestRotation(dungeon) : (drawing.rotate ?? 0)) +
         delta +
@@ -683,7 +795,7 @@ for (const [id, delta] of [
     drawing.autoRotate = false;
     paint();
   });
-el("auto-rotate").addEventListener("click", () => {
+el("auto-rotate").addEventListener("click", async () => {
   const points = dungeon.floor;
   let best = Infinity,
     angle = 0;
@@ -704,13 +816,13 @@ el("auto-rotate").addEventListener("click", () => {
   drawing.autoRotate = true;
   paint();
 });
-el("fullscreen").addEventListener("click", () => {
+el("fullscreen").addEventListener("click", async () => {
   document.body.classList.toggle("expanded");
   el("fullscreen").textContent = document.body.classList.contains("expanded")
     ? "Exit expanded"
     : "Expand";
 });
-function svgPoint(event: PointerEvent): { x: number; y: number } {
+function svgPoint(event: {clientX:number;clientY:number}): { x: number; y: number } {
   const svg = el("map-surface").querySelector("svg")!,
     matrix = svg.getScreenCTM()!;
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(
@@ -721,6 +833,10 @@ let drag:
   | {
       x: number;
       y: number;
+      clientX: number;
+      clientY: number;
+      inverse: DOMMatrix;
+      pointerId: number;
       center: { x: number; y: number };
       note?: number;
       pos?: { x: number; y: number };
@@ -729,14 +845,21 @@ let drag:
     }
   | undefined;
 el("map-surface").addEventListener("pointerdown", (event) => {
-  if (event.button !== 0) return;
+  if (![0,1].includes(event.button) || drag) return;
+  if (!el("map-surface").querySelector("svg")) return;
+  event.preventDefault();
+  el("map-surface").focus({preventScroll:true});
   const target = event.target as Element,
-    note = target.closest("[data-note]"),
-    room = target.closest("[data-room]");
+    note = event.button === 0 ? target.closest("[data-note]") : null,
+    room = event.button === 0 ? target.closest("[data-room]") : null;
   const point = svgPoint(event);
   drag = {
     x: point.x,
     y: point.y,
+    clientX: event.clientX,
+    clientY: event.clientY,
+    inverse: el("map-surface").querySelector("svg")!.getScreenCTM()!.inverse(),
+    pointerId: event.pointerId,
     center: { ...viewCenter },
     moved: false,
     room: room ? Number(room.getAttribute("data-room")) : undefined,
@@ -752,11 +875,15 @@ el("map-surface").addEventListener("pointerdown", (event) => {
   el("map-surface").setPointerCapture(event.pointerId);
 });
 el("map-surface").addEventListener("pointermove", (event) => {
-  if (!drag) return;
-  const q = svgPoint(event),
+  if (!drag || event.pointerId !== drag.pointerId) return;
+  // Use the transform captured at pointerdown; the changing viewBox must not
+  // feed back into drag distance and cause alternating movement/stalls.
+  const q = new DOMPoint(event.clientX,event.clientY).matrixTransform(drag.inverse),
     dx = q.x - drag.x,
     dy = q.y - drag.y;
-  if (Math.hypot(dx, dy) > 3) drag.moved = true;
+  if (Math.hypot(event.clientX-drag.clientX,event.clientY-drag.clientY) > 4) drag.moved = true;
+  if (!drag.moved) return;
+  el("map-surface").classList.add("dragging");
   if (drag.note !== undefined) {
     const n = dungeon.notes.find((n) => n.room === drag!.note)!;
     n.position = {
@@ -765,26 +892,39 @@ el("map-surface").addEventListener("pointermove", (event) => {
     };
     paint(false);
     edited = true;
-  } else if (zoom > 1 && drag.moved) {
+  } else {
     viewCenter = { x: drag.center.x - dx, y: drag.center.y - dy };
     applyZoom();
-    drag.x = q.x;
-    drag.y = q.y;
-    drag.center = { ...viewCenter };
   }
 });
-el("map-surface").addEventListener("pointerup", () => {
+el("map-surface").addEventListener("pointerup", (event) => {
+  if (event.pointerId !== drag?.pointerId) return;
   if (drag && !drag.moved && drag.room !== undefined) selectRoom(drag.room);
-  drag = undefined;
+  endPreviewDrag();
 });
-for (const event of ["pointercancel", "lostpointercapture"])
-  el("map-surface").addEventListener(event, () => (drag = undefined));
+function endPreviewDrag() {
+  const pointerId=drag?.pointerId;
+  drag=undefined;
+  el("map-surface").classList.remove("dragging");
+  if(pointerId!==undefined && el("map-surface").hasPointerCapture(pointerId))
+    el("map-surface").releasePointerCapture(pointerId);
+}
+for (const event of ["pointercancel", "lostpointercapture", "blur"])
+  el("map-surface").addEventListener(event, endPreviewDrag);
+window.addEventListener("blur",endPreviewDrag);
+el("map-surface").addEventListener("wheel", (event) => {
+  if (!el("map-surface").querySelector("svg")) return;
+  event.preventDefault();
+  if (drag || !event.deltaY) return;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?el("map-surface").clientHeight:1;
+  const delta=Math.max(-400,Math.min(400,event.deltaY*unit));
+  setPreviewZoom(zoom*Math.exp(-delta*.0015),svgPoint(event));
+}, {passive:false});
 el("map-surface").addEventListener("keydown", (event) => {
   if (event.key === "+" || event.key === "=") changeZoom(0.5);
   else if (event.key === "-") changeZoom(-0.5);
   else if (event.key === "0") {
-    zoom = 1;
-    applyZoom();
+    fitPreview();
   } else if (event.key.startsWith("Arrow")) {
     viewCenter.x +=
       event.key === "ArrowRight"
