@@ -143,8 +143,8 @@ export class RootCompensation {
 
     if (![...lambda].every(Number.isFinite)) return;
 
-    const s = (globalThis as any).compScale ?? 1;
-    rootBody.applyImpulse({ x: lambda[0] * s, y: lambda[1] * s }, true);
+    const s = -1;
+    // rootBody.applyImpulse({ x: lambda[0] * s, y: lambda[1] * s }, true);
     rootBody.applyTorqueImpulse(lambda[2] * s, true);
   }
 }
