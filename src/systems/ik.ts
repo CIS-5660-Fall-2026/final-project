@@ -11,7 +11,7 @@ export class IKSystem implements Ticks {
 
   iterations = 10;
   tolerance = 0.01;
-  IK_ANGLE_LIMIT=3;
+  IK_ANGLE_LIMIT=50;
   effectorLocal: Vec2 = { x: 0, y: 0 };
 
   private endEffector: TreeNode | null = null;
