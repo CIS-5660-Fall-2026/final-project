@@ -185,6 +185,55 @@ export const PRESETS: Record<string, Partial<Params>> = {
         bandStrength: 0.8, cdoRadiusKm: 650, burstRate: 3, overshootKm: 1.6,
         eyeSides: 6, eyePolygon: 0.35,
     },
+    // A large, steady "truck tire": a wide round eye inside a thick, smooth ring of cloud, with
+    // almost no rainbands, little shear and few bursts (Knaff, Kossin & DeMaria 2003).
+    // Rmax is set by hand (not from the pressure drop) so the eye can be wide.
+    'Annular hurricane': {
+        deltaPhPa: 70, autoFromPhysics: false, rmaxKm: 45, hollandB: 1.5, shearMs: 1,
+        eyeRatio: 0.9, eyeWallKm: 35, eyePolygon: 0, eyeTurb: 0.15, eyeEllipse: 0.1,
+        bandStrength: 0.15, cdoRadiusKm: 360, burstRate: 0.5, spinVar: 0.08,
+    },
+    // Strong vertical shear tilts the storm: the canopy is blown downshear, leaving the center
+    // near its upshear edge; convection and bursts gather downshear-left, and the eye clouds over
+    // (Corbosiero & Molinari 2002).
+    'Sheared storm': {
+        deltaPhPa: 35, shearMs: 18, cdoRadiusKm: 420, eyeClear: 0.3, eyeTurb: 0.8, bandStrength: 1.2,
+        burstRate: 4,
+    },
+    // A weak, young storm: no eye yet, a small lopsided canopy with low-cloud bands curling into
+    // it, and unsteady winds. Its slow swirl barely bends the deck's detail, so the detail is
+    // lower and less terraced than in a mature storm, where it would stand as flat-topped plates.
+    'Tropical storm': {
+        deltaPhPa: 22, shearMs: 10, eyeClear: 0, bandPitchDeg: 20, bandStrength: 1.2,
+        cdoRadiusKm: 220, burstRate: 4, turbMs: 2.5, detailStrength: 0.9, terrace: 0.3, spinVar: 0.3,
+    },
+    // South of the equator: the storm turns clockwise, its outflow curls the other way and
+    // convection gathers downshear-right.
+    'Southern cyclone': {
+        latitudeDeg: -16, deltaPhPa: 70, shearMs: 6, shearDirDeg: 110,
+    },
+    // Many tall, long-lived overshooting tops and strong lumpy convection along the rainbands.
+    'Convective outbreak': {
+        burstRate: 10, burstLifeMin: 45, burstSizeKm: 24, overshootKm: 3, cellStrengthKm: 1.8,
+        bandStrength: 1.3,
+    },
+    // A pentagonal eye with a strong small vortex at each corner (Schubert et al. 1999; Kossin &
+    // Schubert 2001). Best zoomed in.
+    'Polygonal eye': {
+        deltaPhPa: 80, eyeRatio: 0.6, eyeSides: 5, eyePolygon: 1, mesoVortexMs: 25, eyeTurb: 0.1,
+        eyeEllipse: 0, eyeWallKm: 15,
+    },
+    // A strong upper-level outflow: the canopy spreads wide and fast, curls anticyclonically at
+    // its edge and carries the clouds around it far out.
+    'Strong outflow': {
+        outflowSpeed: 16, outflowTurn: 1, cdoRadiusKm: 700, envInfluence: 2, envReachKm: 2500,
+        envCover: 0.85, envCirrus: 0.8,
+    },
+    // Winds that strengthen and weaken by up to half within a few hours; the corner shows the
+    // swing as "spin ×".
+    'Pulsing winds': {
+        spinVar: 0.5, spinPeriodH: 3,
+    },
 };
 
 // The settings a preset holds: everything but the view, lighting and simulation settings.

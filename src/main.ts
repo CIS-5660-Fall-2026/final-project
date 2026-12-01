@@ -6,7 +6,7 @@ import {
     sizedParams, spinFactor, stormSettings,
     UNIFORM_FLOATS, type Params,
 } from './params';
-import { isBuiltInPreset, loadUserPresets, storeUserPresets } from './presets';
+import { findPreset, isBuiltInPreset, loadUserPresets, storeUserPresets } from './presets';
 import { viewHelpHtml, viewHelpKey } from './viewHelp';
 import { advectWGSL, heightfieldWGSL, renderWGSL } from './shaders/shaders';
 
@@ -31,8 +31,14 @@ async function main() {
 
     // Optional URL overrides for any numeric or on/off setting, e.g. ?texSize=1024 on slow GPUs or
     // ?viewMode=1&viewHalfKm=300 to link straight to a particular view, ?relief3d=0 for top-down.
+    // ?preset=<name> starts from a built-in or saved preset (?preset=sheared-storm); the other
+    // settings in the URL then apply on top of it.
+    const query = new URLSearchParams(location.search);
+    const userPresets = loadUserPresets();
+    const urlPreset = findPreset(query.get('preset') ?? '', userPresets);
+    if (urlPreset) applyPreset(params, urlPreset.settings);
     const settings = params as unknown as Record<string, unknown>;
-    for (const [key, value] of new URLSearchParams(location.search)) {
+    for (const [key, value] of query) {
         const n = Number(value);
         if (typeof settings[key] === 'number' && value !== '' && Number.isFinite(n)) settings[key] = n;
         if (typeof settings[key] === 'boolean') settings[key] = value === '1' || value === 'true';
@@ -209,8 +215,7 @@ async function main() {
     // lighting or simulation settings, nor the storm size); loading one resets the rest of them
     // to their defaults and restarts the storm from a clear sky. Saved presets stay in this
     // browser's localStorage.
-    const userPresets = loadUserPresets();
-    const presetUI = { selected: 'Default', newName: '' };
+    const presetUI = { selected: urlPreset?.name ?? 'Default', newName: '' };
     const presetNames = () => [...Object.keys(PRESETS), ...userPresets.keys()];
     // Shows a message in place of a button's label for a moment.
     const flashTimers = new Map<Controller, number>();

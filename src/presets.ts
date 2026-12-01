@@ -55,3 +55,15 @@ export function storeUserPresets(presets: PresetMap): boolean {
         return false;
     }
 }
+
+// Finds a built-in or saved preset by a loose spelling of its name, for ?preset= in the URL:
+// case, spaces and punctuation don't matter, so ?preset=sheared-storm finds "Sheared storm".
+export function findPreset(query: string, saved: PresetMap): { name: string; settings: Partial<Params> } | null {
+    const loose = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const want = loose(query);
+    if (!want) return null;
+    for (const [name, settings] of [...Object.entries(PRESETS), ...saved]) {
+        if (loose(name) === want) return { name, settings };
+    }
+    return null;
+}
