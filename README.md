@@ -264,7 +264,7 @@ This project combines the two. An infinite FBM terrain is generated procedurally
 - **Scene SDF:** $d(\mathbf{p})=\min\big(d_{\text{terrain}}(\mathbf{p}),\, d_{\text{rock}}(\mathbf{p})\big)$, with rocks found by cell hashing around $\mathbf{p}$.
 - **Neural SDF:** multi-resolution hash encoding (Müller et al. 2022). At level $l$ a point is mapped to grid vertices whose features are looked up by spatial hash $\big(\bigoplus_{k} x_k \pi_k\big) \bmod T$, trilinearly interpolated, concatenated over levels and fed to an MLP: $\hat{d}(\mathbf{p}) = \mathrm{MLP}(\mathrm{enc}(\mathbf{p}))$.
 - **Distillation loss:** sample points near the procedural rock surface and minimize the mean absolute error
-  $\mathcal{L} = \mathrm{mean}_{\mathbf{p}} \left| \hat{d}(\mathbf{p}) - d_{\text{proc}}(\mathbf{p}) \right|$.
+  $`\mathcal{L} = \mathrm{mean}_{\mathbf{p}} \lvert \hat{d}(\mathbf{p}) - d_{\text{proc}}(\mathbf{p}) \rvert`$.
 - **GPU optimization:** fused kernels (Müller, *tiny-cuda-nn*), workgroup shared memory for weights, fp16, timestamp-query profiling.
 - **Training:** PyTorch (Colab GPU); weights exported as binary buffers for WebGPU.
 
