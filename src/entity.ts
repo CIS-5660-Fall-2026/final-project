@@ -133,57 +133,6 @@ export function boundingRadius(shape: ColliderShape): number {
 
 type V = [number, number];
 
-export function colliderHull(c: RAPIER.Collider): V[] {
-  const s = c.shape;
-  switch (s.type) {
-    case RAPIER.ShapeType.ConvexPolygon: {
-      const v = (s as RAPIER.ConvexPolygon).vertices; // [x0,y0,x1,y1,...]
-      const out: V[] = [];
-      for (let i = 0; i < v.length; i += 2) out.push([v[i], v[i + 1]]);
-      return out;
-    }
-    case RAPIER.ShapeType.Cuboid: {
-      const { x, y } = (s as RAPIER.Cuboid).halfExtents;
-      return [[-x, -y], [x, -y], [x, y], [-x, y]];
-    }
-    default:
-      throw new Error('unhandled shape type ' + s.type);
-  }
-}
-
-function shapeVertices(shape: ColliderShape): V[] {
-  switch (shape.type) {
-    case 'rect': {
-      const w = shape.width / 2, h = shape.height / 2; // drop the /2 if these are already half-extents
-      return [[-w, -h], [w, -h], [w, h], [-w, h]];
-    }
-    case 'polygon':
-      return shape.vertices;
-    default:
-      throw new Error('unhandled shape');
-  }
-}
-
-function convexHull(pts: V[]): V[] {
-  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cross = (o: V, a: V, b: V) =>
-    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const lower: V[] = [];
-  for (const pt of p) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0) lower.pop();
-    lower.push(pt);
-  }
-  const upper: V[] = [];
-  for (let i = p.length - 1; i >= 0; i--) {
-    const pt = p[i];
-    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0) upper.pop();
-    upper.push(pt);
-  }
-  lower.pop();
-  upper.pop();
-  return lower.concat(upper);
-}
-
 export function localWidest(shape: ColliderShape): Vec2 {
   const h = convexHull(shapeVertices(shape));
   const n = h.length;
@@ -227,4 +176,44 @@ export function localThinnest(shape: ColliderShape): Vec2 {
     }
   }
   return mul(thinnest, minW);
+}
+
+
+
+
+// - - - - --  -Helpers X- - - - 
+
+
+
+function shapeVertices(shape: ColliderShape): V[] {
+  switch (shape.type) {
+    case 'rect': {
+      const w = shape.width / 2, h = shape.height / 2; // drop the /2 if these are already half-extents
+      return [[-w, -h], [w, -h], [w, h], [-w, h]];
+    }
+    case 'polygon':
+      return shape.vertices;
+    default:
+      throw new Error('unhandled shape');
+  }
+}
+
+function convexHull(pts: V[]): V[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: V, a: V, b: V) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: V[] = [];
+  for (const pt of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0) lower.pop();
+    lower.push(pt);
+  }
+  const upper: V[] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const pt = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0) upper.pop();
+    upper.push(pt);
+  }
+  lower.pop();
+  upper.pop();
+  return lower.concat(upper);
 }
