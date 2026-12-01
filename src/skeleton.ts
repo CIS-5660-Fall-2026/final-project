@@ -80,7 +80,7 @@ export class Skeleton {
         const childNode: TreeNode = {
           segment: childSeg,
           parent: node,
-          parentJoint: { joint: childJoint.joint, flipped: true },
+          parentJoint: { joint: childJoint.joint, flipped: childJoint.flipped },
           rank: node.rank + 1,
           children: [],
         };

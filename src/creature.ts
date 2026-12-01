@@ -170,6 +170,10 @@ export class Creature implements Ticks {
   }
 
   dispose() {
+    this.ikSolver.dispose();
+    this.skeleton.segmentJoints.clear();
+    this.skeleton.setRoot(null);
+
     // Joints
     for (const j of this.joints) this.engine.physics.removeJoint(j.joint);
     this.joints.length = 0;

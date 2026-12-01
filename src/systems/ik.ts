@@ -77,7 +77,7 @@ export class IKSystem implements Ticks {
     const oj = node.parentJoint!;
     return localToWorld(
       node.parent!.segment.rigidBody,
-      oj.flipped ? oj.joint.anchorA : oj.joint.anchorB,
+      oj.flipped ? oj.joint.anchorB : oj.joint.anchorA,
     );
   }
 
@@ -108,7 +108,7 @@ export class IKSystem implements Ticks {
     const angles = chain
       .slice(1)
       .map((c) =>
-        c.parentJoint!.flipped ? c.parentJoint!.joint.angle : -c.parentJoint!.joint.angle,
+        c.parentJoint!.flipped ? -c.parentJoint!.joint.angle : c.parentJoint!.joint.angle,
       );
     // angles.pop();//first one is aalways null
     const eff = localToWorld(chain[n - 1].segment.rigidBody, this.effectorLocal);
@@ -140,7 +140,7 @@ export class IKSystem implements Ticks {
 
     for (let i = 0; i < n - 1; i++) {
       const oj = chain[i + 1].parentJoint!;
-      const rel = oj.flipped ? angles[i] : -angles[i];
+      const rel = oj.flipped ? -angles[i] : angles[i];
       oj.joint.targetAngle = rel;
     }
   }
