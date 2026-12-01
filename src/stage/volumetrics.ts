@@ -173,13 +173,13 @@ export class Volumetrics {
     frameCount: number = 0;
 
     // Multiplier on how quickly the noise animates (0 stops the animation)
-    animationSpeed: number = 0.01;
+    animationSpeed: number = 0.0;
     private animationTime: number = 0;
     private lastFrameTimeMs: number = performance.now();
 
     // Sun position in degrees. Azimuth is measured in the XZ plane from +X toward +Z;
     // elevation is the angle above the horizon.
-    sunAzimuthDegrees: number = 200;
+    sunAzimuthDegrees: number = 300;
     sunElevationDegrees: number = 35;
 
     // The point light uniform is the intensity, or 0 when disabled
@@ -499,16 +499,16 @@ export class Volumetrics {
         this.uniforms.scattering = 0.2;
         this.uniforms.ambientLightColor = new Float32Array([0.15, 0.15, 0.15]);
         this.uniforms.absorption = 0.02;
-        this.uniforms.noiseFreq = 0.3;
+        this.uniforms.noiseFreq = 0.15;
         this.uniforms.octaveCount = 8;
         this.uniforms.densityScale = 100.0;
         this.uniforms.phaseG = 0.15;
         this.uniforms.densityLow = 0.35;
-        this.uniforms.densityHigh = 0.36;
+        this.uniforms.densityHigh = 0.40;
         this.uniforms.sunIntensity = 1.0;
         this.uniforms.sunColor = new Float32Array([1.0, 0.85, 0.65]);
         this.uniforms.exposure = 1.0;
-        this.uniforms.fogSunScale = 2.5;
+        this.uniforms.fogSunScale = 10;
         this.uniforms.sunShadowStrength = 0.1;
         this.updateSunDirection();
         this.updatePointLights();
