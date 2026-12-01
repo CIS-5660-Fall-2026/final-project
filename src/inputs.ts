@@ -89,6 +89,7 @@ export class Gui {
     simulationSpeed: 1,
     heatMetric: 'mass' as HeatMetric,
     forceCompensation: true,
+    ikDeltaTime: 0,
   };
   readonly gui = new GUI();
   constructor(private engine: Engine) {
@@ -116,5 +117,8 @@ export class Gui {
     const fphysics = this.gui.addFolder('Physics');
     fphysics.add(this.inputs, 'simulationSpeed', 0, 2.5, 0.005);
     fphysics.add(this.inputs, 'forceCompensation');
+    fphysics.add(this.inputs, 'ikDeltaTime', 0, 0.5, 0.005).onChange((v: number) => {
+      for (const c of this.engine.creatures) c.ikSolver.solveDeltaTime = v;
+    });
   }
 }

@@ -7,6 +7,9 @@ import { Skeleton } from './skeleton';
 import { IKSystem } from './systems/ik';
 import { RootCompensation } from './systems/rootCompensation';
 
+const OVERROTATE_THRESHOLD = (100 * Math.PI) / 180;
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
 export interface CreatureJoint {
   joint: RAPIER.ImpulseJoint;
   segA: Segment;
@@ -56,6 +59,8 @@ export class Creature implements Ticks {
 
   straightenStiffness = 20000.0;
   straightenDamping = 1.5;
+
+  overrotateThreshold = OVERROTATE_THRESHOLD;
 
   // joint limits
   maxJointTorque = 5000.0;
@@ -140,9 +145,16 @@ export class Creature implements Ticks {
       const b = j.segB.rigidBody;
       const relativeAngle = b.rotation() - a.rotation();
       const delta = relativeAngle - j.prevRawAngle;
-      const closestDelta = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const closestDelta = wrapAngle(delta);
       j.angle = j.angle + closestDelta;
       j.prevRawAngle = relativeAngle;
+
+      // Collapse full-revolution windups once within threshold of the target angle
+      const target = j.targetAngle ?? j.restAngle;
+      const wrappedOffset = wrapAngle(j.angle - target);
+      if (Math.abs(wrappedOffset) < this.overrotateThreshold) {
+        j.angle = target + wrappedOffset;
+      }
     }
   }
   fixedUpdate(dt: number) {

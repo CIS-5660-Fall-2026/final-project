@@ -29,7 +29,7 @@ class ExampleLevel implements UiTicks, Ticks {
     engine.add(new Ground(engine, 0, -4, 20, 1));
 
     const cgen = new CreatureGenerator(engine);
-    cgen.create();
+    cgen.create({ x: 0, y: 0 });
     // Rectangle
     engine.add(
       new Segment(engine, {

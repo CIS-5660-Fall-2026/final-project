@@ -12,14 +12,17 @@ export class IKSystem implements Ticks {
   iterations = 10;
   tolerance = 0.01;
   IK_ANGLE_LIMIT = 50;
+  solveDeltaTime = 0;
   effectorLocal: Vec2 = { x: 0, y: 0 };
 
   private endEffector: TreeNode | null = null;
+  private elapsed = 0;
 
   constructor(
     private engine: Engine,
     private skeleton: Skeleton,
   ) {
+    this.solveDeltaTime = engine.gui.inputs.ikDeltaTime;
     engine.miscTicks.add(this);
   }
 
@@ -33,17 +36,24 @@ export class IKSystem implements Ticks {
     return { x: mouse.x, y: mouse.y };
   }
 
-  fixedUpdate(_dt: number): void {
+  fixedUpdate(dt: number): void {
     if (this.engine.inputs.justPressedFixed('k')) {
       this.attach();
+      this.elapsed = this.solveDeltaTime;
     }
     if (this.engine.inputs.justReleasedFixed('k')) {
       this.release();
+      this.elapsed = 0;
     }
 
-    const target = this.target();
-    let leaf = this.endEffector;
+    const leaf = this.endEffector;
     if (!leaf) return;
+
+    this.elapsed += dt;
+    if (this.elapsed < this.solveDeltaTime) return;
+    this.elapsed = this.solveDeltaTime > 0 ? this.elapsed % this.solveDeltaTime : 0;
+
+    const target = this.target();
     this.solve(this.buildChain(leaf), target);
   }
 
