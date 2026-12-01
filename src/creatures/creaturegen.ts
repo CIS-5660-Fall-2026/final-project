@@ -14,7 +14,7 @@ export class CreatureGenerator {
 
     const N = 8;
     const baseR = 0.4;
-    const spacing = 1.6;
+    const spacing = 0.8;
     const paletteStart = 0x4ecdc4;
     const paletteEnd = 0x10330e;
 
@@ -35,10 +35,10 @@ export class CreatureGenerator {
         }),
       );
 
-      creature.addSegment(seg);
-
       if (prev) {
-        this.connectAdjacent(prev, seg);
+        this.connectAdjacent(prev, seg, spacing);
+      } else {
+        creature.addSegment(seg);
       }
 
       prev = seg;
@@ -60,21 +60,22 @@ export class CreatureGenerator {
     };
   }
 
-  private connectAdjacent(a: Segment, b: Segment) {
+  private connectAdjacent(a: Segment, b: Segment, spacing: number) {
     const posA = a.rigidBody.translation();
     const posB = b.rigidBody.translation();
 
     const dx = posB.x - posA.x;
     const dy = posB.y - posA.y;
     const distance = Math.hypot(dx, dy);
+    if (distance < 1e-6) return;
 
     const dir = {
       x: dx / distance,
       y: dy / distance,
     };
 
-    const rA = boundingRadius(a.shape) * 0.8;
-    const rB = boundingRadius(b.shape) * 0.8;
+    const rA = boundingRadius(a.shape) * spacing;
+    const rB = boundingRadius(b.shape) * spacing;
 
     const worldA = {
       x: posA.x + dir.x * rA,

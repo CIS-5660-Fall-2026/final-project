@@ -75,6 +75,10 @@ class ExampleLevel implements UiTicks, Ticks {
       const seg = spawnWeird(this.engine, this.engine.inputs.mouseWorld());
       this.engine.drag.tryGrab(seg.rigidBody);
     }
+    if (this.engine.inputs.justPressed('5')) {
+      const cgen = new CreatureGenerator(this.engine);
+      cgen.create(this.engine.inputs.mouseWorld());
+    }
   }
 
   public fixedUpdate(dt: number) {}
