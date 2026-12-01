@@ -20,52 +20,14 @@ export class SnapSystem implements UiTicks {
     const a = Entity.from(this.connection.collA.parent());
     const b = Entity.from(this.connection.collB.parent());
     if (!(a instanceof Segment && b instanceof Segment)) {
-      console.log(a instanceof Segment, b instanceof Segment);
       console.error('Attempting to connect a non segment, ', a, b);
       return;
     }
-    console.log('CONNECTING', a, b);
-    if (b.creature && a.creature) {
-      if (a.creature === b.creature) {
-        console.error('segments are part of the same creature!');
-        return;
-      }
-      let parentSegment = b.creature.segments.size < a.creature.segments.size ? a : b;
-      let destroyedSegment = b.creature.segments.size < a.creature.segments.size ? b : a;
-      parentSegment.creature.absorb(destroyedSegment.creature);
-      parentSegment.creature.connect(
-        a,
-        b,
-        worldToLocal(a.rigidBody, this.connection.a),
-        worldToLocal(b.rigidBody, this.connection.b),
-        -a.rigidBody.rotation() + b.rigidBody.rotation(),
-      );
-      return;
+    if (!linkSegments(this.engine, a, b, this.connection.a, this.connection.b)) {
+      console.error('segments are part of the same creature!');
     }
-    let creature = a.creature;
-    let segment = b;
-    let creaturesSegment = a;
-    if (b.creature) {
-      creature = b.creature;
-      segment = a;
-      creaturesSegment = b;
-    }
-    if (!creature) {
-      //this is always a.creature but w/e
-      const newCreature = new Creature(this.engine);
-      this.engine.addCreature(newCreature);
-      newCreature.addSegment(creaturesSegment);
-      creature = newCreature;
-    }
-    creature.addSegment(segment);
-    creature.connect(
-      a,
-      b,
-      worldToLocal(a.rigidBody, this.connection.a),
-      worldToLocal(b.rigidBody, this.connection.b),
-      -a.rigidBody.rotation() + b.rigidBody.rotation(),
-    );
   }
+
   private queryMouse(ignore: RAPIER.Collider | null): RAPIER.Collider | null {
     const { x, y } = this.engine.inputs.mouseWorld();
     let found = null as RAPIER.Collider | null;
@@ -163,6 +125,7 @@ import * as THREE from 'three';
 import { Entity } from '../entity';
 import { Segment } from '../segment';
 import { Creature } from '../creature';
+import { linkSegments } from '../link';
 
 export class LinkLine {
   public dontTick = false;

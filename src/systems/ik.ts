@@ -11,6 +11,7 @@ export class IKSystem implements Ticks {
 
   iterations = 10;
   tolerance = 0.01;
+  IK_ANGLE_LIMIT=3;
   effectorLocal: Vec2 = { x: 0, y: 0 };
 
   private endEffector: TreeNode | null = null;
@@ -121,7 +122,7 @@ export class IKSystem implements Ticks {
       for (let i = n - 2; i >= 0; i--) {
         const p = pivots[i];
         const want = 0.4 * (this.faceTarget(target, p, pivots[n - 1]) ?? 0);
-        const next = clamp(angles[i] + want, -1.5, 1.5);
+        const next = clamp(angles[i] + want, -this.IK_ANGLE_LIMIT, this.IK_ANGLE_LIMIT);
         const delta = next - angles[i];
 
         // everything downstream of joint i rotates about it
