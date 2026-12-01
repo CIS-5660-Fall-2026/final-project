@@ -1,10 +1,11 @@
 import { Engine } from '../engine';
+import { ColliderShape } from '../entity';
 import { Vec2 } from '../physics';
 import { Segment } from '../segment';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
-function spawns(engine: Engine, position: Vec2, shape: any): Segment {
+export function spawnSegment(engine: Engine, position: Vec2, shape: ColliderShape): Segment {
   const seg = new Segment(engine, {
     x: position.x,
     y: position.y,
@@ -15,19 +16,19 @@ function spawns(engine: Engine, position: Vec2, shape: any): Segment {
   return seg;
 }
 
-export function spawnRectangle(e: Engine, p: Vec2): Segment {
-  return spawns(e, p, { type: 'rect', width: rand(0.1, 0.5), height: rand(0.3, 2) });
+export function genRectangle(): ColliderShape {
+  return { type: 'rect', width: rand(0.1, 0.5), height: rand(0.3, 2) };
 }
 
-export function spawnRock(e: Engine, p: Vec2): Segment {
+export function genRock(): ColliderShape {
   let shape: any = {
     type: 'polygon',
     vertices: softTurbulence(catmulClark(randomRemove(startingShape(1), 0.3), 0.6)),
   };
-  return spawns(e, p, shape);
+  return shape;
 }
 
-export function spawnWeird(e: Engine, p: Vec2): Segment {
+export function genWeird(): ColliderShape {
   let a = startingShape(1);
   for (let i = 0; i < rand(3, 8); i++) {
     let r = Math.floor(rand(0, 5));
@@ -53,10 +54,10 @@ export function spawnWeird(e: Engine, p: Vec2): Segment {
     type: 'polygon',
     vertices: a,
   };
-  return spawns(e, p, shape);
+  return shape;
 }
 
-export function spawnElipse(e: Engine, p: Vec2) {
+export function genElipse() : ColliderShape {
   //scale(catmulClark(randomRemove(catmulClark(startingShape(1),rand(0.2,0.6)),0.5),rand(0.2,0.6)),1., rand(0.2, 0.7));
   const s = pipe(
     startingShape(1),
@@ -70,7 +71,7 @@ export function spawnElipse(e: Engine, p: Vec2) {
     vertices: s,
   };
 
-  return spawns(e, p, shape);
+  return shape;
 }
 
 //Pipelines

@@ -3,7 +3,7 @@ import { Engine, Ticks, UiTicks } from './engine';
 import { Ground } from './ground';
 import { Segment } from './segment';
 import { Creature } from './creature';
-import { spawnElipse, spawnRectangle, spawnRock, spawnWeird } from './systems/limbgen';
+import { genElipse, genRectangle,genRock,spawnSegment } from './systems/limbgen';
 import { CreatureGenerator } from './creatures/creaturegen';
 
 async function main() {
@@ -60,19 +60,19 @@ class ExampleLevel implements UiTicks, Ticks {
 
   public update(dt: number) {
     if (this.engine.inputs.justPressed('1')) {
-      const seg = spawnRectangle(this.engine, this.engine.inputs.mouseWorld());
+      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(),genRectangle());
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('2')) {
-      const seg = spawnElipse(this.engine, this.engine.inputs.mouseWorld());
+      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(),genElipse());
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('3')) {
-      const seg = spawnRock(this.engine, this.engine.inputs.mouseWorld());
+      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(), genRock());
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('4')) {
-      const seg = spawnWeird(this.engine, this.engine.inputs.mouseWorld());
+      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(), genRock());
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('5')) {
