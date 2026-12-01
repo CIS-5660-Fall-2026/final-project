@@ -90,31 +90,32 @@ export class RootCompensation {
 
       const path = paths.get(node)!;
 
-      for (const edge of path) {
+      const jw = new Float64Array(n);
+
+    for (const edge of path) {
         const index = jointIndices.get(edge.joint);
         if (index === undefined) continue;
 
         const parentBody = edge.parent.segment.rigidBody;
         const anchor =
-          edge.joint.segA === edge.parent.segment
+            edge.joint.segA === edge.parent.segment
             ? edge.joint.anchorA
             : edge.joint.anchorB;
 
         const pivot = localToWorld(parentBody, anchor);
-        const dx = com.x - pivot.x;
-        const dy = com.y - pivot.y;
 
-        jvX[index] = -dy;
-        jvY[index] = dx;
-      }
+        jvX[index] = -(com.y - pivot.y);
+        jvY[index] = com.x - pivot.x;
+        jw[index] = 1;
+        }
 
       // B = root/joint coupling.
       for (let j = 0; j < n; j++) {
         B[0][j] += mass * jvX[j];
         B[1][j] += mass * jvY[j];
         B[2][j] +=
-          mass * (rootThetaX * jvX[j] + rootThetaY * jvY[j]) +
-          inertia;
+            mass * (rootThetaX * jvX[j] + rootThetaY * jvY[j]) +
+            inertia * jw[j];
       }
 
       // D = joint/joint mass matrix.
@@ -126,7 +127,7 @@ export class RootCompensation {
 
           D[j][k] +=
             mass * (jvX[j] * jvX[k] + jvY[j] * jvY[k]) +
-            inertia;
+            inertia * jw[j] * jw[k];
         }
       }
     }
