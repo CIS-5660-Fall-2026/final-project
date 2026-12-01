@@ -2,7 +2,177 @@
 
 CIS 5660 Fall 2026 Final Project — Xuan Zhu
 
-## Design Doc
+![Sunset over the snowy range](images/final_sunset.jpg)
+
+A real-time WebGPU world of snowy mountains, grass and a day-night sky, ray-marched in a compute shader. The rocks are **neural SDFs**: procedural rock shapes distilled in PyTorch into small hash-grid networks, then evaluated by my own WGSL kernels inside the ray marcher, optimized and measured with GPU timestamps.
+
+- **Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
+- **Fly-through video:** [images/final_flythrough.mp4](images/final_flythrough.mp4) (40 s, from day through sunset and night to the next morning, recorded in real time on an RTX 5070 Laptop GPU).
+
+<p align="center"><img src="images/final_flythrough.gif" width="560" alt="Fly-through from afternoon into sunset"></p>
+
+### Results at a glance
+- **Neural rocks:** a 12-level hash grid with a 24→32→32→1 MLP per rock species. The WGSL evaluator matches PyTorch to within 1.3e-6.
+- **Quality:** compared with the Milestone 2 MLP, the error near the surface drops from 0.0147 to 0.0027 and the normal error from 39.5° to 25.3°.
+- **Speed-ups found by profiling:** exact cell culling 2.19×, a single call site for normals 1.69×, cheaper shadow rays 2.1×. The final scene pass takes 12.8 ms with procedural rocks and 24.4 ms with neural rocks (1280×631, RTX 5070 Laptop GPU).
+- **Kernel study on NVIDIA and AMD:** unrolling speeds up the MLP by 1.46× and 2.77×; shared-memory weights make it slower; fp16 storage gains at most 5%.
+- **Training:** finite-difference normals instead of double backward made training 13× faster.
+
+### Contents
+[Gallery](#gallery) · [What is new](#what-is-new-since-milestone-2) · [Quality](#quality) · [Performance](#performance) · [How to run](#how-to-run) · [Repository layout](#repository-layout) · [Post mortem](#post-mortem) · [Design doc and milestones](#course-history)
+
+## Final Submission
+
+### Gallery
+One day in the same place: the sun rises, crosses the sky and sets, and the stars come out. Everything is rendered live; nothing is baked.
+
+![Sunrise, noon, sunset and night from the same viewpoint](images/final_day_cycle.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="images/final_grass.jpg" alt="Grass at golden hour"></td>
+    <td width="50%"><img src="images/final_night.jpg" alt="Stars over the snowy range"></td>
+  </tr>
+  <tr>
+    <td align="center">About 160k 3D grass blades sway in the wind at golden hour</td>
+    <td align="center">Night: stars of varied size and color, moonlit snow</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="images/final_noon.jpg" alt="Noon over the valley"></td>
+    <td width="50%"><img src="images/final_benchmark_view.jpg" alt="Neural rocks in the benchmark view"></td>
+  </tr>
+  <tr>
+    <td align="center">Noon: snow on the slopes, dark rock where it is too steep</td>
+    <td align="center">Neural hash-grid rocks (benchmark view)</td>
+  </tr>
+</table>
+
+Every shot can be reproduced from the URL, for example the sunset above:
+`?view=-160,35,230,1.212,-0.06&time=0.742`. The options are `view=x,y,z,yaw,pitch` (camera), `time=` (fixed time of day in [0, 1)), `scale=` (render scale), `fly=1` (start the fly-through), `grass=0` and `ui=0` (hide the panel).
+
+### What is new since Milestone 2
+- **Hash-grid neural rocks.** Each rock species is now a multi-resolution hash grid (12 levels, 2^15 entries per level, 2 features each, resolutions 4 to 256 over the training box) followed by a small 24→32→32→1 SiLU MLP, as in Instant-NGP. Grid features are blended with *smoothstep* weights instead of trilinear ones, so the SDF gradient (the shading normal) stays continuous across cell faces. The WGSL evaluator matches PyTorch to within 1.3e-6.
+- **Normal-aware training.** The loss adds an L1 term on the SDF gradient near the surface, against the analytic gradient of the procedural teacher. Computing the network gradient by finite differences instead of autograd double backward made training 13× faster (the double backward through the hash-table gather is very slow on the GPU).
+- **Kernel variants and an isolated benchmark.** The GUI switches the network evaluator between naive, shared-memory weights, fp16 weights, and unrolled (generated straight-line WGSL) kernels. A "benchmark network kernels" button times each variant on 2^18 points outside the ray marcher, and reports its largest output difference from the naive kernel.
+- **Optimization 2: one call site for rock normals.** Shader compilers inline every call, and the normal used to call the rock SDF six times. Writing it as a loop with one call made the procedural scene pass 1.69× faster (31.6 → 18.7 ms, measured on the Milestone 2 world) with pixel-identical output.
+- **World look** (sky and terrain inspired by Bruno Simon's *Infinite World*): a mountain terrain (the FBM is raised to the power 2.5, which flattens valleys into plains and sharpens peaks, and the highest peaks are rounded off smoothly instead of clipped) with snow on the mountain slopes, dark rock where they are too steep for snow, and bare brown foothills, a day-night cycle (sky gradient, sunrise and sunset glow, warm low sun, stars of varied size and color, moonlight), exponential height fog, and about 160k instanced 3D grass blades around the camera that sway in the wind. The grass is drawn after the ray marcher with 4× MSAA and hidden behind scene surfaces using a distance buffer the scene pass writes; it costs about 0.25 ms. Its varyings use centroid interpolation: with MSAA, blades thinner than a pixel otherwise extrapolate their attributes and flicker as bright dots.
+- **Soft-shadow banding fix.** Shadow rays sample the scene only at their march steps, which showed up as contour-like rings on slopes. Offsetting each pixel's first step with interleaved gradient noise (Jimenez 2014) turns the rings into fine noise that the upscale removes. Terrain hits are also refined onto the surface with a few secant steps, and a camera ray that runs out of steps while grazing a slope now counts as a hit instead of showing the sky (or stars) through the ground.
+- **Optimization 3: cheaper shadow rays** (details below): 2.1× faster scene pass for procedural rocks, 1.5× for the hash grid.
+- **Fly-through camera** that follows the terrain (a float32-exact CPU port of the terrain height, checked against the GPU to 5e-6), and **GitHub Pages deployment** through GitHub Actions.
+- **Tests:** PyTorch teacher vs. WGSL golden data, export round trips for both encodings (pytest); float16 conversion (Vitest); WGSL vs. PyTorch parity for every kernel variant, checked during development with a headless WebGPU harness; in the app, "benchmark network kernels" reports each variant's largest difference from the naive kernel.
+
+### Quality
+| Procedural teacher vs. Milestone 2 MLP vs. final hash grid (same close-up) |
+|---|
+| ![Rock comparison](images/final_rock_compare.jpg) |
+
+| Network | Parameters per species | Mean abs. error | Error near surface | Sign accuracy | Normal error |
+|---|---|---|---|---|---|
+| Positional encoding + MLP (M2) | 6,785 | 0.0264 | 0.0147 | 98.4% | 39.5° |
+| Hash grid + MLP (Final) | 788,321 (MLP: 1,889) | **0.0077** | **0.0027** | **99.7%** | **25.3°** |
+
+Held-out samples, averaged over the 4 species (`python training/evaluate.py public/models/positional public/models/hash_grid`). "Normal error" is the mean angle between the network's and the teacher's SDF gradients near the surface. For scale: keeping only the first 4 of the teacher's 6 noise octaves gives 25.6° (species 0), so the hash grid captures roughly the first 4 octaves of detail.
+
+Almost all hash-grid parameters are table entries (12 levels × 2^15 entries × 2 features = 786,432); the MLP itself has only 1,889 weights. Each evaluation reads 8 entries per level, so its cost is set by memory lookups, not by the parameter count. (The design doc estimated about 10K parameters before the table size was chosen.)
+
+### Performance
+RTX 5070 Laptop GPU, Chrome, benchmark view with the final terrain, render scale 0.5 (1280×631), one session. Full log: `perf/benchmarks.md`.
+
+> Timings from different milestones are not directly comparable: the world changed between them (Milestone 2 terrain vs. the final mountains, sky and grass), and so did the window height (1280×673 vs. 1280×631). Each table compares versions measured on the same scene in one session.
+
+| Rock SDF | Scene pass before Optimization 3 | Scene pass, final | Speed-up |
+|---|---|---|---|
+| Procedural teacher | 26.9 ms | **12.8 ms** | 2.1× |
+| Neural MLP (M2) | 65.8 ms | 58.1 ms | 1.13× |
+| Neural hash grid | 37.0 ms | **24.4 ms** | 1.52× |
+
+The grass pass adds 0.25 ms and the tone-mapping pass 0.07 ms.
+
+**Optimization 3: cheaper shadow rays.** Turning shadows off showed that shadow rays were about three quarters of the scene pass (procedural rocks: 25.7 → 6.8 ms). Most of them start on the ground and climb slowly, so they take many small steps. Four changes, all keeping the result visually the same:
+- Shadow rays take twice as long terrain steps. Camera rays need the conservative terrain step so they never pass through a slope; a shadow ray only needs an approximate occlusion. Near rocks the normal step is kept, so rock penumbras stay smooth.
+- A shadow ray stops once it is above the highest possible terrain and rock (58 m): nothing can block the sun there.
+- Beyond 40 m along the ray only the terrain is tested, since rocks are a few meters tall and cast short shadows.
+- Far from the ground, the terrain distance uses the first 4 of 7 octaves plus an upper bound on the rest. The bound is exact (value noise is in [0, 1] and the height shaping is monotonic), so it never lets a ray pass through the ground; this alone gave about 4%.
+
+The neural rock modes gain less because more of their time is in the network itself, which every rock test near the surface has to evaluate.
+
+Network alone, 2^18 evaluations (speed-up over the naive kernel):
+
+| Kernel | MLP, RTX 5070 | Hash grid, RTX 5070 | MLP, AMD RDNA 3 iGPU | Hash grid, AMD RDNA 3 iGPU |
+|---|---|---|---|---|
+| naive | 2.84 ms | 1.01 ms | 9.69 ms | 3.39 ms |
+| shared weights | — (does not fit) | 0.83× | — | 0.11× |
+| fp16 weights (f32 math) | 1.00× | 1.05× | 1.12× | 0.78× |
+| unrolled | **1.46×** | 0.96× | **2.77×** | 1.12× |
+
+What the numbers say:
+- **Unrolling helps when the MLP dominates.** In the loop version, hidden activations live in arrays indexed at run time, which compilers often keep in slow local memory. Generated straight-line code turns every index into a constant, so values stay in registers: 1.46× on NVIDIA and 2.77× on AMD for the 64-wide MLP. The hash-grid network is dominated instead by its 96 hash-table lookups per evaluation, so unrolling its small MLP changes little.
+- **Shared memory makes it slower.** All threads of a workgroup read the same weight at the same time, which the hardware already serves as a cached broadcast. Copying all four species' weights into workgroup memory (about 30 KB) adds a copy and a barrier per workgroup and limits how many workgroups fit on a core, which hurts most on the AMD iGPU.
+- **fp16 storage is not worth it here.** Only the storage is fp16: weights (and the hash table) are stored as `f16` and converted to `f32` when read, and all arithmetic stays in `f32`. This halves the bytes per lookup and keeps the error below 7e-4, but the gain is at most 5% on NVIDIA and it is slower on AMD. The `f16` arithmetic planned in Milestone 2 was not implemented.
+- **Micro-benchmark gains do not always survive in the renderer.** Inside the full ray marcher the naive kernel stays the fastest for the hash grid (24.4 ms, against 25.4 ms with fp16 and 28.6 ms with shared weights): the larger kernels add register pressure to a shader that is already big. Measuring in context is what decided the final default.
+- **Compile time is a real cost.** The unrolled 64-wide MLP takes minutes to compile, so the renderer only offers unrolled kernels for networks up to 4096 weights; the benchmark still measures it.
+
+### How to run
+Web app (Node.js 22.12+):
+```bash
+npm install
+# Dev server at http://localhost:5173
+npm run dev
+# Unit tests (Vitest) and type check
+npm test
+npm run typecheck
+```
+
+Training (Python 3.10+; on RTX 50-series GPUs install the CUDA 12.8 build of PyTorch first, see `training/requirements.txt`):
+```bash
+pip install -r training/requirements.txt
+# Retrain the hash-grid rocks (CUDA recommended)
+python training/train.py --steps 5000 --batch-size 32768
+# Compare the exported networks with the procedural teacher
+python training/evaluate.py public/models/positional public/models/hash_grid
+# PyTorch tests: teacher vs. WGSL golden data, export round trips
+cd training && python -m pytest -q
+```
+
+The WGSL golden data for the teacher test is generated by `tools/sdf-golden.html` (open it through the dev server).
+
+### Repository layout
+```text
+src/                  app: renderer, grass pass, camera, fly-through, GUI
+src/shaders/          WGSL: ray marcher, terrain, rocks, sky, grass, tone mapping
+src/shaders/neural/   WGSL neural SDF: hash grid, positional encoding, MLP
+src/neural/           model loading, kernel variants, unrolled code generation, fp16
+src/bench/            network kernel micro-benchmark
+training/             PyTorch teacher, models, training, export and tests
+public/models/        exported networks (hash_grid, positional)
+tools/                WebGPU golden-data generator
+perf/benchmarks.md    full performance log
+```
+
+### Post mortem
+**Overall.** The main goal worked: procedural rocks are distilled into neural SDFs that are trained in PyTorch, evaluated by my own WGSL kernels inside a real-time ray marcher, tested against the teacher, and measured with GPU timestamps. The hash grid recovered most of the surface detail that the Milestone 2 network lost.
+
+**What changed from the plan.**
+- My first proposal was a different project (a multi-scale "cosmic journey" from planet to black hole, idea 3 in the short list). I switched early and rewrote the design doc for this one, because it fits the GPU and ML-inference work I want to do.
+- I built the simpler positional-encoding MLP first (the fallback in my risk plan) to get the whole pipeline working and tested, and added the hash grid in the final week.
+- Most of the optimizations I planned (shared memory, fp16) did not speed things up on my GPUs. I kept them as switchable variants and report the measurements honestly instead of dropping them. The biggest wins came from changes I did not plan, each found by profiling: exact cell culling (2.2×), a single call site for normals (1.7× for procedural rocks), cheaper shadow rays (2.1×), and unrolling (up to 2.8× for the MLP alone).
+- The planned multi-pass vs. fused comparison was dropped. The network is evaluated inside the sphere-tracing loop at every step, so the evaluator is fused by construction (encoding and MLP in one function, no intermediate buffers). A multi-pass baseline would need a different, wavefront-style tracer, so I spent the time on the kernel variants instead.
+- In the last days I reworked the look of the world (mountains, day-night sky, 3D grass) after comparing it with Bruno Simon's *Infinite World*.
+
+**What I learned.**
+- Distance error is the wrong quality metric for rendering; normal error is what you see.
+- Profile before optimizing: I spent effort on the network kernel, but the shadow rays turned out to be three quarters of the frame.
+- How a GPU kernel performs depends on where its data lives (registers, local memory, caches) more than on how many bytes it reads, and this differs between vendors.
+- A neural field is not automatically cheaper. My procedural teacher is only 6 octaves of value noise, so after optimization it is still about twice as fast as the network in the full renderer. Neural SDFs pay off when the original shape is expensive or has no procedural form (for example scanned meshes), which is the natural next step.
+
+**If I had more time:** level of detail (switch to the procedural bound or a smaller network far away), batching network queries across a workgroup to use subgroup or cooperative-matrix operations once WebGPU exposes them, and neural assets distilled from meshes instead of procedural shapes.
+
+## Course history
+
+The design doc and milestone reports, kept as submitted (click to expand).
+
+<details>
+<summary><b>Design Doc</b></summary>
 
 ### Introduction
 Procedural terrain built from noise and signed distance functions (SDFs) can produce infinite, detailed worlds, but rich detail is expensive: every ray-marching step must evaluate many octaves of noise. Neural fields (e.g. Instant-NGP) take the opposite approach and store detail in a small neural network that can be queried quickly on the GPU.
@@ -21,18 +191,18 @@ This project combines the two. An infinite FBM terrain is generated procedurally
 ![Concept frame](images/concept_neural_sdf.png)
 
 ### Inspiration / Reference
-- T. Müller, A. Evans, C. Schied, A. Keller, *Instant Neural Graphics Primitives with a Multiresolution Hash Encoding*, SIGGRAPH 2022. https://nvlabs.github.io/instant-ngp/
-- T. Müller, *tiny-cuda-nn* (fully fused MLP kernels). https://github.com/NVlabs/tiny-cuda-nn
+- T. Müller, A. Evans, C. Schied, A. Keller, *[Instant Neural Graphics Primitives with a Multiresolution Hash Encoding](https://nvlabs.github.io/instant-ngp/)*, SIGGRAPH 2022.
+- T. Müller, [*tiny-cuda-nn*](https://github.com/NVlabs/tiny-cuda-nn) (fully fused MLP kernels).
 - T. Takikawa et al., *Neural Geometric Level of Detail: Real-time Rendering with Implicit 3D Shapes*, CVPR 2021.
 - J. J. Park et al., *DeepSDF: Learning Continuous Signed Distance Functions for Shape Representation*, CVPR 2019.
 - J. C. Hart, *Sphere Tracing: A Geometric Method for the Antialiased Ray Tracing of Implicit Surfaces*, The Visual Computer, 1996.
-- I. Quilez, articles on FBM, terrain ray marching and SDFs. https://iquilezles.org/articles/
+- I. Quilez, [articles on FBM, terrain ray marching and SDFs](https://iquilezles.org/articles/).
 - B. Mildenhall et al., *NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis*, ECCV 2020 (positional encoding).
 - M. Tancik et al., *Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains*, NeurIPS 2020.
 - N. Rahaman et al., *On the Spectral Bias of Neural Networks*, ICML 2019 (why small MLPs lose fine detail).
 - Z. Li et al., *Neuralangelo: High-Fidelity Neural Surface Reconstruction*, CVPR 2023 (finite-difference gradients with hash grids).
 - J. Jimenez, *Next Generation Post Processing in Call of Duty: Advanced Warfare*, SIGGRAPH 2014 course (interleaved gradient noise).
-- B. Simon, *Infinite World* (WebGL project; reference for the sky and terrain look). https://github.com/brunosimon/infinite-world
+- B. Simon, [*Infinite World*](https://github.com/brunosimon/infinite-world) (WebGL project; reference for the sky and terrain look).
 
 ### Specification
 
@@ -87,21 +257,16 @@ This project combines the two. An infinite FBM terrain is generated procedurally
 - **Sphere tracing** (Hart 1996): step along each ray by the SDF value until the surface is reached.
 - **FBM terrain:** height field $h(x,z)=\sum_{i} a^{i}\,\mathrm{noise}(f^{i}\,(x,z))$ with rotated octaves and ridged variants; terrain SDF approximated as $d=\lambda\,(y-h(x,z))$ with $\lambda<1$ for safe stepping.
 - **Scene SDF:** $d(\mathbf{p})=\min\big(d_{\text{terrain}}(\mathbf{p}),\, d_{\text{rock}}(\mathbf{p})\big)$, with rocks found by cell hashing around $\mathbf{p}$.
-- **Neural SDF:** multi-resolution hash encoding (Müller et al. 2022). At level $l$ a point is mapped to grid vertices whose features are looked up by spatial hash $\big(\bigoplus_{k} x_k \pi_k\big) \bmod T$, trilinearly interpolated, concatenated over levels and fed to an MLP:
-
-  $$\hat{d}(\mathbf{p}) = \mathrm{MLP}\big(\mathrm{enc}(\mathbf{p})\big)$$
-
-- **Distillation loss:** sample points near the procedural rock surface and minimize
-
-  $$\mathcal{L} = \mathbb{E}_{\mathbf{p}}\,\big\lvert \hat{d}(\mathbf{p}) - d_{\text{proc}}(\mathbf{p}) \big\rvert$$
-
+- **Neural SDF:** multi-resolution hash encoding (Müller et al. 2022). At level $l$ a point is mapped to grid vertices whose features are looked up by spatial hash $\big(\bigoplus_{k} x_k \pi_k\big) \bmod T$, trilinearly interpolated, concatenated over levels and fed to an MLP: $\hat{d}(\mathbf{p}) = \mathrm{MLP}(\mathrm{enc}(\mathbf{p}))$.
+- **Distillation loss:** sample points near the procedural rock surface and minimize the mean absolute error
+  $\mathcal{L} = \mathrm{mean}_{\mathbf{p}} \left| \hat{d}(\mathbf{p}) - d_{\text{proc}}(\mathbf{p}) \right|$.
 - **GPU optimization:** fused kernels (Müller, *tiny-cuda-nn*), workgroup shared memory for weights, fp16, timestamp-query profiling.
 - **Training:** PyTorch (Colab GPU); weights exported as binary buffers for WebGPU.
 
 ### Design
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph Offline [Offline, PyTorch]
       PS[Procedural rock SDFs] --> TR[Distillation training]
       TR --> W[Hash tables + MLP weights]
@@ -131,9 +296,10 @@ Solo project; all tasks by Xuan Zhu.
 
 **Risk plan:** procedural rocks keep the scene complete even before the neural path works. If training or the WGSL hash encoding blocks progress by 11/15, I will fall back to a plain MLP SDF (no hash grid) and keep the optimization study on that kernel.
 
----
+</details>
 
-## Milestone 1
+<details>
+<summary><b>Milestone 1</b></summary>
 
 ### Progress
 The core of the engine is in place:
@@ -171,7 +337,10 @@ The procedural rocks are expensive: every ray step searches 3×3 cells, re-evalu
 - Cheap fair-comparison fixes for the baseline (2×2 cell search, cached rock parameters), then kernel fusion, shared-memory weights and fp16.
 - Scope and deliverables are otherwise unchanged.
 
-## Milestone 2
+</details>
+
+<details>
+<summary><b>Milestone 2</b></summary>
 
 ### Progress
 - **Neural SDF rocks, end to end.** Each of the 4 procedural rock species is distilled into its own small network: positional encoding (6 frequencies, 39 inputs) followed by a 39→64→64→1 MLP (6,785 parameters per species). Training is in PyTorch (`training/`), and the weights are exported as a little-endian float32 blob plus a JSON manifest (`public/models/`).
@@ -227,122 +396,4 @@ The neural rocks cost only about 10–15% more per frame than the procedural one
 - **Isolate the neural kernel** in a micro-benchmark pass, then optimize it: weights in workgroup shared memory, fp16 weights and math (`shader-f16`), and a fused encoding + MLP kernel. Each step will be measured.
 - GUI kernel switch (naive / optimized / fp16), visual polish, fly-through video, GitHub Pages demo and a final performance report.
 
-## Final Submission
-
-![Sunset over the snowy range](images/final_sunset.jpg)
-
-**Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
-**Fly-through video:** [images/final_flythrough.mp4](images/final_flythrough.mp4) (40 s, from day through sunset and night to the next morning, recorded in real time on an RTX 5070 Laptop GPU).
-
-<p align="center"><img src="images/final_flythrough.gif" width="560" alt="Fly-through from afternoon into sunset"></p>
-
-### Gallery
-One day in the same place: the sun rises, crosses the sky and sets, and the stars come out. Everything is rendered live; nothing is baked.
-
-![Sunrise, noon, sunset and night from the same viewpoint](images/final_day_cycle.jpg)
-
-<table>
-  <tr>
-    <td width="50%"><img src="images/final_grass.jpg" alt="Grass at golden hour"></td>
-    <td width="50%"><img src="images/final_night.jpg" alt="Stars over the snowy range"></td>
-  </tr>
-  <tr>
-    <td align="center">About 160k 3D grass blades sway in the wind at golden hour</td>
-    <td align="center">Night: stars of varied size and color, moonlit snow</td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="images/final_noon.jpg" alt="Noon over the valley"></td>
-    <td width="50%"><img src="images/final_benchmark_view.jpg" alt="Neural rocks in the benchmark view"></td>
-  </tr>
-  <tr>
-    <td align="center">Noon: snow on the slopes, dark rock where it is too steep</td>
-    <td align="center">Neural hash-grid rocks (benchmark view)</td>
-  </tr>
-</table>
-
-Every shot can be reproduced from the URL, for example the sunset above:
-`?view=-160,35,230,1.212,-0.06&time=0.742`. The options are `view=x,y,z,yaw,pitch` (camera), `time=` (fixed time of day in [0, 1)), `scale=` (render scale), `fly=1` (start the fly-through), `grass=0` and `ui=0` (hide the panel).
-
-### What is new since Milestone 2
-- **Hash-grid neural rocks.** Each rock species is now a multi-resolution hash grid (12 levels, 2^15 entries per level, 2 features each, resolutions 4 to 256 over the training box) followed by a small 24→32→32→1 SiLU MLP, as in Instant-NGP. Grid features are blended with *smoothstep* weights instead of trilinear ones, so the SDF gradient (the shading normal) stays continuous across cell faces. The WGSL evaluator matches PyTorch to within 1.3e-6.
-- **Normal-aware training.** The loss adds an L1 term on the SDF gradient near the surface, against the analytic gradient of the procedural teacher. Computing the network gradient by finite differences instead of autograd double backward made training 13× faster (the double backward through the hash-table gather is very slow on the GPU).
-- **Kernel variants and an isolated benchmark.** The GUI switches the network evaluator between naive, shared-memory weights, fp16 weights, and unrolled (generated straight-line WGSL) kernels. A "benchmark network kernels" button times each variant on 2^18 points outside the ray marcher, and reports its largest output difference from the naive kernel.
-- **Optimization 2: one call site for rock normals.** Shader compilers inline every call, and the normal used to call the rock SDF six times. Writing it as a loop with one call made the procedural scene pass 1.69× faster (31.6 → 18.7 ms) with pixel-identical output.
-- **World look** (sky and terrain inspired by Bruno Simon's *Infinite World*): a mountain terrain (the FBM is raised to the power 2.5, which flattens valleys into plains and sharpens peaks, and the highest peaks are rounded off smoothly instead of clipped) with snow on the mountain slopes, dark rock where they are too steep for snow, and bare brown foothills, a day-night cycle (sky gradient, sunrise and sunset glow, warm low sun, stars of varied size and color, moonlight), exponential height fog, and about 160k instanced 3D grass blades around the camera that sway in the wind. The grass is drawn after the ray marcher with 4× MSAA and hidden behind scene surfaces using a distance buffer the scene pass writes; it costs about 0.25 ms. Its varyings use centroid interpolation: with MSAA, blades thinner than a pixel otherwise extrapolate their attributes and flicker as bright dots.
-- **Soft-shadow banding fix.** Shadow rays sample the scene only at their march steps, which showed up as contour-like rings on slopes. Offsetting each pixel's first step with interleaved gradient noise (Jimenez 2014) turns the rings into fine noise that the upscale removes. Terrain hits are also refined onto the surface with a few secant steps, and a camera ray that runs out of steps while grazing a slope now counts as a hit instead of showing the sky (or stars) through the ground.
-- **Optimization 3: cheaper shadow rays** (details below): 2.1× faster scene pass for procedural rocks, 1.5× for the hash grid.
-- **Fly-through camera** that follows the terrain (a float32-exact CPU port of the terrain height, checked against the GPU to 5e-6), and **GitHub Pages deployment** through GitHub Actions.
-- **Tests:** PyTorch teacher vs. WGSL golden data, export round trips for both encodings (pytest); float16 conversion (Vitest); WGSL vs. PyTorch parity for every kernel variant (headless WebGPU).
-
-### Quality
-| Procedural teacher vs. Milestone 2 MLP vs. final hash grid (same close-up) |
-|---|
-| ![Rock comparison](images/final_rock_compare.jpg) |
-
-| Network | Parameters per species | Mean abs. error | Error near surface | Sign accuracy | Normal error |
-|---|---|---|---|---|---|
-| Positional encoding + MLP (M2) | 6,785 | 0.0264 | 0.0147 | 98.4% | 39.5° |
-| Hash grid + MLP (Final) | 788,321 | **0.0077** | **0.0027** | **99.7%** | **25.3°** |
-
-Held-out samples, averaged over the 4 species (`python training/evaluate.py public/models/positional public/models/hash_grid`). "Normal error" is the mean angle between the network's and the teacher's SDF gradients near the surface. For scale: keeping only the first 4 of the teacher's 6 noise octaves gives 25.6° (species 0), so the hash grid captures roughly the first 4 octaves of detail.
-
-### Performance
-RTX 5070 Laptop GPU, Chrome, benchmark view with the final terrain, render scale 0.5 (1280×631), one session. Full log: `perf/benchmarks.md`.
-
-| Rock SDF | Scene pass before Optimization 3 | Scene pass, final | Speed-up |
-|---|---|---|---|
-| Procedural teacher | 26.9 ms | **12.8 ms** | 2.1× |
-| Neural MLP (M2) | 65.8 ms | 58.1 ms | 1.13× |
-| Neural hash grid | 37.0 ms | **24.4 ms** | 1.52× |
-
-The grass pass adds 0.25 ms and the tone-mapping pass 0.07 ms.
-
-**Optimization 3: cheaper shadow rays.** Turning shadows off showed that shadow rays were about three quarters of the scene pass (procedural rocks: 25.7 → 6.8 ms). Most of them start on the ground and climb slowly, so they take many small steps. Four changes, all keeping the result visually the same:
-- Shadow rays take twice as long terrain steps. Camera rays need the conservative terrain step so they never pass through a slope; a shadow ray only needs an approximate occlusion. Near rocks the normal step is kept, so rock penumbras stay smooth.
-- A shadow ray stops once it is above the highest possible terrain and rock (58 m): nothing can block the sun there.
-- Beyond 40 m along the ray only the terrain is tested, since rocks are a few meters tall and cast short shadows.
-- Far from the ground, the terrain distance uses the first 4 of 7 octaves plus an upper bound on the rest. The bound is exact (value noise is in [0, 1] and the height shaping is monotonic), so it never lets a ray pass through the ground; this alone gave about 4%.
-
-The neural rock modes gain less because more of their time is in the network itself, which every rock test near the surface has to evaluate.
-
-Network alone, 2^18 evaluations (speed-up over the naive kernel):
-
-| Kernel | MLP, RTX 5070 | Hash grid, RTX 5070 | MLP, AMD RDNA 3 iGPU | Hash grid, AMD RDNA 3 iGPU |
-|---|---|---|---|---|
-| naive | 2.84 ms | 1.01 ms | 9.69 ms | 3.39 ms |
-| shared weights | — (does not fit) | 0.83× | — | 0.11× |
-| fp16 weights | 1.00× | 1.05× | 1.12× | 0.78× |
-| unrolled | **1.46×** | 0.96× | **2.77×** | 1.12× |
-
-What the numbers say:
-- **Unrolling helps when the MLP dominates.** In the loop version, hidden activations live in arrays indexed at run time, which compilers often keep in slow local memory. Generated straight-line code turns every index into a constant, so values stay in registers: 1.46× on NVIDIA and 2.77× on AMD for the 64-wide MLP. The hash-grid network is dominated instead by its 96 hash-table lookups per evaluation, so unrolling its small MLP changes little.
-- **Shared memory makes it slower.** All threads of a workgroup read the same weight at the same time, which the hardware already serves as a cached broadcast. Copying all four species' weights into workgroup memory (about 30 KB) adds a copy and a barrier per workgroup and limits how many workgroups fit on a core, which hurts most on the AMD iGPU.
-- **fp16 storage is not worth it here.** It halves the bytes per lookup and keeps the error below 7e-4, but the gain is at most 5% on NVIDIA and it is slower on AMD.
-- **Micro-benchmark gains do not always survive in the renderer.** Inside the full ray marcher the naive kernel stays the fastest for the hash grid (24.4 ms, against 25.4 ms with fp16 and 28.6 ms with shared weights): the larger kernels add register pressure to a shader that is already big. Measuring in context is what decided the final default.
-- **Compile time is a real cost.** The unrolled 64-wide MLP takes minutes to compile, so the renderer only offers unrolled kernels for networks up to 4096 weights; the benchmark still measures it.
-
-### How to run
-```
-npm install
-npm run dev                         # http://localhost:5173
-npm test                            # Vitest
-python training/train.py --steps 5000 --batch-size 32768   # retrain the hash-grid rocks (CUDA recommended)
-cd training && python -m pytest -q  # PyTorch tests
-```
-
-### Post mortem
-**Overall.** The main goal worked: procedural rocks are distilled into neural SDFs that are trained in PyTorch, evaluated by my own WGSL kernels inside a real-time ray marcher, tested against the teacher, and measured with GPU timestamps. The hash grid recovered most of the surface detail that the Milestone 2 network lost.
-
-**What changed from the plan.**
-- I first planned a different project (a "cosmic journey" from planet to black hole) and switched to this one after the design doc, because it fits the GPU and ML-inference work I want to do.
-- I built the simpler positional-encoding MLP first (the fallback in my risk plan) to get the whole pipeline working and tested, and added the hash grid in the final week.
-- Most of the optimizations I planned (shared memory, fp16) did not speed things up on my GPUs. I kept them as switchable variants and report the measurements honestly instead of dropping them. The biggest wins came from changes I did not plan, each found by profiling: exact cell culling (2.2×), a single call site for normals (1.7× for procedural rocks), cheaper shadow rays (2.1×), and unrolling (up to 2.8× for the MLP alone).
-- In the last days I reworked the look of the world (mountains, day-night sky, 3D grass) after comparing it with Bruno Simon's *Infinite World*.
-
-**What I learned.**
-- Distance error is the wrong quality metric for rendering; normal error is what you see.
-- Profile before optimizing: I spent effort on the network kernel, but the shadow rays turned out to be three quarters of the frame.
-- How a GPU kernel performs depends on where its data lives (registers, local memory, caches) more than on how many bytes it reads, and this differs between vendors.
-- A neural field is not automatically cheaper. My procedural teacher is only 6 octaves of value noise, so after optimization it is still about twice as fast as the network in the full renderer. Neural SDFs pay off when the original shape is expensive or has no procedural form (for example scanned meshes), which is the natural next step.
-
-**If I had more time:** level of detail (switch to the procedural bound or a smaller network far away), batching network queries across a workgroup to use subgroup or cooperative-matrix operations once WebGPU exposes them, and neural assets distilled from meshes instead of procedural shapes.
+</details>
