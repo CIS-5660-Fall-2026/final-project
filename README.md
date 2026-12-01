@@ -58,13 +58,20 @@ I added subjectFocus to improve the separation between the subject and backgroun
 
 ### Parameters
 
+Each comparison changes one parameter while keeping the others the same.
+
 | Curl | Perlin |
 |---|---|
 | ![](result/ref.png) | ![](result/perlin.png) |
 
+Curl noise creates smoother, more fluid color transitions, while Perlin noise produces more pronounced directional streaks.
+
 | noiseScale = 4020 | noiseScale = 900 |
 |---|---|
 | ![](result/ref.png) | ![](result/smallnoisescale.png) |
+
+A larger noiseScale produces broader, smoother flows, while a smaller value creates more localized swirls and intricate patterns.
+
 
 ### How It Works
 
@@ -82,6 +89,13 @@ I added subjectFocus to improve the separation between the subject and backgroun
 
 ## Post-mortem
 
+Overall, the project went well, and I achieved the main goals in my design doc. I was particularly happy with the variety of painting styles the generator could produce. The CPU-based particle simulation also runs smoothly in real time.
+
+During development, I decided to keep thin, fixed-width lines, as overlapping lines already create thicker, darker strokes. I also added subjectFocus in the final week to improve the separation between the subject and background.
+
+The most challenging part was balancing image guidance and procedural noise. Different images often required different settings, so I spent much of the final week experimenting with parameters and refining the visual results. I particularly liked the effect of applying a small amount of fade after the strokes had accumulated, which created smooth color transitions and a luminous, silk-like appearance.
+
+I also noticed some bright colored lines after prolonged accumulation, possibly due to floating-point precision limitations. At first, I thought it was a bug, but I really liked the visual effect, so I decided to keep it as a feature.
 
 
 ---
