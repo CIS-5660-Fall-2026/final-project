@@ -1,8 +1,11 @@
-import { Vector3 } from 'three';
-import { Engine } from './engine';
+import { Camera, Vector3 } from 'three';
+import { Engine, UiTicks } from './engine';
 
 export class InputManager {
   private mouse = new Vector3();
+  private mouseRaw = new Vector3();
+  cameraPosition = new Vector3();
+
   private keysHeld: Set<string> = new Set<string>();
   private keysJustPressed: Set<string> = new Set<string>();
   private keysJustReleased: Set<string> = new Set<string>();
@@ -30,6 +33,9 @@ export class InputManager {
   mouseWorld(): Vector3 {
     return this.mouse;
   }
+  mouseScreen(): Vector3 {
+    return this.mouseRaw;
+  }
 
   frameTick() {
     this.keysJustPressed.clear();
@@ -46,6 +52,11 @@ export class InputManager {
       this.mouse
         .set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1, 0)
         .unproject(this.engine.camera);
+      this.mouseRaw.set(
+        (e.clientX / window.innerWidth) * 2 - 1,
+        -(e.clientY / window.innerHeight) * 2 + 1,
+        0,
+      );
     });
 
     window.addEventListener('keydown', (e) => {
@@ -120,5 +131,53 @@ export class Gui {
     fphysics.add(this.inputs, 'ikDeltaTime', 0, 0.5, 0.005).onChange((v: number) => {
       for (const c of this.engine.creatures) c.ikSolver.solveDeltaTime = v;
     });
+  }
+}
+
+export class CameraControl implements UiTicks {
+  dontTick: boolean;
+  private origin: Vector3;
+  position: Vector3 = new Vector3();
+  readonly VIEW_HEIGHT = 10;
+  constructor(private engine: Engine) {}
+
+  projectCamera() {
+    const aspect = window.innerWidth / window.innerHeight;
+    this.engine.camera.left = (-this.VIEW_HEIGHT * aspect) / 2 + this.position.x;
+    this.engine.camera.right = (this.VIEW_HEIGHT * aspect) / 2 + this.position.x;
+    this.engine.camera.top = this.VIEW_HEIGHT / 2 + this.position.y;
+    this.engine.camera.bottom = -this.VIEW_HEIGHT / 2 + this.position.y;
+    this.engine.camera.updateProjectionMatrix();
+  }
+
+  update(dt: number) {
+    const mscrn = this.engine.inputs.mouseScreen();
+
+    const aspect = window.innerWidth / window.innerHeight;
+
+    const mx = mscrn.x;
+    const my = mscrn.y;
+
+    // Dead zone + nonlinear response
+    const influence = (v: number) => {
+      const a = Math.max(0, (Math.abs(v) - 0.3) / 0.7);
+      return Math.sign(v) * a * a;
+    };
+
+    const target = new Vector3(
+      influence(mx) * this.VIEW_HEIGHT * aspect * 0.5,
+      influence(my) * this.VIEW_HEIGHT * 0.5,
+      0,
+    );
+
+    // Stronger movement near origin
+    const originFactor = 1 / (1 + this.position.length() * 0.1);
+
+    const speed = 1.5 * originFactor;
+    const alpha = 1 - Math.exp(-speed * dt);
+
+    this.position.lerp(target, alpha);
+
+    this.projectCamera();
   }
 }

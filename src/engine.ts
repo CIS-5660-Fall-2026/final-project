@@ -4,7 +4,7 @@ import { DragSystem } from './systems/drag';
 import type { Entity } from './entity';
 import type { Creature } from './creature';
 import { ShakeSystem } from './systems/shake';
-import { Gui, InputManager } from './inputs';
+import { CameraControl, Gui, InputManager } from './inputs';
 import { SnapSystem } from './systems/snap';
 import { Segment } from './segment';
 import { DebugSystem } from './systems/debug';
@@ -47,6 +47,8 @@ export class Engine {
   readonly creatures = new Set<Creature>();
   readonly miscTicks = new Set<Ticks>();
   readonly miscTicksUi = new Set<UiTicks>();
+
+  readonly cameraMovement;
   private accumulator = 0;
 
   static async create() {
@@ -66,6 +68,9 @@ export class Engine {
     this.snap = new SnapSystem(this);
     this.shake = new ShakeSystem(this);
     this.debug = new DebugSystem(this);
+
+    this.cameraMovement = new CameraControl(this);
+    this.miscTicksUi.add(this.cameraMovement);
     this.resize();
   }
 
@@ -100,12 +105,7 @@ export class Engine {
 
   //window
   resize() {
-    const aspect = window.innerWidth / window.innerHeight;
-    this.camera.left = (-VIEW_HEIGHT * aspect) / 2;
-    this.camera.right = (VIEW_HEIGHT * aspect) / 2;
-    this.camera.top = VIEW_HEIGHT / 2;
-    this.camera.bottom = -VIEW_HEIGHT / 2;
-    this.camera.updateProjectionMatrix();
+    this.cameraMovement.projectCamera();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.debug.resize();
   }
