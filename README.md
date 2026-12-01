@@ -308,11 +308,13 @@ Overall the sky pass is about **230× faster** at high cloud coverage. The desig
 
 ## Final Results
 
-[![Skyward demo video: click to watch on YouTube](img/final_day.jpg)](https://youtu.be/9PCz2eaRYIo)
+[![Skyward demo video: click to watch on YouTube](img/final_day.jpg)](https://youtu.be/thgni-Uo8Ac)
 
-**▶ Demo video (2 min): [watch on YouTube](https://youtu.be/9PCz2eaRYIo)** (click the image above; also in the repo as [img/final_demo.mp4](img/final_demo.mp4)). It shows a sunset flythrough, a full day-night cycle, the four weather presets, the physically based and toon cloud modes, and every optimization switched off one by one.
+**▶ Demo video, updated after the class critique (2 min 40 s): [watch on YouTube](https://youtu.be/thgni-Uo8Ac)** (click the image above; also in the repo as [img/final_demo_v2.mp4](img/final_demo_v2.mp4)). It shows a sunset flythrough, a full day-night cycle, the new billowy cloud tops, the weather presets including a thunderstorm with rain and lightning and a towering thunderhead, the physically based and toon cloud modes, and every optimization switched off one by one. The changes since the 11/30 submission are described in [Post-critique improvements](#post-critique-improvements). The original submission video is still available: [YouTube](https://youtu.be/9PCz2eaRYIo), [img/final_demo.mp4](img/final_demo.mp4).
 
-**Download and run (Windows):** get `Skyward_Windows.zip` from the [Releases page](https://github.com/sqqqqqqs/5660-final-project/releases), unzip it, and run `Skyward.exe`. It needs a DirectX 11 GPU. The panel on the left controls the time, the weather and every optimization, and **Play demo** replays the video's sequence.
+The rest of this section shows the 11/30 submission.
+
+**Download and run (Windows):** get `Skyward_Windows.zip` from the [Releases page](https://github.com/sqqqqqqs/5660-final-project/releases), unzip it, and run `Skyward.exe`. It needs a DirectX 11 GPU. This build is the 11/30 submission. The panel on the left controls the time, the weather and every optimization, and **Play demo** replays the original video's sequence.
 
 **Or open the project:** open [`Skyward/`](Skyward/) in Unity 6.2 (6000.2.14f1), open `Assets/Scenes/SampleScene`, and press Play. The panel on the left controls everything, and **Play demo** replays the video's sequence. A WebGL build is not possible, because WebGL has no compute shaders.
 
@@ -427,6 +429,81 @@ The final-week polish followed the plan I set at Milestone 2 and my own review o
 2. **Temporal reprojection**, to remove the remaining fine grain and spend the saved time on more steps for sharper distant clouds.
 3. **A proper aerial perspective volume**, so haze responds to the sun direction and to clouds between the camera and the scenery.
 4. **Cloud ambient light from the sky-view texture** instead of a fixed blue tint.
+
+## Post-critique improvements
+
+The feedback from the class presentation was that **the tops of the clouds lacked detail and did not look like real clouds**: they were smooth, rounded domes. This section covers what I changed afterwards. I tuned the weather presets side by side with photos of real skies (cumulus fields, an overcast stratocumulus deck, a distant cumulonimbus with a rain shaft).
+
+### Billowy cloud tops
+
+![Cloud tops before and after](img/post_cloudtops_compare.jpg)
+
+*Left: the 11/30 submission. Right: now. Same preset, time of day and camera.*
+
+![Cloud tops](img/post_cloudtops.webp)
+
+- **The base shape is carved by three octaves of Worley noise**, as in Schneider 2015. The baked base texture already stored the three octaves, but the shader only used the first one, so every cloud came out as one smooth dome. Combined into a Worley fBm, they carve the Perlin noise into clusters of round billows, the "cauliflower" look of cumulus tops.
+- **The detail erosion is stronger near the top**, so the billows separate into lumps, while the base stays wispy.
+- **The billows shadow each other.** The first step of the march towards the sun now includes the detail noise. Before, the crevices between billows were as bright as the billows themselves, so the whole top read as one flat white surface.
+- **Kilometre-sized cells inside the cloud mass:** thick centers and thin seams that sometimes open into small holes. Real overcast decks and big cumulus are not uniformly thick.
+- **Cheap ambient occlusion:** dense cores receive less sky light than thin edges.
+
+### Weather, tuned against real skies
+
+![Clear, Cloudy, Overcast, Storm, Storm, Thunderhead](img/post_presets.jpg)
+
+*Top: Clear, Cloudy, Overcast. Bottom: Storm (two views) and the new Thunderhead preset.*
+
+![Weather presets blending](img/post_weather.webp)
+
+*Clear → Cloudy → Overcast → Storm → Thunderhead → Cloudy, 3x speed.*
+
+- **Cloudy** spreads clouds more evenly. The coverage ramp that kept low-coverage skies to a few full clusters had split mid coverage into ~10 km blocks that were either completely full or completely empty. It is now gentle around mid coverage, and each preset sets its own cloud region size.
+- **Overcast** is a near-continuous, darker deck with dark and light patches.
+- **Storm** now means being inside a thunderstorm: a low (0.7 km), thick, nearly closed base, dim light, rain curtains in every direction, 4 km visibility and lightning.
+- **Thunderhead** (new) is a thunderstorm seen from outside on a sunny day: a few big cells towering to 9 km, brilliant sunlit tops, dark cores and bases, and clear air around them.
+
+![Storm before and after](img/post_storm_compare.jpg)
+
+*Storm, left: the 11/30 submission. Right: now.*
+
+![Storm with rain and lightning](img/post_storm.webp)
+
+*Storm with two lightning strikes, real time.*
+
+![Thunderhead](img/post_thunderhead.webp)
+
+*Thunderhead, 1.5x speed.*
+
+**New effects:**
+- **Rain shafts:** grey, streaky curtains between the ground and the base of the tall, dense cells, marched separately below the cloud layer.
+- **Anvils:** in the top part of a tall cell, the cloud spreads sideways and downwind into a flat-topped sheet, like a cumulonimbus reaching the top of the troposphere.
+- **Lightning:** strikes every few seconds, each a quick double flash that lights the clouds from inside.
+- **Cloud evolution speed:** how fast clouds form and dissolve, on its own clock. Faster billowing had made small clouds visibly "eaten away" within seconds.
+- Presets now also set the cloud layer height, the cloud region size, rain and lightning, all blended smoothly.
+
+### Noise, and what is still left
+The denser, more detailed clouds exposed a sampling problem. Clouds are nearly opaque (one 250 m step through a storm cell has an optical depth of about 10), so a pixel's color comes almost entirely from where its ray first meets the cloud. With jittered steps much larger than the ~100 m detail, neighboring pixels picked unrelated detail. The result was visible grain, and in motion, flickering speckles on thin distant clouds. What fixed most of it:
+
+- **Two step sizes** (Schneider 2015): cheap coarse steps through empty air; on hitting a cloud, back up one step and march it finely, with the fine step adapted to the cloud's density.
+- **Unjittered coarse steps:** neighboring pixels probe the same distances, so a thin distant cloud is either hit by all of them or by none, instead of breaking into dots.
+- **Detail fades out with distance** (6–20 km). The noise textures have no mipmaps, so far away one pixel covered many detail cells and the detail aliased into sparkles.
+- **Distant clouds fade with the weather's haze distance:** in a storm they dissolve into the murk, as they would in reality.
+- **A small tent filter** when the half-resolution clouds are upscaled.
+
+**A little flicker remains** on thin, distant clouds while the camera moves, most visible in Storm. The real fix is **temporal accumulation**: vary the jitter every frame and blend each frame with the reprojected previous one, as Horizon Zero Dawn and Frostbite do. That is the first item on my list.
+
+### Performance trade-off
+
+| Low-res cloud pass | 11/30 submission | Now |
+|---|---|---|
+| Cloudy | 0.18 ms | ~0.75 ms (all four passes ~0.9 ms) |
+| Thunderhead | — | ~1.4 ms |
+| Storm | — | ~1.7 ms |
+
+*Measured in the editor with a 1566×880 game view, so slightly below 1080p.*
+
+The detailed tops, the cells, the fine steps inside clouds and the taller storm layers cost about 4× more on a normal day and up to ~9× in a storm. That is still within the design doc's 3 ms budget, and the quality gain was the point of the feedback. Temporal accumulation would win most of it back, since it allows fewer samples per frame.
 
 ---
 

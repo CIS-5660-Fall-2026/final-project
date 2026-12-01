@@ -92,6 +92,7 @@ public class SkyShotCapture : MonoBehaviour
         yield return Shot(folder, "final_cloudy", 13f, SkyController.WeatherPreset.Cloudy);
         yield return Shot(folder, "final_overcast", 13f, SkyController.WeatherPreset.Overcast);
         yield return Shot(folder, "final_storm", 13f, SkyController.WeatherPreset.Storm);
+        yield return Shot(folder, "final_thunderhead", 13f, SkyController.WeatherPreset.Thunderhead);
 
         // Physically based vs stylized, same density field
         yield return Shot(folder, "final_pbr", 15.5f, SkyController.WeatherPreset.Cloudy, () => controller.stylizedClouds = false);

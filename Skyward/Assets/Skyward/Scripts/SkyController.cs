@@ -41,10 +41,16 @@ public class SkyController : MonoBehaviour
     public float weatherScale = 20000f;
     [Tooltip("How strongly curl noise swirls the weather map: 0 = clouds only drift with the wind")]
     [Range(0f, 1f)] public float curlStrength = 0.4f;
+    [Tooltip("How fast clouds form, dissolve and churn: 0 = shapes only drift with the wind, 1 = the original speed")]
+    [Range(0f, 2f)] public float evolutionSpeed = 0.35f;
     [Tooltip("Shifts the cloud type: negative = flatter stratus layers, positive = taller cumulonimbus towers")]
     [Range(-1f, 1f)] public float cloudTypeBias = 0f;
     [Tooltip("Scales the light reaching the clouds (sun or moon and ambient): lower = darker, heavier storm clouds")]
     [Range(0.1f, 1f)] public float cloudBrightness = 1f;
+    [Tooltip("Rain shafts under the tall, dense cells of the weather map: 0 = none, 1 = heavy")]
+    [Range(0f, 1f)] public float rainAmount = 0f;
+    [Tooltip("Lightning flashes inside the clouds (Play mode): 0 = none, 1 = a strike every few seconds")]
+    [Range(0f, 1f)] public float lightning = 0f;
     [Tooltip("Toon-shaded (anime-style) clouds from the same density field")]
     public bool stylizedClouds = false;
 
@@ -62,12 +68,14 @@ public class SkyController : MonoBehaviour
     public bool freezeClouds = false;
 
     float skyTime;
+    float evolveTime;   // integrated separately, so changing the evolution speed never makes the clouds jump
 
-    public enum WeatherPreset { Custom, Clear, Cloudy, Overcast, Storm }
+    // Thunderhead is appended last so scenes that saved the older values keep their preset
+    public enum WeatherPreset { Custom, Clear, Cloudy, Overcast, Storm, Thunderhead }
 
     struct WeatherState
     {
-        public float coverage, density, typeBias, windSpeed, curl, haze, brightness;
+        public float coverage, density, typeBias, windSpeed, curl, haze, brightness, bottom, top, rain, scale, lightning;
 
         public static WeatherState Lerp(WeatherState a, WeatherState b, float t)
         {
@@ -80,20 +88,32 @@ public class SkyController : MonoBehaviour
                 curl = Mathf.Lerp(a.curl, b.curl, t),
                 haze = Mathf.Lerp(a.haze, b.haze, t),
                 brightness = Mathf.Lerp(a.brightness, b.brightness, t),
+                bottom = Mathf.Lerp(a.bottom, b.bottom, t),
+                top = Mathf.Lerp(a.top, b.top, t),
+                rain = Mathf.Lerp(a.rain, b.rain, t),
+                scale = Mathf.Lerp(a.scale, b.scale, t),
+                lightning = Mathf.Lerp(a.lightning, b.lightning, t),
             };
         }
     }
 
-    // Clear: scattered small cumulus. Cloudy: broken cumulus. Overcast: a flat stratus deck with dull haze.
-    // Storm: tall dense cumulonimbus lit by little light (dark grey underside), strong swirling wind, thick haze.
+    // Clear: scattered small cumulus. Cloudy: broken cumulus. Overcast: a near-continuous low deck (only the shape
+    // noise leaves small breaks) with dull haze.
+    // Storm: being inside a thunderstorm. A low (0.7 km), thick, nearly closed base, dim light, rain curtains in
+    // every direction and low visibility, lightning flashing inside the clouds.
+    // Thunderhead: a thunderstorm seen from outside on a sunny day, tuned against a photo of a distant cumulonimbus.
+    // A few big cells (1 km base, 9 km tops with an anvil spreading downwind) and rain shafts below them: brilliant
+    // sunlit towers, darkness only in the thick core and base (from density, not from dimming all light), clear air
+    // around the cells so the towers and shafts read from the side.
     static WeatherState PresetState(WeatherPreset preset)
     {
         switch (preset)
         {
-            case WeatherPreset.Clear:    return new WeatherState { coverage = 0.35f, density = 0.55f, typeBias = 0.0f,  windSpeed = 10f, curl = 0.3f, haze = 20000f, brightness = 1.0f };
-            case WeatherPreset.Cloudy:   return new WeatherState { coverage = 0.62f, density = 0.75f, typeBias = 0.25f, windSpeed = 20f, curl = 0.4f, haze = 12000f, brightness = 1.0f };
-            case WeatherPreset.Overcast: return new WeatherState { coverage = 0.85f, density = 0.80f, typeBias = -0.5f, windSpeed = 15f, curl = 0.3f, haze = 7000f,  brightness = 0.6f };
-            default:                     return new WeatherState { coverage = 0.85f, density = 1.50f, typeBias = 0.8f,  windSpeed = 45f, curl = 1.0f, haze = 8000f,  brightness = 0.25f };
+            case WeatherPreset.Clear:    return new WeatherState { coverage = 0.35f, density = 0.55f, typeBias = 0.0f,  windSpeed = 10f, curl = 0.3f, haze = 20000f, brightness = 1.0f,  bottom = 1500f, top = 4000f, rain = 0f, scale = 9000f };
+            case WeatherPreset.Cloudy:   return new WeatherState { coverage = 0.72f, density = 1.20f, typeBias = 0.0f,  windSpeed = 20f, curl = 0.4f, haze = 12000f, brightness = 1.0f,  bottom = 1500f, top = 4000f, rain = 0f, scale = 6000f };
+            case WeatherPreset.Overcast: return new WeatherState { coverage = 0.97f, density = 1.40f, typeBias = -0.2f, windSpeed = 15f, curl = 0.3f, haze = 7000f,  brightness = 0.45f, bottom = 1300f, top = 3500f, rain = 0f, scale = 9000f };
+            case WeatherPreset.Storm:    return new WeatherState { coverage = 0.70f, density = 1.80f, typeBias = 0.6f,  windSpeed = 40f, curl = 1.0f, haze = 4000f,  brightness = 0.3f,  bottom = 700f,  top = 7000f, rain = 1f, scale = 12000f, lightning = 1f };
+            default:                     return new WeatherState { coverage = 0.66f, density = 1.50f, typeBias = 0.9f,  windSpeed = 30f, curl = 0.8f, haze = 12000f, brightness = 0.85f, bottom = 1000f, top = 9000f, rain = 1f, scale = 14000f, lightning = 0f };
         }
     }
 
@@ -105,6 +125,7 @@ public class SkyController : MonoBehaviour
     {
         coverage = coverage, density = cloudDensity, typeBias = cloudTypeBias,
         windSpeed = windSpeed, curl = curlStrength, haze = hazeDistance, brightness = cloudBrightness,
+        bottom = cloudBottom, top = cloudTop, rain = rainAmount, scale = weatherScale, lightning = lightning,
     };
 
     void SetWeather(WeatherState state)
@@ -116,6 +137,11 @@ public class SkyController : MonoBehaviour
         curlStrength = state.curl;
         hazeDistance = state.haze;
         cloudBrightness = state.brightness;
+        cloudBottom = state.bottom;
+        cloudTop = state.top;
+        rainAmount = state.rain;
+        lightning = state.lightning;
+        weatherScale = state.scale;
     }
 
     // Starts a blend when the preset changes. The sliders stay free to edit after the blend finishes.
@@ -167,6 +193,8 @@ public class SkyController : MonoBehaviour
     static readonly int DebugLutsId = Shader.PropertyToID("_DebugLUTs");
     static readonly int AerialDistanceId = Shader.PropertyToID("_AerialDistance");
     static readonly int TypeBiasId = Shader.PropertyToID("_CloudTypeBias");
+    static readonly int RainId = Shader.PropertyToID("_RainAmount");
+    static readonly int EvolveTimeId = Shader.PropertyToID("_CloudEvolveTime");
     static readonly int StylizedId = Shader.PropertyToID("_CloudStylized");
     static readonly int OvercastId = Shader.PropertyToID("_SkyOvercast");
     static readonly int MoonDirId = Shader.PropertyToID("_SkyMoonDir");
@@ -243,6 +271,8 @@ public class SkyController : MonoBehaviour
         Shader.SetGlobalMatrix(StarMatrixId, starMatrix);
         Shader.SetGlobalVector(CloudLightDirId, cloudLightDir);
         Shader.SetGlobalVector(CloudLightColorId, cloudLightColor);
+        // Lightning lights the clouds from inside: a brief, bluish-white boost of their ambient light
+        cloudAmbient += new Vector3(0.75f, 0.8f, 1f) * (LightningFlash() * 0.25f * sunIntensity);
         Shader.SetGlobalVector(CloudAmbientId, cloudAmbient);
         Shader.SetGlobalFloat(CoverageId, coverage);
         Shader.SetGlobalVector(WindId, windDirection.normalized * windSpeed);
@@ -255,14 +285,47 @@ public class SkyController : MonoBehaviour
         Shader.SetGlobalFloat(DebugLutsId, debugLuts ? 1f : 0f);
         Shader.SetGlobalFloat(AerialDistanceId, Mathf.Max(hazeDistance, 0f));
         Shader.SetGlobalFloat(TypeBiasId, cloudTypeBias);
+        Shader.SetGlobalFloat(RainId, rainAmount);
         Shader.SetGlobalFloat(StylizedId, stylizedClouds ? 1f : 0f);
         // Darker clouds mean heavier weather: brightness 1 -> clear sky, 0.25 (Storm) -> fully overcast sky
         Shader.SetGlobalFloat(OvercastId, Mathf.Clamp01((1f - cloudBrightness) / 0.75f));
         // One clock for the fragment shader and the weather-map compute, so the baked map and the cloud noise
         // scroll together. Outside Play mode Time.time does not advance, so use the real-time clock instead.
+        float previousSkyTime = skyTime;
         if (!freezeClouds)
             skyTime = Application.isPlaying ? Time.time : (float)(Time.realtimeSinceStartupAsDouble % 3600.0);
         Shader.SetGlobalFloat(SkyTimeId, skyTime);
+        // Advance the evolution clock by the elapsed sky time; restart it after a jump (entering Play mode, wrap-around)
+        float elapsed = skyTime - previousSkyTime;
+        evolveTime = elapsed >= 0f && elapsed < 1f ? evolveTime + elapsed * evolutionSpeed : skyTime * evolutionSpeed;
+        Shader.SetGlobalFloat(EvolveTimeId, evolveTime);
+    }
+
+    float nextStrike = 2f;
+    float strikeTime = -10f;
+
+    /// <summary>Makes the next frame a lightning strike (when Lightning is above 0), e.g. for a scripted demo</summary>
+    public void TriggerLightning() => nextStrike = 0f;
+
+    // 0..1 brightness of the current lightning flash (Play mode only). A strike every few seconds, each a quick
+    // double pulse like a real return stroke and its re-strike.
+    float LightningFlash()
+    {
+        if (!Application.isPlaying || lightning <= 0.01f)
+            return 0f;
+        float now = Time.time;
+        if (now >= nextStrike)
+        {
+            strikeTime = now;
+            nextStrike = now + Random.Range(3f, 10f) / Mathf.Max(lightning, 0.1f);
+        }
+        float t = now - strikeTime;
+        if (t > 0.6f)
+            return 0f;
+        float flash = Mathf.Exp(-t * 18f);
+        if (t > 0.15f)
+            flash = Mathf.Max(flash, 0.8f * Mathf.Exp(-(t - 0.15f) * 14f));
+        return flash * lightning;
     }
 
     // 0 below the horizon, 1 a few degrees above it

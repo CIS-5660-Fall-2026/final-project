@@ -16,11 +16,11 @@ Shader "Skyward/SkyAndClouds"
     Properties
     {
         _SkySteps ("Sky Steps (no LUT)", Range(8, 32)) = 16
-        _CloudSteps ("Cloud Steps", Range(16, 128)) = 48
-        _LightSteps ("Cloud Light Steps", Range(2, 8)) = 4
+        _CloudSteps ("Cloud Steps", Range(16, 128)) = 64
+        _LightSteps ("Cloud Light Steps", Range(2, 8)) = 6
         _CloudExtinction ("Cloud Extinction (1/m)", Range(0.001, 0.1)) = 0.02
         _BaseScale ("Cloud Base Noise Scale (m)", Float) = 9000
-        _DetailScale ("Cloud Detail Noise Scale (m)", Float) = 1500
+        _DetailScale ("Cloud Detail Noise Scale (m)", Float) = 1000
 
         [Header(Optimizations)]
         [Toggle(_SKY_LUT)] _SkyLut ("Use Atmosphere LUTs", Float) = 0
@@ -220,7 +220,15 @@ Shader "Skyward/SkyAndClouds"
 
                 #if defined(_CLOUDS_LOWRES)
                     // Marched at reduced resolution without depth, so bilinear upsampling is safe (see SkyLUT.compute)
-                    float4 clouds = SAMPLE_TEXTURE2D_LOD(_CloudLowResTex, sampler_LinearClamp, uv, 0);
+                    // Small tent filter: four bilinear taps half a low-res texel apart, so a single noisy low-res
+                    // pixel no longer upscales into a hard 2x2 dot
+                    float2 lowResSize;
+                    _CloudLowResTex.GetDimensions(lowResSize.x, lowResSize.y);
+                    float2 o = 0.5 / lowResSize;
+                    float4 clouds = 0.25 * (SAMPLE_TEXTURE2D_LOD(_CloudLowResTex, sampler_LinearClamp, uv + float2(-o.x, -o.y), 0)
+                                          + SAMPLE_TEXTURE2D_LOD(_CloudLowResTex, sampler_LinearClamp, uv + float2( o.x, -o.y), 0)
+                                          + SAMPLE_TEXTURE2D_LOD(_CloudLowResTex, sampler_LinearClamp, uv + float2(-o.x,  o.y), 0)
+                                          + SAMPLE_TEXTURE2D_LOD(_CloudLowResTex, sampler_LinearClamp, uv + float2( o.x,  o.y), 0));
                 #else
                     float4 clouds = MarchClouds(ro, rd, planetCenter, BlueNoise((uint2)input.positionCS.xy));
                 #endif
@@ -228,7 +236,12 @@ Shader "Skyward/SkyAndClouds"
                     // The fade only applies to the atmosphere in front of the clouds: anything beyond the atmosphere
                     // is always behind the clouds, so it is blocked by their full transmittance (no stars through
                     // distant clouds).
-                    float fade = exp(-CloudEntryDistance(ro, rd) * 3e-5);
+                    // The fade follows the weather's haze distance (clouds stay visible ~3x farther than the ground,
+                    // being above most of the haze): in a storm (4 km visibility) distant clouds dissolve into the
+                    // murk as they would in reality, which also hides the sparse sampling of thin clouds near the
+                    // horizon that showed as flickering speckles. Clear weather keeps the original 33 km fade.
+                    float fadeRate = _AerialDistance > 0.0 ? max(3e-5, 1.0 / (3.0 * _AerialDistance)) : 3e-5;
+                    float fade = exp(-CloudEntryDistance(ro, rd) * fadeRate);
                     color = sky * lerp(1.0, clouds.a, fade) + clouds.rgb * fade + space * clouds.a;
                 }
             #if defined(_SKY_LUT)

@@ -278,8 +278,11 @@ public class SkyProfilerHUD : MonoBehaviour
         controller.cloudTypeBias = Slider($"Cloud type bias {controller.cloudTypeBias:+0.00;-0.00}", controller.cloudTypeBias, -1f, 1f);
         controller.windSpeed = Slider($"Wind speed {controller.windSpeed:F0} m/s", controller.windSpeed, 0f, 60f);
         controller.weatherScale = Slider($"Cloud region size {controller.weatherScale / 1000f:F1} km", controller.weatherScale, 4000f, 30000f);
+        controller.evolutionSpeed = Slider($"Cloud evolution {controller.evolutionSpeed:F2}x", controller.evolutionSpeed, 0f, 2f);
         controller.curlStrength = Slider($"Curl strength {controller.curlStrength:F2}", controller.curlStrength, 0f, 1f);
         controller.cloudBrightness = Slider($"Cloud brightness {controller.cloudBrightness:F2}", controller.cloudBrightness, 0.1f, 1f);
+        controller.rainAmount = Slider($"Rain shafts {controller.rainAmount:F2}", controller.rainAmount, 0f, 1f);
+        controller.lightning = Slider($"Lightning {controller.lightning:F2}", controller.lightning, 0f, 1f);
         controller.hazeDistance = Slider($"Haze distance {controller.hazeDistance / 1000f:F1} km", controller.hazeDistance, 0f, 30000f);
         controller.stylizedClouds = GUILayout.Toggle(controller.stylizedClouds, " Stylized (toon) clouds");
         controller.freezeClouds = GUILayout.Toggle(controller.freezeClouds, " Freeze clouds");

@@ -123,19 +123,19 @@ Material:
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _CloudExtinction: 0.02
-    - _CloudSteps: 48
+    - _CloudSteps: 64
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
     - _DetailNormalMapScale: 1
-    - _DetailScale: 1500
+    - _DetailScale: 1000
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _EnvironmentReflections: 1
     - _GlossMapScale: 0
     - _Glossiness: 0
     - _GlossyReflections: 0
-    - _LightSteps: 4
+    - _LightSteps: 6
     - _LowResClouds: 1
     - _Metallic: 0
     - _OcclusionStrength: 1

@@ -205,7 +205,7 @@ void WeatherMapBake(uint3 id : SV_DispatchThreadID)
 
     float2 uv = (id.xy + 0.5) / size;
     float2 xz = _WeatherOrigin.xy + (uv - 0.5) * _WeatherOrigin.z;
-    _WeatherMapOut[id.xy] = float4(WeatherMapProcedural(xz, _SkyTime, _CloudWind, _CloudCoverage, _WeatherScale, _CloudCurl, _CloudTypeBias), 1.0);
+    _WeatherMapOut[id.xy] = float4(WeatherMapProcedural(xz, _SkyTime, _CloudWind, _CloudCoverage, _WeatherScale, _CloudCurl, _CloudTypeBias, _CloudEvolveTime), 1.0);
 }
 
 // -------------------------------------------------------------------------------------

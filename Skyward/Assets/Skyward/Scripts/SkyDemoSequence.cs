@@ -4,8 +4,9 @@ using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// Scripted demo for the final video (Play mode). Start screen recording, press "Play demo" in the HUD, stop when
-/// the caption says the demo is over. Five segments, each opened by a caption in the bottom-left corner:
-///   1. Sunset flythrough   2. Day-night cycle   3. Weather presets   4. Physically based vs toon   5. Optimizations
+/// the caption says the demo is over. Six segments, each opened by a caption in the bottom-left corner:
+///   1. Sunset flythrough   2. Day-night cycle   3. Cloud detail   4. Weather presets (incl. Storm with lightning
+///   and Thunderhead)   5. Physically based vs toon   6. Optimizations
 /// The panel is hidden except in the optimization segment, where the GPU timings are the point. Every setting the
 /// demo touches, including the material's optimization keywords, is restored at the end or when it is stopped.
 /// </summary>
@@ -108,24 +109,48 @@ public class SkyDemoSequence : MonoBehaviour
         yield return new WaitForSeconds(24f / Mathf.Max(dayNightSpeed, 0.01f));
         controller.animateTime = false;
 
-        // 3. Weather presets, blending over 6 s each
+        // 3. Cloud detail: billowy cumulus tops (the post-critique improvement)
+        Caption = "Cumulus tops: Worley fBm billows that shadow each other";
+        controller.timeOfDay = 11f;
+        yield return SetWeather(SkyController.WeatherPreset.Cloudy, instant: true);
+        SetCamera(CameraFlythrough.Mode.Pan, 2f);
+        yield return new WaitForSeconds(14f);
+
+        // 4. Weather presets, blending over 6 s each. Storm is held longer with two scripted lightning strikes,
+        // so the recording never misses one.
         SetCamera(CameraFlythrough.Mode.Pan, 3f);
         controller.timeOfDay = 13f;
         controller.presetTransitionSeconds = 6f;
         yield return SetWeather(SkyController.WeatherPreset.Clear, instant: true);
-        foreach (SkyController.WeatherPreset preset in new[]
-                 {
-                     SkyController.WeatherPreset.Clear, SkyController.WeatherPreset.Cloudy,
-                     SkyController.WeatherPreset.Overcast, SkyController.WeatherPreset.Storm,
-                     SkyController.WeatherPreset.Clear,
-                 })
+        var stops = new (SkyController.WeatherPreset preset, string caption, float hold)[]
         {
-            Caption = $"Weather preset: {preset}";
-            yield return SetWeather(preset, instant: false);
-            yield return new WaitForSeconds(9f);
+            (SkyController.WeatherPreset.Clear,       "Weather: Clear", 7f),
+            (SkyController.WeatherPreset.Cloudy,      "Weather: Cloudy (broken cumulus)", 9f),
+            (SkyController.WeatherPreset.Overcast,    "Weather: Overcast (low stratocumulus deck)", 9f),
+            (SkyController.WeatherPreset.Storm,       "Weather: Storm (low dark base, rain curtains, lightning)", 16f),
+            (SkyController.WeatherPreset.Thunderhead, "Weather: Thunderhead (towering cell with an anvil and rain shaft)", 12f),
+            (SkyController.WeatherPreset.Cloudy,      "Weather: back to Cloudy", 7f),
+        };
+        foreach (var stop in stops)
+        {
+            Caption = stop.caption;
+            yield return SetWeather(stop.preset, instant: false);
+            if (stop.preset == SkyController.WeatherPreset.Storm)
+            {
+                // Wait for the 6 s blend so the storm (and its lightning setting) is fully in, then strike twice
+                yield return new WaitForSeconds(7f);
+                controller.TriggerLightning();
+                yield return new WaitForSeconds(5f);
+                controller.TriggerLightning();
+                yield return new WaitForSeconds(stop.hold - 12f);
+            }
+            else
+            {
+                yield return new WaitForSeconds(stop.hold);
+            }
         }
 
-        // 4. Same density field, two lighting models
+        // 5. Same density field, two lighting models
         Caption = "Physically based clouds";
         controller.timeOfDay = 15.5f;
         yield return SetWeather(SkyController.WeatherPreset.Cloudy, instant: true);
@@ -141,7 +166,7 @@ public class SkyDemoSequence : MonoBehaviour
             yield return new WaitForSeconds(4f);
         }
 
-        // 5. Optimizations: switch each one off and watch the GPU frame time climb
+        // 6. Optimizations: switch each one off and watch the GPU frame time climb
         controller.timeOfDay = 13f;
         controller.freezeClouds = true;
         SetPanel(true);

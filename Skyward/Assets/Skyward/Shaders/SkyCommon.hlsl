@@ -170,10 +170,12 @@ float2 CurlNoise2D(float2 p, float t)
 }
 
 // x = coverage, y = cloud type (0 stratus -> 1 cumulonimbus), z = density multiplier input
-float3 WeatherMapProcedural(float2 xz, float time, float2 wind, float coverageSlider, float scale, float curlStrength, float typeBias)
+// time drives the wind; evolveTime (a separate clock, scaled by SkyController's evolution speed) drives how
+// cloud regions form and dissolve
+float3 WeatherMapProcedural(float2 xz, float time, float2 wind, float coverageSlider, float scale, float curlStrength, float typeBias, float evolveTime)
 {
     float2 uv = (xz - wind * time) / scale;
-    float evolve = time * 0.01;
+    float evolve = evolveTime * 0.01;
 
     // Two octaves of low-frequency curl noise warp the coverage field, so cloud regions curl and roll over time
     float2 curl = CurlNoise2D(uv * 0.5 + 11.7, evolve * 2.0) + 0.5 * CurlNoise2D(uv * 1.1 - 4.3, evolve * 3.0);
@@ -183,7 +185,13 @@ float3 WeatherMapProcedural(float2 xz, float time, float2 wind, float coverageSl
     // ramp makes cloudy regions reach full coverage quickly, so low coverage gives fewer but full-sized
     // cloud clusters instead of tiny round puffs.
     float w = saturate((PerlinFbm(float3(uv, evolve), 4) - 0.3) / 0.4);
-    float coverage = saturate((w - (1.0 - coverageSlider)) * 4.0);
+    // The ramp is steep at low coverage (few, full-sized clusters instead of tiny puffs) and at high coverage
+    // (a closed deck), but gentle around the middle: there a steep ramp split the sky into ~10 km blocks that were
+    // either completely full or empty, while real broken-cumulus skies spread clouds fairly evenly. Partial
+    // coverage lets the shape noise break a region into many separate clouds.
+    // Only for low cloud types: storms need big, solid cells, so a tall type bias keeps the steep ramp
+    float midCoverage = saturate(1.0 - abs(coverageSlider - 0.68) / 0.22) * (1.0 - saturate(typeBias * 1.5));
+    float coverage = saturate((w - (1.0 - coverageSlider)) * lerp(4.0, 1.8, midCoverage));
     float type = saturate(GradientNoise(float3(uv * 0.35 + 7.3, evolve * 0.5)) + 0.5 + typeBias);
     // Low-frequency density variation, so some cloud regions are thick and dark and others thin and bright
     float density = PerlinFbm(float3(uv * 0.6 - 3.1, evolve * 0.7 + 5.0), 2);

@@ -38,7 +38,7 @@ public class SkyLUTRenderer : MonoBehaviour
     static readonly string[] MaterialFloats = { "_CloudSteps", "_LightSteps", "_CloudExtinction", "_BaseScale", "_DetailScale" };
     static readonly string[] MaterialTextures = { "_BaseNoise", "_DetailNoise", "_BlueNoise" };
     // Globals set by SkyController that the compute shader needs (besides the ones already copied below)
-    static readonly string[] GlobalFloats = { "_CloudBottom", "_CloudTop", "_CloudDensity", "_CloudStylized" };
+    static readonly string[] GlobalFloats = { "_CloudBottom", "_CloudTop", "_CloudDensity", "_CloudStylized", "_RainAmount" };
 
     // GPU timing markers per pass, read by SkyProfilerHUD (Unity's GPU profiler module does not show URP passes)
     public const string AtmosphereSamplerName = "Skyward Atmosphere LUTs";
@@ -74,6 +74,7 @@ public class SkyLUTRenderer : MonoBehaviour
     static readonly int WeatherScaleId = Shader.PropertyToID("_WeatherScale");
     static readonly int CurlId = Shader.PropertyToID("_CloudCurl");
     static readonly int TypeBiasId = Shader.PropertyToID("_CloudTypeBias");
+    static readonly int EvolveTimeId = Shader.PropertyToID("_CloudEvolveTime");
     static readonly int CloudLowResOutId = Shader.PropertyToID("_CloudLowResOut");
     static readonly int CloudLowResTexId = Shader.PropertyToID("_CloudLowResTex");
     static readonly int CloudTexSizeId = Shader.PropertyToID("_CloudTexSize");
@@ -152,6 +153,7 @@ public class SkyLUTRenderer : MonoBehaviour
         cmd.SetComputeFloatParam(lutCompute, CurlId, Shader.GetGlobalFloat(CurlId));
 
         cmd.SetComputeFloatParam(lutCompute, TypeBiasId, Shader.GetGlobalFloat(TypeBiasId));
+        cmd.SetComputeFloatParam(lutCompute, EvolveTimeId, Shader.GetGlobalFloat(EvolveTimeId));
 
         cmd.BeginSample(AtmosphereSampler);
         if (staticLutsDirty)
