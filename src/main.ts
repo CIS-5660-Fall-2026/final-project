@@ -3,7 +3,7 @@ import { Engine, Ticks, UiTicks } from './engine';
 import { Ground } from './ground';
 import { Segment } from './segment';
 import { Creature } from './creature';
-import { genElipse, genRectangle,genRock,spawnSegment } from './systems/limbgen';
+import { genElipse, genRectangle, genRock, spawnSegment } from './systems/limbgen';
 import { CreatureGenerator } from './creatures/creaturegen';
 
 async function main() {
@@ -60,11 +60,11 @@ class ExampleLevel implements UiTicks, Ticks {
 
   public update(dt: number) {
     if (this.engine.inputs.justPressed('1')) {
-      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(),genRectangle());
+      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(), genRectangle());
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('2')) {
-      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(),genElipse());
+      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(), genElipse());
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('3')) {

@@ -83,6 +83,52 @@ export function worldThinnest(seg: Segment): Vec2 {
   return l2w(seg, localThinnest);
 }
 
+export function localSupportPoint(shape: ColliderShape, dir: Vec2): Vec2 {
+  if (shape.type === 'circle') {
+    const len = Math.hypot(dir.x, dir.y) || 1;
+    return {
+      x: (dir.x / len) * shape.radius,
+      y: (dir.y / len) * shape.radius,
+    };
+  }
+
+  const vertices = shapeVertices(shape);
+
+  let maxDot = -Infinity;
+  for (const [x, y] of vertices) {
+    maxDot = Math.max(maxDot, x * dir.x + y * dir.y);
+  }
+
+  // Average vertices on the supporting edge.
+  const eps = 1e-6;
+  const points = vertices.filter(([x, y]) => maxDot - (x * dir.x + y * dir.y) < eps);
+
+  return {
+    x: points.reduce((s, p) => s + p[0], 0) / points.length,
+    y: points.reduce((s, p) => s + p[1], 0) / points.length,
+  };
+}
+
+export function worldSupportPoint(seg: Segment, dir: Vec2): Vec2 {
+  const angle = seg.rigidBody.rotation();
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+
+  // Rotate direction into local space.
+  const localDir = {
+    x: dir.x * c + dir.y * s,
+    y: -dir.x * s + dir.y * c,
+  };
+
+  const p = localSupportPoint(seg.shape, localDir);
+  const pos = seg.rigidBody.translation();
+
+  // Rotate support point back into world space.
+  return {
+    x: pos.x + p.x * c - p.y * s,
+    y: pos.y + p.x * s + p.y * c,
+  };
+}
 // - - - - --  -Helpers X- - - -
 
 function shapeVertices(shape: ColliderShape): V[] {

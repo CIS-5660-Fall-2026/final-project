@@ -57,7 +57,7 @@ export function genWeird(): ColliderShape {
   return shape;
 }
 
-export function genElipse() : ColliderShape {
+export function genElipse(): ColliderShape {
   //scale(catmulClark(randomRemove(catmulClark(startingShape(1),rand(0.2,0.6)),0.5),rand(0.2,0.6)),1., rand(0.2, 0.7));
   const s = pipe(
     startingShape(1),

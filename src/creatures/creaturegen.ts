@@ -5,7 +5,7 @@ import { linkSegments } from '../link';
 import { Vec2 } from '../physics';
 import { Segment } from '../segment';
 import { genRock } from '../systems/limbgen';
-import { boundingRadius } from './placement';
+import { boundingRadius, worldSupportPoint } from './placement';
 
 export class CreatureGenerator {
   constructor(private engine: Engine) {}
@@ -24,7 +24,7 @@ export class CreatureGenerator {
     for (let i = 0; i < N; i++) {
       const r = baseR * (1 - i * 0.04);
 
-      const shape : ColliderShape = genRock();
+      const shape: ColliderShape = genRock();
       const pos = prev ? this.nextPosition(prev, shape, spacing) : startPos;
 
       const seg = this.engine.add(
@@ -62,7 +62,7 @@ export class CreatureGenerator {
     };
   }
 
-  private connectAdjacent(a: Segment, b: Segment, spacing: number) {
+  private connectAdjacent(a: Segment, b: Segment, spacing = 1) {
     const posA = a.rigidBody.translation();
     const posB = b.rigidBody.translation();
 
@@ -76,17 +76,18 @@ export class CreatureGenerator {
       y: dy / distance,
     };
 
-    const rA = boundingRadius(a.shape) * spacing;
-    const rB = boundingRadius(b.shape) * spacing;
+    const pA = worldSupportPoint(a, dir);
+    const pB = worldSupportPoint(b, { x: -dir.x, y: -dir.y });
 
+    // Optionally inset the anchors toward their respective centers.
     const worldA = {
-      x: posA.x + dir.x * rA,
-      y: posA.y + dir.y * rA,
+      x: posA.x + (pA.x - posA.x) * spacing,
+      y: posA.y + (pA.y - posA.y) * spacing,
     };
 
     const worldB = {
-      x: posB.x - dir.x * rB,
-      y: posB.y - dir.y * rB,
+      x: posB.x + (pB.x - posB.x) * spacing,
+      y: posB.y + (pB.y - posB.y) * spacing,
     };
 
     linkSegments(this.engine, a, b, worldA, worldB);
