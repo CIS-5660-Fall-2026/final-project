@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
 mod spline;
+mod biome;
 use spline::SplinePlugin;
 
 mod terrain;

@@ -33,7 +33,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) is_front: bool) -> Fragment
     var out: FragmentOutput;
     let pos: vec4<f32> = in.world_position;
     
-    let elevation_line = elevation(pos.xyz, 5, 2.0);
+    let elevation_line = elevation(pos.xyz, 0.5, 2.0);
 
     out.color = vec4(0.0, elevation_line, 0.0, 1.0);
     return out;

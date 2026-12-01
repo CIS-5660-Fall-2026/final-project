@@ -1,9 +1,10 @@
 use bevy::mesh::VertexAttributeValues;
 use bevy::prelude::*;
-use noise_functions::*;
 use bevy::pbr::{ExtendedMaterial, MaterialExtension, MaterialPlugin};
 use bevy::render::render_resource::AsBindGroup;
 use bevy::shader::ShaderRef;
+
+use crate::biome::Mountain;
 
 use std::f32::consts::PI;
 
@@ -12,26 +13,24 @@ pub struct Ground;
 
 #[derive(Resource)]
 pub struct Terrain {
-    seed: i32,
-    freq: f32,
-    amp: f32,
-    subdivisions: u32,
+    noise: Mountain,
+    scale: f32,
+    subdivisions: u32
 }
 
 impl Default for Terrain {
     fn default() -> Self {
         Terrain {
-            seed: 10,
-            freq: 0.05,
-            amp: 6.0,
-            subdivisions: 64,
+            noise: Mountain::default(),
+            scale: 350.0,
+            subdivisions: 512,
         }
     }
 }
 
 impl Terrain {
     pub fn height_at(&self, x: f32, z: f32) -> f32 {
-        Perlin.seed(self.seed).frequency(self.freq).sample2([x, z]) * self.amp
+        self.noise.height(x, z)
     }
 }
 
@@ -55,7 +54,7 @@ fn generate_terrain(
     // Generate ground mesh
     let mut ground = Plane3d::default()
         .mesh()
-        .size(64.0, 64.0)
+        .size(terrain.scale, terrain.scale)
         .subdivisions(terrain.subdivisions)
         .build();
     if let Some(VertexAttributeValues::Float32x3(positions)) =
@@ -64,6 +63,12 @@ fn generate_terrain(
         for pos in positions.iter_mut() {
             pos[1] = terrain.height_at(pos[0], pos[2]);
         }
+
+        // DEBUG
+        let ys: Vec<f32> = positions.iter().map(|p| p[1]).collect();
+        println!("TERRAIN min {:?} max {:?}",
+         ys.iter().cloned().fold(f32::INFINITY, f32::min),
+         ys.iter().cloned().fold(f32::NEG_INFINITY, f32::max));
     }
     ground.compute_normals();
 
@@ -78,7 +83,7 @@ fn generate_terrain(
                 ..Default::default()
             }, 
             extension: TerrainExtMaterial {
-                height_scale: 1.0
+                height_scale: 2.0
             }
         })),
     ));
