@@ -184,3 +184,30 @@ export function localToWorld(body: RAPIER.RigidBody, p: Vec2): Vec2 {
   const s = Math.sin(angle);
   return { x: c * p.x - s * p.y + t.x, y: s * p.x + c * p.y + t.y };
 }
+
+//Helper functions
+export function sub(a: Vec2, b: Vec2):Vec2{
+  return {x:a.x-b.x, y:a.y-b.y};
+}
+export function add(a: Vec2, b: Vec2):Vec2{
+  return {x:a.x+b.x, y:a.y+b.y};
+}
+export function length(a:Vec2) :number{
+  return Math.sqrt(a.x*a.x+a.y*a.y);
+}
+export function sqrlength(a:Vec2):number{
+  return a.x*a.x+a.y*a.y;
+}
+export function dot(a:Vec2, b:Vec2):number{
+  return a.x*b.x + a.y*b.y;
+}
+export function mul(a:Vec2, m:number):Vec2{
+  return {x:a.x*m,y:a.y*m};
+}
+export function div(a:Vec2, m:number):Vec2{
+  return {x:a.x/m,y:a.y/m};
+}
+
+export function crosssign(a: Vec2, b:Vec2):number{
+  return a.x*b.y-a.y*b.x;
+}

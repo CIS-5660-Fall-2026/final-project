@@ -2,9 +2,8 @@ import type { Engine, Ticks } from '../engine';
 import type { Skeleton, TreeNode } from '../skeleton';
 import type { CreatureJoint } from '../creature';
 import type { Segment } from '../segment';
-import { localToWorld, type Vec2 } from '../physics';
-import { Vector3 } from 'three';
-
+import { localToWorld, type Vec2, add, sub, length, sqrlength, dot, div } from '../physics';
+import { clamp } from 'three/src/math/MathUtils.js';
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class IKSystem implements Ticks {
@@ -81,51 +80,62 @@ export class IKSystem implements Ticks {
     );
   }
 
-  private solve(chain: TreeNode[], target: Vec2) {
-    const n = chain.length;
-    if (n < 2) return;
-
-    // copy of all the world positions of the joints
-    const angles = chain.map((c) => c.segment.rigidBody.rotation());
-    const pivots: Vec2[] = chain.map((c, i) => (i === 0 ? { x: 0, y: 0 } : this.pivotWorld(c)));
-    const eff = localToWorld(chain[n - 1].segment.rigidBody, this.effectorLocal);
-
-    const rotateAbout = (v: Vec2, p: Vec2, c: number, s: number) => {
+  private rotateAbout(v: Vec2, p: Vec2, c: number, s: number){
       const dx = v.x - p.x;
       const dy = v.y - p.y;
       v.x = p.x + dx * c - dy * s;
       v.y = p.y + dx * s + dy * c;
     };
+  
+  //
+  private faceTarget(target : Vec2, root: Vec2, ee: Vec2) : number | null {
+    //shoulder
+    const r_target = sub(target,root);
+    const r_arm = sub(ee, root);
+    if(sqrlength(r_target) < 0.0001 || sqrlength(r_arm)<0.0001){
+      return null;
+    }
+    return Math.atan2(
+      -r_arm.x * r_target.y + r_arm.y * r_target.x,
+      dot(r_arm, r_target)
+    );
+  }
 
+  private solve(chain: TreeNode[], target: Vec2) {
+    const n = chain.length;
+    if (n < 2) return;
+
+    // copy of all the world positions of the joints
+    const jointworldoffset = chain.slice(1).map((c)=>c.segment.rigidBody.rotation());
+    const angles = chain.slice(1).map((c) => c.parentJoint?.flipped ? -c.parentJoint?.joint.angle : c.parentJoint?.joint.angle);
+    // angles.pop();//first one is aalways null
+    const eff = localToWorld(chain[n - 1].segment.rigidBody, this.effectorLocal);
+    const pivots: Vec2[] = chain.slice(1).map((c, i) => this.pivotWorld(c)).concat([eff]);    
+    //root pv1, angle1, pv2, angle2, pv3, angle3, .... eff
     // CCD
     for (let it = 0; it < this.iterations; it++) {
-      for (let i = n - 1; i >= 1; i--) {
+      for (let i = n - 2; i >= 0; i--) {
         const p = pivots[i];
-        const ex = eff.x - p.x, ey = eff.y - p.y;
-        const tx = target.x - p.x, ty = target.y - p.y;
-        if (ex * ex + ey * ey < 1e-12 || tx * tx + ty * ty < 1e-12) continue;
-
-        const delta = wrap(Math.atan2(ty, tx) - Math.atan2(ey, ex));
-        const c = Math.cos(delta), s = Math.sin(delta);
+        const newhead = this.faceTarget(target, p, pivots[n-1]) ?? 0;
+        const delta = 0.4 * newhead;
 
         // everything downstream of joint i rotates about it
-        for (let k = i; k < n; k++) {
-          angles[k] += delta;
-          if (k > i) rotateAbout(pivots[k], p, c, s);
+        const c = Math.cos(delta), s = Math.sin(delta);
+        angles[i] += delta;
+
+        for (let k = i + 1; k < n; k++) {
+          this.rotateAbout(pivots[k], p, c, s);
         }
-        rotateAbout(eff, p, c, s);
       }
-      if (Math.hypot(eff.x - target.x, eff.y - target.y) < this.tolerance) break;
+      if (Math.hypot(pivots[n-1].x - target.x, pivots[n-1].y - target.y) < this.tolerance) break;
     }
 
-    // convert world angles to joint angles
-    for (let i = 1; i < n; i++) {
-      const oj = chain[i].parentJoint!;
-      
-      const rel = oj.flipped ? angles[i] - angles[i - 1] : angles[i - 1] - angles[i];
+    for (let i = 0; i < n - 1; i++) {
+      const oj = chain[i + 1].parentJoint!;
+      const rel = oj.flipped ? -angles[i] : angles[i];
 
-      oj.joint.targetAngle = wrap(rel);
-    }
+      oj.joint.targetAngle = rel;
+}
   }
 
   private restoreTargets() {

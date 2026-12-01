@@ -57,7 +57,7 @@ export class Creature implements Ticks {
 
   // joint limits
   maxJointTorque = 5000.0;
-  maxRelAngVel = 3000.0;
+  maxRelAngVel = 40.0;
   bodyAngularDamping = 10.0;
 
   constructor(protected engine: Engine) {
