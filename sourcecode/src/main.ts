@@ -51,6 +51,69 @@ const defaultParams = {
   showFocus: false,
 };
 
+const BETTA_PRESET = {
+  mode: 'Image',
+  field: 'Curl',
+  seed: 256,
+  noiseScale: 4020,
+  octaves: 3,
+  alignFlow: true,
+  edgeThreshold: 0.05,
+  tensorRadius: 4,
+  brightnessDensity: 0.0,
+  photoColor: true,
+  subjectFocus: 0.45,
+  particleCount: 150000,
+  speed: 400,
+  alpha: 0.08,
+  style: 'Ink',
+  inkStrength: 3.0,
+  paperTexture: 0,
+  fade: 0,
+};
+
+const RED_BETTA_PRESET = {
+  mode: 'Image',
+  field: 'Curl',
+  seed: 557,
+  noiseScale: 2350,
+  octaves: 3,
+  alignFlow: true,
+  edgeThreshold: 0.05,
+  tensorRadius: 4,
+  brightnessDensity: 0.0,
+  photoColor: true,
+  subjectFocus: 1.0,
+  particleCount: 150000,
+  speed: 400,
+  alpha: 0.08,
+  style: 'Ink',
+  inkStrength: 3.0,
+  paperTexture: 0,
+  fade: 0,
+};
+
+const BUTTERFLY_PRESET = {
+  mode: 'Image',
+  field: 'Curl',
+  seed: 256,
+  noiseScale: 3080,
+  octaves: 3,
+  alignFlow: false,
+  edgeThreshold: 0.05,
+  tensorRadius: 1,
+  brightnessDensity: 1.0,
+  photoColor: true,
+  subjectFocus: 0.0,
+  particleCount: 48000,
+  speed: 400,
+  alpha: 0.08,
+  style: 'Ink',
+  inkStrength: 1.0,
+  paperTexture: 1,
+  fade: 0,
+};
+
 function main() {
   const stats = Stats();
   stats.setMode(0);
@@ -129,6 +192,15 @@ function main() {
       restart();
       guiControllers.forEach(c => c.updateDisplay());
     },
+    'Betta': () => {
+      loadPreset('presets/betta.jpg', BETTA_PRESET);
+    },
+    'Red Betta': () => {
+      loadPreset('presets/redbetta.jpg', RED_BETTA_PRESET);
+    },
+    'Butterfly': () => {
+      loadPreset('presets/butterfly.jpg', BUTTERFLY_PRESET);
+    },
   };
 
   function restart() {
@@ -177,6 +249,17 @@ function main() {
     imageInput.value = '';
   });
 
+  function loadPreset(src: string, params: Partial<typeof defaultParams>) {
+    const img = new Image();
+    img.onload = () => {
+      guide = new ImageGuide(img, IMAGE_MAX_SIZE);
+      Object.assign(controls, defaultParams, params);
+      restart();
+      guiControllers.forEach(c => c.updateDisplay());
+    };
+    img.src = src;
+  }
+
   const mouse: Mouse = {active: false, x: 0, y: 0, vx: 0, vy: 0, mode: MOUSE_DRAG, radius: 200, strength: 1.0};
   let mousePrevX = 0;
   let mousePrevY = 0;
@@ -213,6 +296,12 @@ function main() {
   gui.add(controls, 'Clear');
   gui.add(controls, 'Save PNG');
   gui.add(controls, 'Reset');
+
+  const presetFolder = gui.addFolder('Presets');
+  presetFolder.add(controls, 'Betta');
+  presetFolder.add(controls, 'Red Betta');
+  presetFolder.add(controls, 'Butterfly');
+  presetFolder.open();
 
   const fieldFolder = gui.addFolder('Field');
   guiControllers.push(
