@@ -160,7 +160,7 @@ export class CameraControl implements UiTicks {
 
     // Dead zone + nonlinear response
     const influence = (v: number) => {
-      const a = Math.max(0, (Math.abs(v) - 0.3) / 0.7);
+      const a = Math.max(0, (Math.abs(v) - 0.55) / 0.75);
       return Math.sign(v) * a * a;
     };
 
