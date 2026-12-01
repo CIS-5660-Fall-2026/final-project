@@ -23,13 +23,14 @@ export class CreatureGenerator {
     for (let i = 0; i < N; i++) {
       const r = baseR * (1 - i * 0.04);
 
-      const pos = prev ? this.nextPosition(prev, { type: 'circle', radius: r }, spacing) : startPos;
+      const shape : ColliderShape = { type: 'circle', radius: r };
+      const pos = prev ? this.nextPosition(prev, shape, spacing) : startPos;
 
       const seg = this.engine.add(
         new Segment(this.engine, {
           x: pos.x,
           y: pos.y,
-          shape: { type: 'circle', radius: r },
+          shape: shape,
           color: gradientRGB(i / (N - 1), paletteStart, paletteEnd),
           density: 1,
         }),
