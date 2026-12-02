@@ -17,7 +17,7 @@ export interface SegmentTraits {
   roundness: variable; // generally if the collidershape is more rectangular or more round (0-1)
   grunge: variable; // how noisy it could be (0-1)
   symmetry: variable; // how even it could be (0-1)
-  damage: variable; // how damaged it looks (0-1)
+  warp: variable; // low-frequency wavy displacement; higher means higher frequency (0-1)
 }
 
 export interface ResolvedSegmentTraits {
@@ -26,7 +26,7 @@ export interface ResolvedSegmentTraits {
   roundness: number;
   grunge: number;
   symmetry: number;
-  damage: number;
+  warp: number;
 }
 
 export const DEFAULT_SEGMENT_TRAITS: SegmentTraits = {
@@ -35,7 +35,7 @@ export const DEFAULT_SEGMENT_TRAITS: SegmentTraits = {
   roundness: 0.7,
   grunge: 0.15,
   symmetry: 0.85,
-  damage: 0,
+  warp: 0,
 };
 
 /**
@@ -53,7 +53,7 @@ export function resolveSegmentTraits(
     roundness: sampleUnit(merged.roundness, rng),
     grunge: sampleUnit(merged.grunge, rng),
     symmetry: sampleUnit(merged.symmetry, rng),
-    damage: sampleUnit(merged.damage, rng),
+    warp: sampleUnit(merged.warp, rng),
   };
 }
 

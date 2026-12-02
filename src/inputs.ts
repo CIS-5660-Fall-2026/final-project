@@ -109,7 +109,7 @@ export class Gui {
     roundness: 0.6,
     grunge: 0.25,
     symmetry: 0.8,
-    damage: 0.2,
+    warp: 0.2,
   };
   readonly gui = new GUI();
   constructor(private engine: Engine) {
@@ -147,7 +147,7 @@ export class Gui {
     fseg.add(this.segmentTraits, 'roundness', 0, 1, 0.01);
     fseg.add(this.segmentTraits, 'grunge', 0, 1, 0.01);
     fseg.add(this.segmentTraits, 'symmetry', 0, 1, 0.01);
-    fseg.add(this.segmentTraits, 'damage', 0, 1, 0.01);
+    fseg.add(this.segmentTraits, 'warp', 0, 1, 0.01);
   }
 }
 

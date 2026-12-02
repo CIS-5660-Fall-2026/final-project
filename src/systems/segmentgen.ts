@@ -47,7 +47,7 @@ export const SEGMENT_PRESETS = {
     roundness: uniform(0.2, 0.65),
     grunge: uniform(0.45, 0.85),
     symmetry: uniform(0.15, 0.6),
-    damage: odds(0.45, uniform(0.15, 0.55), 0),
+    warp: odds(0.45, uniform(0.15, 0.55), 0),
   },
   pebble: {
     size: uniform(0.5, 1.0),
@@ -55,7 +55,7 @@ export const SEGMENT_PRESETS = {
     roundness: uniform(0.75, 1.0),
     grunge: uniform(0.1, 0.3),
     symmetry: uniform(0.55, 0.9),
-    damage: 0,
+    warp: 0,
   },
   ellipse: {
     size: uniform(0.8, 1.25),
@@ -63,7 +63,7 @@ export const SEGMENT_PRESETS = {
     roundness: uniform(0.8, 1.0),
     grunge: uniform(0.05, 0.25),
     symmetry: uniform(0.65, 0.95),
-    damage: 0,
+    warp: 0,
   },
   rect: {
     size: uniform(0.7, 1.3),
@@ -71,7 +71,7 @@ export const SEGMENT_PRESETS = {
     roundness: 0,
     grunge: 0,
     symmetry: 1,
-    damage: 0,
+    warp: 0,
   },
   circle: {
     size: uniform(0.5, 1.3),
@@ -79,7 +79,7 @@ export const SEGMENT_PRESETS = {
     roundness: 1,
     grunge: 0,
     symmetry: 1,
-    damage: 0,
+    warp: 0,
   },
   brick: {
     size: uniform(0.8, 1.2),
@@ -87,7 +87,7 @@ export const SEGMENT_PRESETS = {
     roundness: uniform(0.0, 0.18),
     grunge: uniform(0.15, 0.4),
     symmetry: uniform(0.7, 0.95),
-    damage: odds(0.6, uniform(0.2, 0.65), 0),
+    warp: odds(0.35, uniform(0.1, 0.35), 0),
   },
   bone: {
     size: uniform(0.85, 1.35),
@@ -95,7 +95,7 @@ export const SEGMENT_PRESETS = {
     roundness: uniform(0.5, 0.85),
     grunge: uniform(0.05, 0.22),
     symmetry: uniform(0.6, 0.9),
-    damage: odds(0.2, uniform(0.1, 0.35), 0),
+    warp: odds(0.3, uniform(0.1, 0.4), 0),
   },
   shard: {
     size: uniform(0.65, 1.2),
@@ -103,7 +103,7 @@ export const SEGMENT_PRESETS = {
     roundness: uniform(0.0, 0.15),
     grunge: uniform(0.5, 0.9),
     symmetry: uniform(0.0, 0.35),
-    damage: uniform(0.4, 0.85),
+    warp: uniform(0.2, 0.65),
   },
   weird: {
     size: uniform(0.7, 1.4),
@@ -111,7 +111,7 @@ export const SEGMENT_PRESETS = {
     roundness: uniform(0, 1),
     grunge: skew(0.2, 1.0, 0.7),
     symmetry: uniform(0, 0.5),
-    damage: odds(0.5, uniform(0.25, 0.9), 0),
+    warp: uniform(0.3, 1.0),
   },
 } satisfies Record<string, SegmentTraits>;
 
@@ -241,8 +241,54 @@ export function applySymmetryWarp(
 }
 
 /**
- * Applies multi-octave radial noise, micro-roughness, and optional angular faceting.
- * Noise smoothly respects `symmetry` by blending quadrant-mirrored and free noise.
+ * Applies low-frequency, wavy radial displacement.
+ * Higher `warp` increases the wave frequency (and gently scales amplitude).
+ */
+export function applyWarp(
+  profile: PolarPoint[],
+  warp: number,
+  symmetry: number,
+  rng: Rng = Math.random,
+): PolarPoint[] {
+  const w = clamp(warp, 0, 1);
+  if (w <= 0.005) return profile;
+
+  const sym = clamp(symmetry, 0, 1);
+  const freqFloat = lerp(2.0, 6.0, w);
+  const kLow = Math.floor(freqFloat);
+  const kHigh = Math.ceil(freqFloat);
+  const frac = freqFloat - kLow;
+
+  const p1 = rng() * TAU;
+  const p2 = rng() * TAU;
+  const amp = lerp(0.1, 0.28, Math.pow(w, 0.7));
+
+  const mLow = Math.max(1, Math.round(freqFloat * 0.5));
+  const mHigh = mLow + 1;
+  const s1 = rng() < 0.5 ? -1 : 1;
+  const s2 = rng() < 0.5 ? -1 : 1;
+
+  return profile.map(({ theta, r }) => {
+    const waveAsymPrimary =
+      (1 - frac) * Math.sin(kLow * theta + p1) + frac * Math.sin(kHigh * theta + p1);
+    const waveAsymSecondary = 0.45 * Math.sin((kLow + 1) * theta + p2);
+    const waveAsym = waveAsymPrimary + waveAsymSecondary;
+
+    const thetaQuad = Math.atan2(Math.abs(Math.sin(theta)), Math.abs(Math.cos(theta)));
+    const waveSym =
+      s1 * ((1 - frac) * Math.cos(2 * mLow * thetaQuad) + frac * Math.cos(2 * mHigh * thetaQuad)) +
+      0.4 * s2 * Math.cos(2 * (mLow + 1) * thetaQuad);
+
+    const wave = lerp(waveAsym, waveSym, sym * 0.85);
+    const mult = clamp(1 + wave * amp, 0.35, 1.75);
+    return { theta, r: r * mult };
+  });
+}
+
+/**
+ * Applies multi-octave radial noise and micro-roughness.
+ * Above `grunge = 0.6`, randomly erases vertices with increasing probability,
+ * never removing more than half of the original points.
  */
 export function applyGrunge(
   profile: PolarPoint[],
@@ -260,17 +306,17 @@ export function applyGrunge(
   // Even cosine harmonics over quadrant-folded angle are C^infinity smooth across axes
   const symOctaves = [2, 4, 6, 8].map((m) => ({
     m,
-    amp: ((rng() * 2 - 1) * 0.2 * g) / Math.sqrt(m),
+    amp: ((rng() * 2 - 1) * 0.13 * g) / Math.sqrt(m),
   }));
 
   const asymOctaves = [3, 5, 8, 13].map((k) => ({
     k,
     phase: rng() * TAU,
-    amp: ((rng() * 2 - 1) * 0.24 * g) / Math.sqrt(k * 0.5),
+    amp: ((rng() * 2 - 1) * 0.16 * g) / Math.sqrt(k * 0.5),
   }));
 
   // Quadrant-mirrored jitter lookup table (bucketed by quadrant angle)
-  const jitterAmp = Math.pow(g, 1.25) * lerp(0.18, 0.09, rness);
+  const jitterAmp = Math.pow(g, 1.4) * lerp(0.13, 0.06, rness);
   const symJitterBins = 10;
   const symJitterTable = Array.from({ length: symJitterBins }, () => (rng() * 2 - 1) * jitterAmp);
 
@@ -293,176 +339,32 @@ export function applyGrunge(
     const jAsym = (rng() * 2 - 1) * jitterAmp;
     const microJitter = lerp(jAsym, jSym, sym);
 
-    const mult = clamp(1 + harmonicNoise + microJitter, 0.35, 1.85);
+    const mult = clamp(1 + harmonicNoise + microJitter, 0.4, 1.75);
     return { theta, r: r * mult };
   });
 
-  // Angular faceting: drop intermediate vertices when grungy & low-to-mid roundness
-  const facetStrength = g * (1 - 0.65 * rness);
-  if (facetStrength > 0.12 && next.length > 10) {
-    const dropProb = clamp(facetStrength * 0.45, 0, 0.45);
-    const dropBins = 8;
-    const symDropTable = Array.from({ length: dropBins }, () => rng() < dropProb);
+  // Above grunge = 0.6, erase vertices at an increasingly random chance, up to half of original points
+  if (g > 0.6 && next.length > 4) {
+    const eraseT = clamp((g - 0.6) / 0.4, 0, 1);
+    const eraseProb = lerp(0.1, 0.85, eraseT);
+    const maxErased = Math.min(Math.floor(next.length * 0.5), next.length - 4);
 
-    const kept: PolarPoint[] = [];
-    for (let i = 0; i < next.length; i++) {
-      const p = next[i];
-      const thetaQuad = Math.atan2(Math.abs(Math.sin(p.theta)), Math.abs(Math.cos(p.theta)));
-      const qBin = Math.min(dropBins - 1, Math.floor((thetaQuad / (Math.PI * 0.5)) * dropBins));
-
-      const drop = sym > 0.65 ? symDropTable[qBin] : rng() < dropProb;
-      // Avoid dropping consecutive points or dropping below minimum vertex count
-      const prevKept = kept.length > 0 && kept[kept.length - 1] === next[i - 1];
-      if (!drop || !prevKept || next.length - (i + 1) + kept.length < 8) {
-        kept.push(p);
-      }
+    const order = next.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
     }
-    if (kept.length >= 6) next = kept;
+
+    const removed = new Set<number>();
+    for (const idx of order) {
+      if (removed.size >= maxErased) break;
+      if (rng() < eraseProb) removed.add(idx);
+    }
+
+    next = next.filter((_, i) => !removed.has(i));
   }
 
   return next;
-}
-
-/**
- * Carves localized damage features (concave V/U notches, cracks, and sheared planar cuts)
- * scaled by `damage` (0..1). Always preserves a positive inner radius so the polygon stays simple.
- */
-export function applyDamage(
-  profile: PolarPoint[],
-  damage: number,
-  roundness: number,
-  grunge: number,
-  rng: Rng = Math.random,
-): PolarPoint[] {
-  const dmg = clamp(damage, 0, 1);
-  if (dmg <= 0.005 || profile.length < 4) return profile;
-
-  const rness = clamp(roundness, 0, 1);
-  const g = clamp(grunge, 0, 1);
-  const minR = Math.min(...profile.map((p) => p.r)) * 0.25;
-  const eventCount = Math.max(1, Math.round(1 + dmg * 3.0 + (rng() - 0.5)));
-
-  let current = profile.map((p) => ({ ...p }));
-  const usedAngles: number[] = [];
-
-  for (let e = 0; e < eventCount; e++) {
-    // Pick an impact angle biased away from previous hits when possible
-    let thetaC = rng() * TAU;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const cand = rng() * TAU;
-      if (usedAngles.every((u) => Math.abs(wrapAngle(cand - u)) > 0.55)) {
-        thetaC = cand;
-        break;
-      }
-    }
-    usedAngles.push(thetaC);
-
-    const shearProb = lerp(0.55, 0.25, rness);
-    if (rng() < shearProb) {
-      current = applyShearCut(current, thetaC, dmg, g, minR, rng);
-    } else {
-      current = applyConcaveNotch(current, thetaC, dmg, rness, g, minR, rng);
-    }
-  }
-
-  return current;
-}
-
-function applyShearCut(
-  profile: PolarPoint[],
-  thetaC: number,
-  damage: number,
-  grunge: number,
-  minR: number,
-  rng: Rng,
-): PolarPoint[] {
-  const rAtHit = samplePolarRadius(profile, thetaC);
-  const cutFrac = clamp(lerp(0.12, 0.42, damage) * (0.7 + 0.55 * rng()), 0.08, 0.55);
-  const planeDist = Math.max(minR, rAtHit * (1 - cutFrac));
-  const jagAmp = rAtHit * (0.02 + 0.04 * grunge) * (0.4 + 0.6 * damage);
-
-  return profile.map(({ theta, r }) => {
-    const delta = wrapAngle(theta - thetaC);
-    const cosD = Math.cos(delta);
-    if (cosD <= 0.2) return { theta, r };
-
-    const maxAllowed = planeDist / cosD;
-    if (r > maxAllowed) {
-      const jagged = maxAllowed + (rng() * 2 - 1) * jagAmp;
-      return { theta, r: Math.max(minR, Math.min(r, jagged)) };
-    }
-    return { theta, r };
-  });
-}
-
-function applyConcaveNotch(
-  profile: PolarPoint[],
-  thetaC: number,
-  damage: number,
-  roundness: number,
-  grunge: number,
-  minR: number,
-  rng: Rng,
-): PolarPoint[] {
-  const halfW = lerp(0.14, 0.4, rng()) * lerp(0.75, 1.15, damage);
-  const depthFrac = clamp(lerp(0.16, 0.55, damage) * (0.7 + 0.5 * rng()), 0.1, 0.65);
-  const exponent = lerp(1.15, 0.65, roundness * 0.7);
-
-  // Inject crisp anchor vertices across the notch span
-  const anchors = [
-    normAngle(thetaC - halfW),
-    normAngle(thetaC - halfW * 0.45),
-    normAngle(thetaC),
-    normAngle(thetaC + halfW * 0.45),
-    normAngle(thetaC + halfW),
-  ];
-  const augmented = insertPolarSamples(profile, anchors);
-
-  return augmented.map(({ theta, r }) => {
-    const delta = Math.abs(wrapAngle(theta - thetaC));
-    if (delta >= halfW) return { theta, r };
-
-    const t = 1 - delta / halfW; // 0 at lip, 1 at center
-    const profileDepth = Math.pow(t, exponent);
-    const tooth = 1 + (rng() * 2 - 1) * (0.12 + 0.18 * grunge) * (1 - t * 0.3);
-    const carved = r * (1 - depthFrac * profileDepth * tooth);
-    return { theta, r: Math.max(minR, Math.max(r * 0.22, carved)) };
-  });
-}
-
-function samplePolarRadius(profile: PolarPoint[], theta: number): number {
-  const target = normAngle(theta);
-  const n = profile.length;
-  for (let i = 0; i < n; i++) {
-    const a = profile[i];
-    const b = profile[(i + 1) % n];
-    const aT = a.theta;
-    const bT = i + 1 < n ? b.theta : b.theta + TAU;
-    const tNorm = target < aT ? target + TAU : target;
-    if (tNorm >= aT && tNorm <= bT) {
-      const span = bT - aT;
-      if (span < 1e-6) return a.r;
-      const u = (tNorm - aT) / span;
-      return lerp(a.r, b.r, u);
-    }
-  }
-  return profile[0].r;
-}
-
-function insertPolarSamples(profile: PolarPoint[], newAngles: number[]): PolarPoint[] {
-  const out = profile.map((p) => ({ ...p }));
-  const minSep = 0.015;
-
-  for (const raw of newAngles) {
-    const theta = normAngle(raw);
-    const tooClose = out.some((p) => Math.abs(wrapAngle(p.theta - theta)) < minSep);
-    if (!tooClose) {
-      out.push({ theta, r: samplePolarRadius(out, theta) });
-    }
-  }
-
-  out.sort((a, b) => a.theta - b.theta);
-  return out;
 }
 
 /**
@@ -557,7 +459,7 @@ export function genSegmentWithTraits(
     allowPrimitives &&
     resolved.grunge <= 0.01 &&
     resolved.symmetry >= 0.99 &&
-    resolved.damage <= 0.01
+    resolved.warp <= 0.01
   ) {
     if (resolved.roundness >= 0.99 && resolved.thickness >= 0.98) {
       return {
@@ -575,8 +477,8 @@ export function genSegmentWithTraits(
 
   let profile = buildBaseContour(halfW, halfH, resolved.roundness, options.vertexCount ?? 36);
   profile = applySymmetryWarp(profile, resolved.symmetry, resolved.roundness, rng);
+  profile = applyWarp(profile, resolved.warp, resolved.symmetry, rng);
   profile = applyGrunge(profile, resolved.grunge, resolved.symmetry, resolved.roundness, rng);
-  profile = applyDamage(profile, resolved.damage, resolved.roundness, resolved.grunge, rng);
 
   const vertices = finalizePolygon(profile, resolved.size);
   return {
