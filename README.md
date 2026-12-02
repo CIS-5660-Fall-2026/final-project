@@ -79,9 +79,11 @@ The seed places everything in the pond.
 
 ## Post Mortem
 
-The goal was a paper world where origami flowers unfold as the camera gets close, with every shape made in code. This goal was met. The flowers are built from a crease pattern and open when the camera or the crane comes near, seeds and sliders give different ponds, and the paper shader shows fold lines, grain, and light through thin sheets.
+Overall the project went well and I met the main goals from my proposal. I wanted a fully procedural paper world where origami flowers unfold as the camera gets close. The flowers are built from a crease pattern and open when the camera or the crane comes near, seeds and sliders give different ponds, and the paper shader shows fold lines, grain, and light through thin sheets. I also got to most of my stretch goals, which were the day and night cycle, the paper sky, the trees, and the tilt shift.
 
-Two things changed along the way. The first plan was to fold each flower by turning its faces around the fold lines, but the bloom pattern does not fold like that, so the flowers use a small folding solver based on Origami Simulator. The first plan also had mountains made of paper ridges, and after feedback on Milestone 1 the ground became a pond. There is still only one type of flower. The crane is also modeled by hand from its crease pattern, and folding it with the same solver as the flowers would be the next step.
+Initially the plan was to fold each flower by turning its faces around the fold lines, but the bloom pattern does not fold like that, so the flowers use a small folding solver based on Origami Simulator. I was trying to avoid a solver, but it ended up being my favorite part because the flowers fold the way real paper does. The second pivot was the ground. My first version had mountains made of paper ridges, and after feedback on Milestone 1 I turned the ground into a pond. The pond gave me a reason to add ripples, koi, and lily pads, so I think the scene is better for it.
+
+The hardest model was the crane. It looked wrong until I went back to the traditional crease pattern and measured the points from it. It is still modeled by hand, and folding it with the same solver as the flowers would be the next step.
 
 ## References
 
