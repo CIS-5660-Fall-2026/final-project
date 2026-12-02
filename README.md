@@ -1,13 +1,11 @@
-# Final Project!
+# painterly, electric, jellyfish.
+
+<img width="720" height="405" alt="jellyfish_web_sm" src="https://github.com/user-attachments/assets/73f42a11-69be-4cff-b800-4b8d03cd3f79" />
 
 #### Introduction
-- What motivates your project?
-
 I want to explore stylization and rendering in Blender. I originally was going to do this project in Houdini, but after researching about Karma's renderer, I think Blender will be far better suited for the task.
 
 #### Goal
-- What do you intend to achieve with this project?
-
 A cinematic render of an underwater environment inspired by Outer Wilds with procedural jellyfish, but stylized as brush strokes in Blender. I want to focus more on the artistic side of things (I had originally wanted to make a brush strokes tool), while keeping most of the scene entirely procedural.
 
 #### Inspiration/reference:
@@ -23,8 +21,6 @@ https://www.artstation.com/artwork/KeL02r
 ![alt text](wildrobot2.gif)
 
 #### Specification:
-- Outline the main features of your project.
-
 1. procedural jellyfish
 2. brush stroke / texture 2d stylization
 3. stylized lightning animation in the core
@@ -53,8 +49,6 @@ Displacing glare: https://www.youtube.com/watch?v=abi3FUYLuDU
 
 
 #### Design:
-- How will your program fit together? Make a simple free-body diagram illustrating the pieces.
-
 blender brush stroke tool (both using and modifying for my own purposes) -> procedural jellyfish (with brush strokes for its ribbons) -> electricity bolts -> giant's deep core -> underwater cinematics -> create a final scene
 
 #### Timeline:
@@ -99,12 +93,13 @@ I also experimented with cloth simulation for brush strokes, which I plan to add
 
 
 
-## Final submission: procedural electricity + final composited underwater scene with multiple jellyfish (due 11/30)
-Time to polish! Spen this last week of your project using your generator to produce beautiful output. Add textures, tune parameters, play with colors, play with camera animation. Take the feedback from class critques and use it to take your project to the next level.
+## Final submission: procedural electricity + final composited jellyfish (due 11/30)
 
-Submission:
-- Push all your code / files to your repository
-- Come to class ready to present your finished project
-- Update your README with two sections 
-  - final results with images and a live demo if possible
-  - post mortem: how did your project go overall? Did you accomplish your goals? Did you have to pivot?
+<img width="720" height="405" alt="jellyfish_web_sm" src="https://github.com/user-attachments/assets/73f42a11-69be-4cff-b800-4b8d03cd3f79" />
+
+
+Before and after composition:
+
+<img width="1920" height="1080" alt="render1" src="https://github.com/user-attachments/assets/01499437-94e9-4180-af7b-43603c4dd8ac" />
+<img width="1920" height="1080" alt="render1_nocomp" src="https://github.com/user-attachments/assets/84bf9b71-9ca0-4c67-9d3c-8ec9e2294fd3" />
+
