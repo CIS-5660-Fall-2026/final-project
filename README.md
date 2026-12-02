@@ -21,8 +21,8 @@ Final Project**
     <td><img src="images/2.png" width="100%"></td>
   </tr>
   <tr>
-    <td><img src="images/3.png" width="100%"></td>
-    <td><img src="images/5.png" width="100%"></td>
+    <td><img src="images/7.png" width="100%"></td>
+    <td><img src="images/underbrush.png" width="100%"></td>
   </tr>
 </table>
 
@@ -42,17 +42,36 @@ The next step is to perform an erosion simulation on the terrain. We effectively
 
 # Terrain Rendering
 
-Heightfield information is then used throughout the other systems, including terrain rendering. Effectively the fragment shader gets passed an interpolated world position which can then be converted to a heightfield coordinate. With this, we can sample the heightfield and neighboring points to get slope information. With this the fragment shader can make decisions based on height and slope to determine which texture to sample for the terrain material. I.e. a low area with a gentle slope gets grass, whereas steeper areas get rock and higher up snow starts taking over.
+Heightfield information is then used throughout the other systems, including terrain rendering. Effectively the fragment shader gets passed an interpolated world position which can then be converted to a heightfield coordinate. With this, we can sample the heightfield and neighboring points to get slope information. With this the fragment shader can make decisions based on height and slope to determine which texture to sample for the terrain material. I.e. a low area with a gentle slope gets grass, whereas steeper areas get rock and higher up snow starts taking over. We also generate a heightmap texture for use later down the pipeline.
 
 ![](images/6.png)
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><img src="images/overhead.png" width="400"></td>
+    <td align="center"><img src="images/terrain_height.png" width="400"></td>
+  </tr>
+</table>
+</div>
 
 Another quick addition was distance haze, where the fragment shader color was multiplied by the environment map's color in that direction as distance increased, providing a simple hazy effect.
 
 # GPU-Based Asset Scattering
 
-In order to render a bunch of assets without manually placing them, a GPU-based asset scattering system was created. Basically, an asset could become marked as *"Scatterable"* and then associated with a ruleset for its spawning criteria. This includes things like how spaced out they need to be from one another, which heights it can spawn in, and what steepness levels it can spawn in. We calculate a grid that goes across the world bounds based on spacing requirements, and within each grid cell randomly generate a candidate point to be evaluated. The heightfield is then sampled at the candidate point to get information like the height and gradient, which is then evaluated by the scattered asset's rules to determine if the asset has a chance of spawning there. If it does, then an asset's spawning probability (density) is compared to a random number generated for that candidate point (threshold), and if it passes it will spawn (an instance is added to a global list of buffers to be consumed by the rendering pass later).
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><img src="images/scatter.png" width="1000"></td>
+    <td align="center"><img src="images/density_9.png" width="400"></td>
+  </tr>
+</table>
+</div>
+
+In order to render a bunch of assets without manually placing them, I implemented a version of Guerilla Game's GPU-based procedural asset placement system. Basically, an asset could become marked as *"Scatterable"* and then associated with a ruleset for its spawning criteria. This includes things like how spaced out they need to be from one another, which heights it can spawn in, and what steepness levels it can spawn in. We then generate a density map for each asset which is based off of a base noise function (Perlin in this case), and then samples the heighmap at each texel and calculates values based on the asset rules like height and slope ranges. We then calculate a local grid around the camera with dimensions according to the asset's specified spacing. For each cell in this grid, we jitter a random point within it, then sample the density map at that point. If the value there passes, we generate an instance at that point. (an instance is added to a global list of buffers to be consumed by the rendering pass later).
 
 ![](images/placement.png)
+
 
 For assets with potential enormous counts like grass, there is instead a local scattering that is performed where only a certain number of grid cells within a specified range of the camera performs this asset scattering logic. Since the asset scattering is deterministic, regardless of where the camera moves or comes back, the assets will be in the same place and orientation as the last time they were evaluated.
 
