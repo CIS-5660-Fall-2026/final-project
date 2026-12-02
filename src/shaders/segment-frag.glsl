@@ -6,14 +6,18 @@ varying vec2 vPos;
 
 const vec3 LIGHT_DIR = vec3(0.5, 0.8, 0.6);
 const float AMBIENT = 0.35;
+const float PERIM = 0.25;
+const float PERIM_THRESH = 0.45;
+
 
 float perlin_noise(vec3 p);
 void main() {
   vec3 n = normalize(vNormal);
   float diffuse = max(dot(n, normalize(LIGHT_DIR)), 0.0);
+  float per = max(dot(n, normalize(vec3(0.,0.,1.))), 0.0);
 
   float noise = perlin_noise(vec3(7.*vPos, 1.));
-  float lightIntensity = AMBIENT + (1.0 - AMBIENT) * step(0.2,diffuse + 0.1*noise);
+  float lightIntensity = AMBIENT - PERIM * step(per + 0.1*noise, PERIM_THRESH) + (1.0 - AMBIENT) * step(0.2,diffuse + 0.1*noise);
 
   gl_FragColor = vec4(uColor * lightIntensity, 1.0);
   #include <colorspace_fragment>
