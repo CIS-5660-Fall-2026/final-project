@@ -60,4 +60,30 @@ flowchart TD
 
 
 ### Milestone 1
-https://ziqiu-wang.github.io/final-project/
+
+For this milestone, I first started with a hard-coded demo floor just to get the movement, combat, and pickups working. Then, I wrote a random floor generator. I created procedural rooms and corridors for each floor by making random cuts across the 11x11 grid, with one-tile-thick walls placed in between. To join these rooms and corridors, I cut random openings in the walls to create a spanning tree, and a random leaf of the spanning tree was chosen as the exit room or corridor. The starting room containing the entrance was also randomly chosen from all spaces other than this exit room or corridor. To make the floor more interesting, I cut a few extra openings so that each room or corridor may be accessed through more than one passage.
+
+For the placement of monsters and doors, I put guards at all entrances to the exit room and also filled about 80% of the other openings with doors or slimes. For the placement of resources, I placed a free key in the starting room containing the entrance so that the player is not immediately blocked by doors when they spawn. Then I used a flood fill from the entrance to randomly put every potion and sword outside the free region (i.e. the area the player can reach from the entrance for free). I also placed extra slimes in corridors or next to the resources and put any extra keys far (at least 6 walking steps away) from the entrance or beyond the free region. Thus, this entire setup makes sure that there is usually some cost if the player wants to access any resource (except the free key). Just to get more variations, each potion or sword gets a random HP or attack upgrade, and each guard gets a random HP (all within some set ranges).
+
+Once I tested that the generator was working as expected, I started implementing the solver to check that the generated floors were beatable. Starting from the entrance, the solver performs a breadth-first flood fill to quickly run through all free empty tiles. Then, it uses depth-first search to try each decision point, starting a new recursive flood fill. Upon each move, the solver updates the game state's player position, HP, attack, number of keys, and which interactable tiles have been cleared. This last field uses a bitmask to represent all interactable tiles so that the state data is compressed; a cleared tile (represented by a 1 at the corresponding bit) will be treated as empty in the following moves. Visited states are recorded so that states that have been checked already will be skipped to save time and memory. The floor is kept (proven beatable) if the solver can reach the exit alive having picked up a potion and a picks up a sword.
+
+The live demo is [here](https://ziqiu-wang.github.io/final-project/). The user can generate a floor simply by entering a seed string. Player stats are shown above the board. A winning route found by the solver is also displayed below the board.
+
+I was essentially able to complete all tasks for Milestone 1 planned in the design doc, as well as most of Milestone 2 tasks, except for the WebGPU rendering part.
+
+
+### Milestone 2
+
+For this milestone, I focused on completing the rendering part so the board would look like a real game. Using WebGPU, I drew the floor tiles with `mota-js` sprite sheets and texture atlases (as planned in the design doc). To make the rendering efficient, I batched tiles using the same sprite sheet or texture. The player character faces the last direction the player moved, just like in the original game.
+
+### Final Submission
+
+I had completed all of my original goals by Milestone 2. You can try the generator live [here](https://ziqiu-wang.github.io/final-project/). Here is a short video showing the generation tool and a quick floor run:
+
+
+
+### Postmortem
+
+The project was challenging but very fun to work on. The most difficult parts were choosing the best algorithms and data structures for floor generation, tile placement, and the solver, as well as hand-tuning the various parameters and ranges for randomization so the generated floors are challenging, interesting, yet still beatable. Where should I place the slimes and swords so the floor doesn't feel boring, and what's the most efficient algorithm to place them? Figuring out answers to these kinds of questions took plenty of trial and error, plus a lot of research.
+
+I was able to accomplish all of my original goals, and I will continue to work on this project after this semester ends to bring it to the next level. There are many things I want to add to this project: animations, more puzzles and types of decision points (monsters, types of keys, types of pickups, and maybe even NPC's), floor import/export functionalities with a level editor, as well as a more efficient solver (even though this problem is NP-hard).
