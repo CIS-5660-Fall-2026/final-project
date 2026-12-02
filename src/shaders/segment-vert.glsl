@@ -1,7 +1,7 @@
 varying vec3 vNormal;
 varying vec2 vPos;
 
-const float STEPS = 4.0;
+const float STEPS = 5.0;
 const float blendperc = 0.65;
 
 mat3 rotZ(float a) {
