@@ -1,66 +1,122 @@
 # Final Project!
 
-This is it! The culmination of your procedural graphics experience this semester. For your final project, we'd like to give you the time and space to explore a topic of your choosing. You may choose any topic you please, so long as you vet the topic and scope with an instructor or TA. We've provided some suggestions below. The scope of your project should be roughly 1.5 homework assignments). To help structure your time, we're breaking down the project into 4 milestones:
+## Results
+
+[**Live Demo**](https://luke-kwon.com/final-project/)
+
+[**Presentation slides**](https://docs.google.com/presentation/d/1_nOZm0EPmx59XhQYgcm6HqfIdKMj7X267PKPTN8ft_k/edit?slide=id.h60096d96c813ddcc_0_790#slide=id.h60096d96c813ddcc_0_790)
+
+**Youtube Video (click on the image to watch):**
+
+[![Demo video](https://img.youtube.com/vi/jFitd-cZ_Ws/maxresdefault.jpg)](https://www.youtube.com/watch?v=jFitd-cZ_Ws)
 
 ## Project planning: Design Doc (due 11/4)
 Before submitting your first milestone, _you must get your project idea and scope approved by Rachel, Adam or a TA._
 
 ### Design Doc
-Start off by forking this repository. In your README, write a design doc to outline your project goals and implementation plan. It must include the following sections:
 
 #### Introduction
-- What motivates your project?
+I've always like the effects that volumetric rendering produces, and some of IQ and Maxime Heckel's shaders have inspired me to build on my star/nebula skybox and include a procedural aurora borealis, volumetric clouds, volumetric lighting, and a SDF landscape.
 
 #### Goal
-- What do you intend to achieve with this project?
+A visually compelling night skybox involving stars, aurora, volumetric clouds, volumetric lighting, and a SDF landscape.
 
-#### Inspiration/reference:
-- You must have some form of reference material for your final project. Your reference may be a research paper, a blog post, some artwork, a video, another class at Penn, etc.  
-- Include in your design doc links to and images of your reference material.
+#### Inspiration/reference: 
+- Aurora: https://www.shadertoy.com/view/XtGGRt
+- Clouds: https://www.shadertoy.com/view/XslGRr
+- Landscape: https://www.shadertoy.com/view/4ttSWf, https://www.shadertoy.com/view/MdX3Rr
 
 #### Specification:
-- Outline the main features of your project.
+- Procedural aurora borealis
+- Volumetric clouds (maybe physically based)
+- Some kind of volumetric lighting
+- Stretch: IG style cool SDF landscape + volumetric shadowmap
 
 #### Techniques:
-- What are the main technical/algorithmic tools you’ll be using? Give an overview, citing specific papers/articles.
+- Procedural skybox: https://www.shadertoy.com/view/XtGGRt
+- Volumetric rendering (clouds and lighting https://www.shadertoy.com/view/XslGRr, https://r3f.maximeheckel.com/solar)
+- SDF landscapes (https://www.shadertoy.com/view/4ttSWf, https://www.shadertoy.com/view/MdX3Rr)
 
 #### Design:
-- How will your program fit together? Make a simple free-body diagram illustrating the pieces.
+Stars and nebulae in the far background -> Clouds in front of the sun/moon -> A sun/moon producing volumetric lighting effects -> a SDF landscape drawn on the lower half of the scene.
 
 #### Timeline:
-- Create a week-by-week set of milestones for each person in your group. Make sure you explicitly outline what each group member's duties will be.
+- Week1: Porting in basecode from hw01
+- Week2: Volumetric clouds
+- Week3: Volumetric lighting
+- Stretch: IG style cool SDF landscape + volumetric shadowmap
 
-Submit your Design doc as usual via pull request against this repository.
-## Milestone 1: Implementation part 1 (due 11/11)
-Begin implementing your engine! Don't worry too much about polish or parameter tuning -- this week is about getting together the bulk of your generator implemented. By the end of the week, even if your visuals are crude, the majority of your generator's functionality should be done.
+# Milestone #1
 
-Put all your code in your forked repository.
+## Progress
+- Ported in code from the fireball homework to use as the base scene of the project
+- Changed camera controls based on the implementation from a former [WebGPU project](https://github.com/lukekwon98/WebGPU-Forward-Plus-and-Clustered-Deferred/tree/main)
+- Adjusted original fireball(comet)'s size and made it move across the screen
+- Added GUI elements for comet speed and comet scale
 
-Submission: Add a new section to your README titled: Milestone #1, which should include
-- written description of progress on your project goals. If you haven't hit all your goals, what's giving you trouble?
-- Examples of your generators output so far
-We'll check your repository for updates. No need to create a new pull request.
-## Milestone 2: Implementation part 2 (due 11/23)
-We're over halfway there! This week should be about fixing bugs and extending the core of your generator. Make sure by the end of this week _your generator works and is feature complete._ Any core engine features that don't make it in this week should be cut! Don't worry if you haven't managed to exactly hit your goals. We're more interested in seeing proof of your development effort than knowing your planned everything perfectly. 
+<img width="1725" height="892" alt="Screenshot 2026-11-11 at 7 32 56 PM" src="https://github.com/user-attachments/assets/7a77bb4d-2d21-43d4-9691-0467c800b1e4" />
 
-Put all your code in your forked repository.
+# Milestone 2
 
-Submission: Add a new section to your README titled: Milestone #3, which should include
-- written description of progress on your project goals. If you haven't hit all your goals, what did you have to cut and why? 
-- Detailed output from your generator, images, video, etc.
-We'll check your repository for updates. No need to create a new pull request.
+## Progress
 
-Come to class on the due date with a WORKING COPY of your project. We'll be spending time in class critiquing and reviewing your work so far.
+<img width="1728" height="912" alt="Screenshot 2026-11-23 at 12 17 46 PM" src="https://github.com/user-attachments/assets/bea69d5b-4780-4152-8c19-21b97053e135" />
+
+<img width="1728" height="915" alt="Screenshot 2026-11-23 at 12 16 50 PM" src="https://github.com/user-attachments/assets/48cf239f-360f-445d-8da7-5b0fb68b21d9" />
+
+<img width="1726" height="895" alt="Screenshot 2026-11-23 at 12 18 52 PM" src="https://github.com/user-attachments/assets/b8953968-02fa-4c5a-a410-b7b691d8eee7" />
+
+- Built a post-process rendering pipeline supporting HDR
+  - The skybox and comet render into a half-float render target, clouds render into their own target, and a final pass combines them onto the screen
+- Added ACES filmic and Reinhard tone mapping
+- Added a sun to the skybox shader with an exponential glow, controlled through spherical coordinates and color, intensity, size and glow sliders
+- Generated a noise texture for fast 3D value noise
+- Started the volumetric cloud pass following [Maxime Heckel's blog post](https://blog.maximeheckel.com/posts/real-time-cloudscapes-with-volumetric-raymarching/):
+  - Fixed-step volumetric raymarching through a sphere SDF, using negated SDF distance as density and front to back alpha accumulation
+  - FBM noise added to the density and animated over time to create a drifting cloud shape
 
 ## Final submission (due 11/30)
-Time to polish! Spen this last week of your project using your generator to produce beautiful output. Add textures, tune parameters, play with colors, play with camera animation. Take the feedback from class critques and use it to take your project to the next level.
 
-Submission:
-- Push all your code / files to your repository
-- Come to class ready to present your finished project
-- Update your README with two sections 
-  - final results with images and a live demo if possible
-  - post mortem: how did your project go overall? Did you accomplish your goals? Did you have to pivot?
+### Volumetric Cloud Rendering
+#### Volumetric Ray Marching
+<img width="538" height="356" alt="Screenshot 2026-12-02 at 3 24 52 AM" src="https://github.com/user-attachments/assets/d59c0aad-f51f-4e50-9345-e7625d333417" />
+SDF Bounding Box: only ray march when inside. Density is -SDF + fbm: Anything within SDF is has positive density.
+
+#### Beer's Law
+<img width="616" height="405" alt="Screenshot 2026-12-02 at 3 26 11 AM" src="https://github.com/user-attachments/assets/5872d208-2a9f-45e2-b54d-f8623c334491" />
+
+Beer’s Law: exp(-totalDensity)
+- How much light survives by the end of the march
+- Less dense -> higher value
+- Opacity = 1.0 - Beer’s Law(How not dense): 
+- Less dense -> more see through
+
+#### Light March
+<img width="598" height="351" alt="Screenshot 2026-12-02 at 3 27 31 AM" src="https://github.com/user-attachments/assets/35622c5b-dfec-4f02-8bd9-b36a9a1181ee" />
+
+Beer’s law again toward the sun:
+- How much of the sunlight survives to each point.
+- Multiply by the sun’s color to make it that much brighter or dimmer.
+
+#### Henyey Greenstein
+<img width="643" height="440" alt="Screenshot 2026-12-02 at 3 28 13 AM" src="https://github.com/user-attachments/assets/e2c99d07-677e-4eae-9207-dba6f0057370" />
+
+How light scatters when entering a particle: If light comes in like the orange ray(from the sun), how much scatters toward the red ray(the camera).
+
+### Volumetric Lighting
+### Depth Texture
+<img width="446" height="259" alt="Screenshot 2026-12-02 at 3 32 04 AM" src="https://github.com/user-attachments/assets/21df77a2-ba63-410e-b1c3-414c48b3c802" />
+
+Create a depth texture from the sun’s perspective
+
+<img width="626" height="291" alt="Screenshot 2026-12-02 at 3 33 08 AM" src="https://github.com/user-attachments/assets/84cc669a-ffa4-4d46-afc4-4c5fda9721ea" />
+
+- R channel holds how much light survives the march (Beer’s law)
+- G channel holds the closest hit point (depth of cloud geometry)
+
+<img width="1175" height="535" alt="Screenshot 2026-12-02 at 3 33 48 AM" src="https://github.com/user-attachments/assets/f75374d2-ddbd-4a7c-afa0-ecd2a8e9a23c" />
+
+For each march within the fog, project the point to the sun's camera space, then compare it's depth value to the closest part of the cloud. If the depth is greater, then read the amount of light that survived and multiply it to the fog's light to darken it accordingly.
 
 ## Topic Suggestions
 
