@@ -8,7 +8,8 @@ export type Vec2 = { x: number; y: number };
 export const Layer = {
   GROUND: 0x0001,
   PROP: 0x0002,
-  // Bits 0x0004 … 0x8000 are dynamically allocated for creature groups
+  CLOUD: 0x0004,
+  // Bits 0x0008 … 0x8000 are dynamically allocated for creature groups
 } as const;
 
 /** Pack a 16-bit membership mask and a 16-bit filter mask into one u32. */
@@ -24,7 +25,7 @@ function invInertia(body: RAPIER.RigidBody): number {
 export class Physics {
   readonly world: RAPIER.World;
 
-  private availableCreatureBits = 0xfffc; // Bits 2–15 available
+  private availableCreatureBits = 0xfff8; // Bits 3–15 available
 
   private constructor() {
     this.world = new RAPIER.World(GRAVITY);
@@ -52,7 +53,7 @@ export class Physics {
   }
 
   deallocateCreatureGroup(group: number): void {
-    if (group === 0 || (group & (group - 1)) !== 0 || (group & 0xfffc) !== group) {
+    if (group === 0 || (group & (group - 1)) !== 0 || (group & 0xfff8) !== group) {
       throw new Error(`Invalid creature collision group: ${group}`);
     }
     if (this.availableCreatureBits & group)

@@ -53,6 +53,7 @@ export class Creature implements Ticks {
   readonly segments = new Set<Segment>();
   readonly joints: CreatureJoint[] = [];
   readonly collisionBit: number;
+  private readonly ownsCollisionBit: boolean;
   readonly skeleton: Skeleton;
   readonly ikSolver: IKSystem;
   readonly rootCompensation: RootCompensation;
@@ -67,8 +68,9 @@ export class Creature implements Ticks {
   maxRelAngVel = 40.0;
   bodyAngularDamping = 10.0;
 
-  constructor(protected engine: Engine) {
-    this.collisionBit = engine.physics.allocateCreatureGroup();
+  constructor(protected engine: Engine, collisionBit?: number) {
+    this.ownsCollisionBit = collisionBit === undefined;
+    this.collisionBit = collisionBit ?? engine.physics.allocateCreatureGroup();
     this.skeleton = new Skeleton();
     this.ikSolver = new IKSystem(this.engine, this.skeleton);
     this.rootCompensation = new RootCompensation(this);
@@ -197,7 +199,9 @@ export class Creature implements Ticks {
       else seg.setCollisionGroup(Layer.PROP, 0xffff);
     }
     this.segments.clear();
-    this.engine.physics.deallocateCreatureGroup(this.collisionBit);
+    if (this.ownsCollisionBit) {
+      this.engine.physics.deallocateCreatureGroup(this.collisionBit);
+    }
     this.engine.creatures.delete(this);
   }
 }

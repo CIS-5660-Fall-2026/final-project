@@ -139,43 +139,32 @@ export class CreatureGenerator {
     return this.createChain(creature, direction, chainTraits, prev, { x: 0, y: 0 }, colorConfig);
   }
 
-  createHead(
-    creature: Creature,
-    prev: Segment,
-    direction: Vec2 = { x: -0.95, y: 0.25 },
-    colorConfig?: ResolvedColorConfig,
-  ): Segment {
-    const spacing = 0.85;
-    const colors = colorConfig ?? resolveColorConfig();
-    const sampler = createLimbColorSampler(colors);
+  spawnHead(pos: Vec2, color?: number, headShape?: ColliderShape): Segment {
+    const shape =
+      headShape ??
+      genSegment({
+        size: uniform(0.7, 1.0),
+        thickness: odds(0.75, 1, uniform(0.82, 1)),
+        roundness: odds(0.75, 1, uniform(0.85, 1)),
+        grunge: odds(0.75, 0, uniform(0, 0.12)),
+        symmetry: odds(0.75, 1, uniform(0.85, 1)),
+        warp: 0,
+      });
+    const resolvedColor = color ?? Math.floor(Math.random() * 0xffffff);
 
-    const headShape = genSegment({
-      size: uniform(0.7, 1.0),
-      thickness: odds(0.75, 1, uniform(0.82, 1)),
-      roundness: odds(0.75, 1, uniform(0.85, 1)),
-      grunge: odds(0.75, 0, uniform(0, 0.12)),
-      symmetry: odds(0.75, 1, uniform(0.85, 1)),
-      warp: 0,
-    });
-
-    const pos = nextPosition(prev, headShape, spacing, direction);
     const headSeg = this.engine.add(
       new Segment(this.engine, {
         x: pos.x,
         y: pos.y,
-        shape: headShape,
-        color: sampler.sample(1),
+        shape,
+        color: resolvedColor,
         density: 1,
         bodypart: 'head',
       }),
     );
 
-    if (length(worldWidest(headSeg)) > FACING_WIDTH_RATIO * length(worldThinnest(headSeg)))
-      orientToward(headSeg, prev);
-    connectAdjacent(this.engine, prev, headSeg, spacing);
-    creature.addSegment(headSeg);
-
-    const headRadius = Math.min(length(localWidest(headShape)), length(localThinnest(headShape))) * 0.5;
+    const headRadius =
+      Math.min(length(localWidest(shape)), length(localThinnest(shape))) * 0.5;
     const eyeRadius = headRadius * sampleVariable(uniform(0.28, 0.42));
     const eyeWhite = new THREE.Mesh(new THREE.CircleGeometry(eyeRadius, 24), flat(0xffffff));
     eyeWhite.position.set(0, 0, 0.3);
@@ -199,6 +188,36 @@ export class CreatureGenerator {
         headSeg.graphics.add(beakMesh);
       }
     }
+
+    return headSeg;
+  }
+
+  createHead(
+    creature: Creature,
+    prev: Segment,
+    direction: Vec2 = { x: -0.95, y: 0.25 },
+    colorConfig?: ResolvedColorConfig,
+  ): Segment {
+    const spacing = 0.85;
+    const colors = colorConfig ?? resolveColorConfig();
+    const sampler = createLimbColorSampler(colors);
+
+    const headShape = genSegment({
+      size: uniform(0.7, 1.0),
+      thickness: odds(0.75, 1, uniform(0.82, 1)),
+      roundness: odds(0.75, 1, uniform(0.85, 1)),
+      grunge: odds(0.75, 0, uniform(0, 0.12)),
+      symmetry: odds(0.75, 1, uniform(0.85, 1)),
+      warp: 0,
+    });
+
+    const pos = nextPosition(prev, headShape, spacing, direction);
+    const headSeg = this.spawnHead(pos, sampler.sample(1), headShape);
+
+    if (length(worldWidest(headSeg)) > FACING_WIDTH_RATIO * length(worldThinnest(headSeg)))
+      orientToward(headSeg, prev);
+    connectAdjacent(this.engine, prev, headSeg, spacing);
+    creature.addSegment(headSeg);
 
     return headSeg;
   }

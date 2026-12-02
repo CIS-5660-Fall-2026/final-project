@@ -3,6 +3,7 @@ import { Engine, Ticks, UiTicks } from './engine';
 import { Ground } from './ground';
 import { Segment } from './segment';
 import { Creature } from './creature';
+import { Cloud } from './cloud';
 import { genElipse, genRectangle, genRock, genSegment, spawnSegment } from './systems/limbgen';
 import { CreatureGenerator } from './creatures/creaturegen';
 import { genTerrain, Terrain } from './terrain';
@@ -37,28 +38,10 @@ class ExampleLevel implements UiTicks, Ticks {
     engine.add(genTerrain(engine));
 
     const cloudClusters = 10;
-    const cloudColors = [0xffffff, 0xf3f7fb, 0xe8eff6, 0xf7f9fc];
     for (let c = 0; c < cloudClusters; c++) {
       const cx = -28 + (c / (cloudClusters - 1)) * 56 + (Math.random() - 0.5) * 4;
-      const cy = 12.5 + (Math.random() - 0.5) * 3.5 - Math.random()*Math.random()*6;
-      const puffs = 4 + Math.floor(Math.random() * 5);
-      for (let p = 0; p < puffs; p++) {
-        const t = puffs > 1 ? p / (puffs - 1) - 0.5 : 0;
-        const size = (1.1 - Math.abs(t) * 0.7) * (0.9 + Math.random() * 1.4);
-        engine.add(
-          new Ground(engine, {
-            shape: genRock({
-              size,
-              roundness: 0.65 + Math.random() * 0.35,
-              thickness: 0.55 + Math.random() * 0.4,
-            }),
-            x: cx + t * (2.5 + Math.random() * 2.5) + (Math.random() - 0.5) * 0.6,
-            y: cy + (1 - Math.abs(t) * 2) * 0.4 + (Math.random() - 0.5) * 0.7,
-            rotation: (Math.random() - 0.5) * 0.4,
-            color: cloudColors[Math.floor(Math.random() * cloudColors.length)],
-          }),
-        );
-      }
+      const cy = 12.5 + (Math.random() - 0.5) * 3.5 - Math.random() * Math.random() * 6;
+      engine.addCreature(new Cloud(engine, { x: cx, y: cy }));
     }
 
     const cgen = new CreatureGenerator(engine);
@@ -113,6 +96,11 @@ class ExampleLevel implements UiTicks, Ticks {
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('5')) {
+      const cgen = new CreatureGenerator(this.engine);
+      const seg = cgen.spawnHead(this.engine.inputs.mouseWorld());
+      this.engine.drag.tryGrab(seg.rigidBody);
+    }
+    if (this.engine.inputs.justPressed('7')) {
       const cgen = new CreatureGenerator(this.engine);
       cgen.create(this.engine.inputs.mouseWorld());
     }

@@ -21,6 +21,7 @@ export interface SegmentOptions {
   friction?: number;
   angularDamping?: number;
   bodypart?: BodyPartTypes;
+  flat?: boolean;
 }
 
 /**
@@ -37,7 +38,7 @@ export class Segment extends Entity {
     this.bodypart = o.bodypart ?? 'body';
     const color = o.color ?? 0x6699cc;
 
-    const mesh = Segment.buildMesh(o.shape, color);
+    const mesh = o.flat ? Entity.buildMesh(o.shape, color) : Segment.buildMesh(o.shape, color);
     mesh.position.z = 0.2;
     this.addMesh(mesh);
 
@@ -63,8 +64,8 @@ export class Segment extends Entity {
   //   this.suspend(_dt);
   // }
 
-  suspend(dt: number, damping = 8, angdamp = 10) {
-    const force = mul(GRAVITY, 0.94 * dt * this.rigidBody.mass());
+  suspend(dt: number, damping = 8, angdamp = 10, gravityScale = 0.94) {
+    const force = mul(GRAVITY, gravityScale * dt * this.rigidBody.mass());
     const v = this.rigidBody.linvel();
     force.x += v.x * damping * dt * this.rigidBody.mass();
     force.y += v.y * damping * dt * this.rigidBody.mass();

@@ -2,6 +2,7 @@ import { Engine, UiTicks } from '../engine';
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Creature } from '../creature';
+import { Layer } from '../physics';
 import { Vector2 } from '@dimforge/rapier2d-compat';
 import { JointDebug, SegmentHeatmap } from './aidebug';
 
@@ -71,6 +72,7 @@ export class DebugSystem implements UiTicks {
     }
 
     this.engine.creatures.forEach((c: Creature) => {
+      if (c.collisionBit === Layer.CLOUD) return;
       let label = this.labels.get(c);
       if (!label) {
         const div = document.createElement('div');
