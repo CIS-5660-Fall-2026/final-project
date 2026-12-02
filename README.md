@@ -1,3 +1,5 @@
+
+
 # Final Project!
 
 # Project planning: Design Doc (due 11/4)
@@ -6,6 +8,18 @@
 One of the videos that brought me into programming is the series of development videos by Rujik: [Critter Crosser](https://www.youtube.com/watch?v=j9IEhJnh0Bw).
 My goal is to try to implement many of the procedural features we learnt in class to create a similar procedural creature creator.
 
+
+https://github.com/user-attachments/assets/a60669a2-0f1f-44a8-9d56-57075abe9e05
+
+### Features
+- Generate rigidbody segments of different shapes, choose their features.
+- Hold 'C' while dragging one to attach it to another, creating a creature.
+- Shake a creature violently do destroy it.
+- Keys 1 2 3 4 5 Create segments
+- Keys 6 and 7 Create pregerenated creatures.
+- IK system. hold K for the head of the nearest creature to try to reach your mouse position.
+
+# Milestones (old)
 
 #### Goal
 These are the goals ordered in importance:
