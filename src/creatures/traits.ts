@@ -70,7 +70,7 @@ export interface ChainTraits {
 export interface BodyTraits {
   angle: 'flat' | 'tilted' | variable;  //is the body flat and wide or rotated 40 degrees so the front legs are longer
   segments: Partial<SegmentTraits>;
-  legCount: 1 | 2 | 4;
+  legCount: 1 | 2 | 4 | 6 | 8;
   legDown: 'even' | 'wide' | 'out' | 'close' | 'random';  //where roughly do the legs come out of.
 
   size: 'small' | 'big' | 'long'; //one medium sized body, a large one or two segments, or many small segments in a row.
@@ -103,4 +103,12 @@ export interface NeckTraits {
   thickness?: 'random' | 'regular' | 'skinny' | 'tapered';
   segSize?: curve;
   segAmount?: variable;
+}
+
+export interface ColorTraits {
+  colorA?: number;
+  colorB?: number;
+  gradient: variable;
+  randomness: variable;
+  uniqueness: variable;
 }

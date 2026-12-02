@@ -93,6 +93,40 @@ class ExampleLevel implements UiTicks, Ticks {
       const cgen = new CreatureGenerator(this.engine);
       cgen.create(this.engine.inputs.mouseWorld());
     }
+    if (this.engine.inputs.justPressed('6')) {
+      const cgen = new CreatureGenerator(this.engine);
+      const { body, legs, colors } = this.engine.gui.creatureTraits;
+      cgen.create(
+        this.engine.inputs.mouseWorld(),
+        {
+          angle: body.angle,
+          size: body.size,
+          legCount: body.legCount,
+          legDown: body.legDown,
+          segments: {
+            thickness: body.thickness,
+            roundness: body.roundness,
+            grunge: body.grunge,
+            symmetry: body.symmetry,
+            warp: body.warp,
+          },
+        },
+        {
+          thickness: legs.thickness,
+          placementCurve: legs.placementCurve,
+          groundDistance: legs.groundDistance,
+          segAmount: legs.segAmount,
+          segments: {
+            roundness: legs.roundness,
+            grunge: legs.grunge,
+            symmetry: legs.symmetry,
+            warp: legs.warp,
+          },
+        },
+        undefined,
+        colors,
+      );
+    }
   }
 
   public fixedUpdate(dt: number) {}

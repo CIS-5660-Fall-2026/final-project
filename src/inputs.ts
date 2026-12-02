@@ -91,7 +91,7 @@ export class InputManager {
 
 import GUI from 'lil-gui';
 import { HEAT_METRICS } from './systems/aidebug';
-import { ResolvedSegmentTraits } from './creatures/traits';
+import { BodyTraits, LegTraits, ResolvedSegmentTraits } from './creatures/traits';
 type HeatMetric = (typeof HEAT_METRICS)[number];
 export class Gui {
   readonly inputs = {
@@ -110,6 +110,34 @@ export class Gui {
     grunge: 0.25,
     symmetry: 0.8,
     warp: 0.2,
+  };
+  readonly creatureTraits = {
+    body: {
+      angle: 'flat' as 'flat' | 'tilted',
+      size: 'long' as BodyTraits['size'],
+      legCount: 2 as BodyTraits['legCount'],
+      legDown: 'even' as BodyTraits['legDown'],
+      thickness: 0.65,
+      roundness: 0.6,
+      grunge: 0.15,
+      symmetry: 0.8,
+      warp: 0.1,
+    },
+    legs: {
+      thickness: 'regular' as LegTraits['thickness'],
+      placementCurve: 'knee' as LegTraits['placementCurve'],
+      groundDistance: 2.2,
+      segAmount: 3,
+      roundness: 0.5,
+      grunge: 0.15,
+      symmetry: 0.8,
+      warp: 0.1,
+    },
+    colors: {
+      gradient: 0.8,
+      randomness: 0.15,
+      uniqueness: 0.25,
+    },
   };
   readonly gui = new GUI();
   constructor(private engine: Engine) {
@@ -148,6 +176,39 @@ export class Gui {
     fseg.add(this.segmentTraits, 'grunge', 0, 1, 0.01);
     fseg.add(this.segmentTraits, 'symmetry', 0, 1, 0.01);
     fseg.add(this.segmentTraits, 'warp', 0, 1, 0.01);
+
+    const fcreature = this.gui.addFolder('Creature Gen (press 6)');
+    const fbody = fcreature.addFolder('Body');
+    fbody.add(this.creatureTraits.body, 'angle', ['flat', 'tilted']);
+    fbody.add(this.creatureTraits.body, 'size', ['small', 'big', 'long']);
+    fbody.add(this.creatureTraits.body, 'legCount', [2, 4, 6, 8]);
+    fbody.add(this.creatureTraits.body, 'legDown', ['even', 'wide', 'out', 'close', 'random']);
+    fbody.add(this.creatureTraits.body, 'thickness', 0, 1, 0.01);
+    fbody.add(this.creatureTraits.body, 'roundness', 0, 1, 0.01);
+    fbody.add(this.creatureTraits.body, 'grunge', 0, 1, 0.01);
+    fbody.add(this.creatureTraits.body, 'symmetry', 0, 1, 0.01);
+    fbody.add(this.creatureTraits.body, 'warp', 0, 1, 0.01);
+
+    const flegs = fcreature.addFolder('Legs');
+    flegs.add(this.creatureTraits.legs, 'thickness', ['random', 'regular', 'skinny', 'tapered']);
+    flegs.add(this.creatureTraits.legs, 'placementCurve', [
+      'straight',
+      'round',
+      'knee',
+      'storkknee',
+      'random',
+    ]);
+    flegs.add(this.creatureTraits.legs, 'groundDistance', 0.5, 6, 0.1);
+    flegs.add(this.creatureTraits.legs, 'segAmount', 1, 8, 1);
+    flegs.add(this.creatureTraits.legs, 'roundness', 0, 1, 0.01);
+    flegs.add(this.creatureTraits.legs, 'grunge', 0, 1, 0.01);
+    flegs.add(this.creatureTraits.legs, 'symmetry', 0, 1, 0.01);
+    flegs.add(this.creatureTraits.legs, 'warp', 0, 1, 0.01);
+
+    const fcolors = fcreature.addFolder('Colors');
+    fcolors.add(this.creatureTraits.colors, 'gradient', 0, 1, 0.01);
+    fcolors.add(this.creatureTraits.colors, 'randomness', 0, 1, 0.01);
+    fcolors.add(this.creatureTraits.colors, 'uniqueness', 0, 1, 0.01);
   }
 }
 
