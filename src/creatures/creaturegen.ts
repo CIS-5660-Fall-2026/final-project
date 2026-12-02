@@ -2,7 +2,7 @@ import { Creature } from '../creature';
 import { Engine } from '../engine';
 import { ColliderShape } from '../entity';
 import { linkSegments } from '../link';
-import { length, Vec2 } from '../physics';
+import { length, normalize, Vec2 } from '../physics';
 import { Segment } from '../segment';
 import { genCircle, genElipse, genRectangle, genRock, genWeird } from '../systems/limbgen';
 import { boundingRadius, worldSupportPoint, worldThinnest, worldWidest } from './placement';
@@ -13,12 +13,16 @@ export class CreatureGenerator {
 
   create(startPos: Vec2) {
     const creature = this.engine.addCreature(new Creature(this.engine));
-    this.createChain(creature, startPos);
+    const segs = this.createChain(creature,{x:-1,y:0}, 1,null, startPos);
+    this.createChain(creature,{x:0,y:-1}, 0.4 ,segs[2]);
+    this.createChain(creature,{x:0,y:-1}, 0.4, segs[5]);
+
     return creature;
   }
-  createChain(creature: Creature, startPos = { x: 0, y: 0 }, prev: Segment | null = null) {
-    const N = 8;
-    const baseR = 0.4;
+
+  createChain(creature: Creature, direction: Vec2, scale : number = 1 , prev: Segment | null = null, startPos = { x: 0, y: 0 }) : Segment[] {
+    const segmentsCreated : Segment[] = [];
+    const N = 8 * scale;
     const spacing = 0.8;
     const paletteStart = 0x4ecdc4;
     const paletteEnd = 0x10330e;
@@ -26,10 +30,9 @@ export class CreatureGenerator {
     const shapeFuncs = [genRock, genElipse, genRectangle, genCircle];
     const chfunc = shapeFuncs[Math.floor(Math.random() * shapeFuncs.length)];
     for (let i = 0; i < N; i++) {
-      const r = baseR * (1 - i * 0.04);
 
       const shape: ColliderShape = chfunc();
-      const pos = prev ? nextPosition(prev, shape, spacing) : startPos;
+      const pos = prev ? nextPosition(prev, shape, spacing, direction) : startPos;
 
       const seg = this.engine.add(
         new Segment(this.engine, {
@@ -45,12 +48,13 @@ export class CreatureGenerator {
         if (length(worldWidest(seg)) > FACING_WIDTH_RATIO * length(worldThinnest(seg)))
           orientToward(seg, prev);
         connectAdjacent(this.engine, prev, seg, spacing);
-      } else {
-        creature.addSegment(seg);
-      }
-
+      } 
+      creature.addSegment(seg);
+      segmentsCreated.push(seg);
       prev = seg;
+
     }
+    return segmentsCreated;
   }
 }
 
@@ -77,16 +81,16 @@ function orientToward(seg: Segment, prev: Segment) {
   seg.rigidBody.setRotation(seg.rigidBody.rotation() + delta, true);
 }
 
-function nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number): Vec2 {
+function nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number, dir = {x:-1, y:0}): Vec2 {
   const prevR = boundingRadius(prev.shape);
   const nextR = boundingRadius(nextShape);
   const pos = prev.rigidBody.translation();
 
   const distance = (prevR + nextR) * spacing;
-
+  dir = normalize(dir);
   return {
-    x: pos.x - distance,
-    y: pos.y,
+    x: pos.x + distance*dir.x,
+    y: pos.y + distance*dir.y,
   };
 }
 
