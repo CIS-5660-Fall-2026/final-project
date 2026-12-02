@@ -5,6 +5,7 @@ import { Segment } from '../segment';
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
+
 export function spawnSegment(engine: Engine, position: Vec2, shape: ColliderShape): Segment {
   const seg = new Segment(engine, {
     x: position.x,
@@ -16,6 +17,19 @@ export function spawnSegment(engine: Engine, position: Vec2, shape: ColliderShap
   return seg;
 }
 
+export function scaleShape(c : ColliderShape, s: number){
+  switch(c.type){
+    case 'circle':
+      c.radius *= s
+      return c
+    case 'rect':
+      c.height *= s; c.width *= s
+      return c
+    case 'polygon':
+      c.vertices = scale(c.vertices, s, s)
+      return c
+  }
+}
 export function genCircle(): ColliderShape {
   return { type: 'circle', radius: rand(0.2, 0.7) };
 }
