@@ -29,6 +29,7 @@ export class JointDebug {
   private pos = new Float32Array(0);
   private col = new Float32Array(0);
   private v = 0;
+  private dead: boolean;
 
   constructor(private scene: THREE.Scene) {
     this.enable();
@@ -65,11 +66,21 @@ export class JointDebug {
   }
 
   update(creatures: Iterable<Creature>) {
-    if (!this.enabled) return;
+    if (!this.enabled) {
+      this.dead = false;
+      return;
+    }
 
     let count = 0;
     for (const c of creatures) count += c.joints.length;
-    if (count === 0) return;
+    if (count === 0) {this.disable()
+      this.dead = true;
+      return;
+    };
+    if(count && this.dead){
+      this.enable()
+      this.dead=false;
+    }
     this.ensureCapacity(count);
     this.v = 0;
 
