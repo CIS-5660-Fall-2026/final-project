@@ -141,7 +141,7 @@ export class Gui {
       for (const c of this.engine.creatures) c.ikSolver.solveDeltaTime = v;
     });
 
-    const fseg = this.gui.addFolder('Segment Gen (key 4)');
+    const fseg = this.gui.addFolder('Segment Gen (press 4)');
     fseg.add(this.segmentTraits, 'size', 0.2, 2.5, 0.05);
     fseg.add(this.segmentTraits, 'thickness', 0, 1, 0.01);
     fseg.add(this.segmentTraits, 'roundness', 0, 1, 0.01);
