@@ -1,13 +1,60 @@
-type variable = number;
+import {
+  Rng,
+  Variable,
+  samplePositive,
+  sampleUnit,
+} from './variable';
+
+export * from './variable';
+export type variable = Variable;
 type curve = number; //? this is something that is dependent on the segment number u (0-1)
 type derivedvariable = number; //derived from something within the same trait, im using for organization for now.
 type derivedcurve = number;
+
 export interface SegmentTraits {
-  size: variable;
-  thickness: variable;
-  roundness: variable;
-  grunge: variable;
-  symmetry: variable;
+  size: variable; // overall scale of this segment
+  thickness: variable; // overall height of this segment. shorter means more thick (0-1)
+  roundness: variable; // generally if the collidershape is more rectangular or more round (0-1)
+  grunge: variable; // how noisy it could be (0-1)
+  symmetry: variable; // how even it could be (0-1)
+  damage: variable; // how damaged it looks (0-1)
+}
+
+export interface ResolvedSegmentTraits {
+  size: number;
+  thickness: number;
+  roundness: number;
+  grunge: number;
+  symmetry: number;
+  damage: number;
+}
+
+export const DEFAULT_SEGMENT_TRAITS: SegmentTraits = {
+  size: 1,
+  thickness: 0.5,
+  roundness: 0.7,
+  grunge: 0.15,
+  symmetry: 0.85,
+  damage: 0,
+};
+
+/**
+ * Samples all `SegmentTraits` (filling missing fields from `DEFAULT_SEGMENT_TRAITS`)
+ * into concrete numbers clamped to their valid ranges.
+ */
+export function resolveSegmentTraits(
+  traits: Partial<SegmentTraits> = {},
+  rng: Rng = Math.random,
+): ResolvedSegmentTraits {
+  const merged = { ...DEFAULT_SEGMENT_TRAITS, ...traits };
+  return {
+    size: samplePositive(merged.size, 0.05, rng),
+    thickness: sampleUnit(merged.thickness, rng),
+    roundness: sampleUnit(merged.roundness, rng),
+    grunge: sampleUnit(merged.grunge, rng),
+    symmetry: sampleUnit(merged.symmetry, rng),
+    damage: sampleUnit(merged.damage, rng),
+  };
 }
 
 export interface ChainTraits {

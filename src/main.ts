@@ -3,7 +3,7 @@ import { Engine, Ticks, UiTicks } from './engine';
 import { Ground } from './ground';
 import { Segment } from './segment';
 import { Creature } from './creature';
-import { genElipse, genRectangle, genRock, spawnSegment } from './systems/limbgen';
+import { genElipse, genRectangle, genRock, genSegment, spawnSegment } from './systems/limbgen';
 import { CreatureGenerator } from './creatures/creaturegen';
 import { Terrain } from './terrain';
 import bgVert from './shaders/bg-vert.glsl?raw';
@@ -84,7 +84,11 @@ class ExampleLevel implements UiTicks, Ticks {
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('4')) {
-      const seg = spawnSegment(this.engine, this.engine.inputs.mouseWorld(), genRock());
+      const seg = spawnSegment(
+        this.engine,
+        this.engine.inputs.mouseWorld(),
+        genSegment(this.engine.gui.segmentTraits),
+      );
       this.engine.drag.tryGrab(seg.rigidBody);
     }
     if (this.engine.inputs.justPressed('5')) {

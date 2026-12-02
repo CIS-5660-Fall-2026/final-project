@@ -91,6 +91,7 @@ export class InputManager {
 
 import GUI from 'lil-gui';
 import { HEAT_METRICS } from './systems/aidebug';
+import { ResolvedSegmentTraits } from './creatures/traits';
 type HeatMetric = (typeof HEAT_METRICS)[number];
 export class Gui {
   readonly inputs = {
@@ -101,6 +102,14 @@ export class Gui {
     heatMetric: 'mass' as HeatMetric,
     forceCompensation: true,
     ikDeltaTime: 0,
+  };
+  readonly segmentTraits: ResolvedSegmentTraits = {
+    size: 1.0,
+    thickness: 0.5,
+    roundness: 0.6,
+    grunge: 0.25,
+    symmetry: 0.8,
+    damage: 0.2,
   };
   readonly gui = new GUI();
   constructor(private engine: Engine) {
@@ -131,6 +140,14 @@ export class Gui {
     fphysics.add(this.inputs, 'ikDeltaTime', 0, 0.5, 0.005).onChange((v: number) => {
       for (const c of this.engine.creatures) c.ikSolver.solveDeltaTime = v;
     });
+
+    const fseg = this.gui.addFolder('Segment Gen (key 4)');
+    fseg.add(this.segmentTraits, 'size', 0.2, 2.5, 0.05);
+    fseg.add(this.segmentTraits, 'thickness', 0, 1, 0.01);
+    fseg.add(this.segmentTraits, 'roundness', 0, 1, 0.01);
+    fseg.add(this.segmentTraits, 'grunge', 0, 1, 0.01);
+    fseg.add(this.segmentTraits, 'symmetry', 0, 1, 0.01);
+    fseg.add(this.segmentTraits, 'damage', 0, 1, 0.01);
   }
 }
 
