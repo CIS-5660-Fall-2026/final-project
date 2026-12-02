@@ -1,13 +1,17 @@
 # Final Project!
 
-<p style="text-align: center;">
+<p align="center">
     <img width=800" src="img/cover.png" />
     <img width=800" src="img/cloud.png" />
 </p>
 
-<img width="250" src="img/blue.png" />
-<img width="250" src="img/orange.png" />
-<img width="250" src="img/green.png" />
+<table>
+  <tr>
+    <td><img src="img/blue.png" width="300"></td>
+    <td><img src="img/orange.png" width="300"></td>
+    <td><img src="img/green.png" width="300"></td>
+  </tr>
+</table>
 
 ### Live Demo: https://anya0402.github.io/final-project/
 
