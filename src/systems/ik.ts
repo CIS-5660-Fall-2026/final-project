@@ -2,7 +2,7 @@ import type { Engine, Ticks } from '../engine';
 import type { Skeleton, TreeNode } from '../skeleton';
 import type { CreatureJoint } from '../creature';
 import type { Segment } from '../segment';
-import { localToWorld, type Vec2, add, sub, length, sqrlength, dot, div } from '../physics';
+import { Layer, groups, localToWorld, type Vec2, add, sub, length, sqrlength, dot, div } from '../physics';
 import { clamp } from 'three/src/math/MathUtils.js';
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -13,10 +13,13 @@ export class IKSystem implements Ticks {
   tolerance = 0.01;
   IK_ANGLE_LIMIT = 50;
   solveDeltaTime = 0;
+  legSampleInterval = 0.15;
   effectorLocal: Vec2 = { x: 0, y: 0 };
 
   private endEffector: TreeNode | null = null;
   private elapsed = 0;
+  private legSampleElapsed = 0.15;
+  private legTargets = new Map<Segment, Vec2>();
 
   constructor(
     private engine: Engine,
@@ -28,12 +31,22 @@ export class IKSystem implements Ticks {
 
   dispose() {
     this.release();
+    this.clearLegTargets();
     this.engine.miscTicks.delete(this);
   }
 
   target(): Vec2 {
     const mouse = this.engine.inputs.mouseWorld();
     return { x: mouse.x, y: mouse.y };
+  }
+
+  clearLegTargets() {
+    for (const seg of this.legTargets.keys()) {
+      const node = this.skeleton.nodes.get(seg);
+      if (node) this.restoreChainTargets(node);
+    }
+    this.legTargets.clear();
+    this.legSampleElapsed = this.legSampleInterval;
   }
 
   fixedUpdate(dt: number): void {
@@ -46,38 +59,113 @@ export class IKSystem implements Ticks {
       this.elapsed = 0;
     }
 
+    const legIKEnabled = this.engine.gui.inputs.legIK;
+    if (!legIKEnabled && this.legTargets.size > 0) {
+      this.clearLegTargets();
+    }
+
+    if (legIKEnabled) {
+      this.legSampleElapsed += dt;
+      if (this.legSampleElapsed >= this.legSampleInterval) {
+        this.legSampleElapsed %= this.legSampleInterval;
+        this.sampleLegTargets();
+      }
+    }
+
     const leaf = this.endEffector;
-    if (!leaf) return;
+    const hasLegTargets = legIKEnabled && this.legTargets.size > 0;
+    if (!leaf && !hasLegTargets) return;
 
     this.elapsed += dt;
     if (this.elapsed < this.solveDeltaTime) return;
     this.elapsed = this.solveDeltaTime > 0 ? this.elapsed % this.solveDeltaTime : 0;
 
-    const target = this.target();
-    this.solve(this.buildChain(leaf), target);
+    if (leaf) {
+      this.solve(this.buildChain(leaf), this.target());
+    }
+    if (hasLegTargets) {
+      for (const [seg, target] of this.legTargets) {
+        const node = this.skeleton.nodes.get(seg);
+        if (node) this.solve(this.buildChain(node), target);
+      }
+    }
   }
 
   // --------- Helpers ----------
-  private closestLeaf(p: Vec2): TreeNode | null {
+  private closestHead(p: Vec2): TreeNode | null {
     let best: TreeNode | null = null;
     let bestD = Infinity;
-    for (const leaf of this.skeleton.leafNodes) {
-      if (!leaf.parent) continue;
-      const t = leaf.segment.rigidBody.translation();
+    for (const node of this.skeleton.nodes.values()) {
+      if (!node.parent || node.segment.bodypart !== 'head') continue;
+      const t = node.segment.rigidBody.translation();
       const d = (t.x - p.x) ** 2 + (t.y - p.y) ** 2;
       if (d < bestD) {
         bestD = d;
-        best = leaf;
+        best = node;
       }
     }
     return best;
   }
 
+  private computeCom(): Vec2 {
+    let totalMass = 0;
+    let cx = 0;
+    let cy = 0;
+    for (const seg of this.skeleton.nodes.keys()) {
+      const rb = seg.rigidBody;
+      const m = rb.mass();
+      const p = rb.translation();
+      totalMass += m;
+      cx += p.x * m;
+      cy += p.y * m;
+    }
+    return totalMass > 0 ? { x: cx / totalMass, y: cy / totalMass } : { x: 0, y: 0 };
+  }
+
+  private sampleLegTargets() {
+    const legLeaves: TreeNode[] = [];
+    for (const leaf of this.skeleton.leafNodes) {
+      if (leaf.parent && leaf.segment.bodypart === 'leg') {
+        legLeaves.push(leaf);
+      }
+    }
+    if (legLeaves.length === 0) return;
+
+    const com = this.computeCom();
+    let avgFootX = 0;
+    for (const leaf of legLeaves) {
+      avgFootX += leaf.segment.rigidBody.translation().x;
+    }
+    avgFootX /= legLeaves.length;
+
+    const comOffsetX = clamp(-(com.x - avgFootX) * 0.35, -0.45, 0.45);
+    const groundMask = groups(0xffff, Layer.GROUND);
+
+    for (const leaf of legLeaves) {
+      const chain = this.buildChain(leaf);
+      if (chain.length < 2) continue;
+
+      const footPos = leaf.segment.rigidBody.translation();
+      const hipPos = chain[0].segment.rigidBody.translation();
+      const rayOrigin = { x: footPos.x, y: footPos.y + 0.5 };
+      const hitDist = this.engine.physics.castRay(rayOrigin, { x: 0, y: -1 }, 12, groundMask);
+      if (hitDist === null) continue;
+
+      const groundY = rayOrigin.y - hitDist;
+      this.legTargets.set(leaf.segment, {
+        x: hipPos.x + comOffsetX,
+        y: groundY + 0.1,
+      });
+    }
+  }
+
   private buildChain(leaf: TreeNode): TreeNode[] {
     const chain: TreeNode[] = [];
-    let n = leaf;
+    let n: TreeNode | null | undefined = leaf;
+    const legOnly = leaf.segment.bodypart === 'leg';
     while (n) {
       chain.push(n);
+      if (legOnly && n.segment.bodypart !== 'leg') break;
       n = n.parent;
     }
     return chain.reverse();
@@ -155,12 +243,18 @@ export class IKSystem implements Ticks {
     }
   }
 
-  private restoreTargets() {
-    let seg = this.endEffector;
+  private restoreChainTargets(leaf: TreeNode | null) {
+    let seg = leaf;
+    const legOnly = leaf?.segment.bodypart === 'leg';
     while (seg && seg.parent) {
       seg.parentJoint.joint.targetAngle = seg.parentJoint.joint.restAngle;
+      if (legOnly && seg.parent.segment.bodypart !== 'leg') break;
       seg = seg.parent;
     }
+  }
+
+  private restoreTargets() {
+    this.restoreChainTargets(this.endEffector);
   }
 
   private release() {
@@ -168,6 +262,25 @@ export class IKSystem implements Ticks {
     this.endEffector = null;
   }
   private attach() {
-    this.endEffector = this.closestLeaf(this.target());
+    const p = this.target();
+    const candidate = this.closestHead(p);
+    if (!candidate) {
+      this.endEffector = null;
+      return;
+    }
+    const t = candidate.segment.rigidBody.translation();
+    const myDist = (t.x - p.x) ** 2 + (t.y - p.y) ** 2;
+    for (const c of this.engine.creatures) {
+      if (c.ikSolver === this) continue;
+      for (const node of c.skeleton.nodes.values()) {
+        if (!node.parent || node.segment.bodypart !== 'head') continue;
+        const nt = node.segment.rigidBody.translation();
+        if ((nt.x - p.x) ** 2 + (nt.y - p.y) ** 2 < myDist) {
+          this.endEffector = null;
+          return;
+        }
+      }
+    }
+    this.endEffector = candidate;
   }
 }

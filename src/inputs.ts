@@ -102,6 +102,7 @@ export class Gui {
     heatMetric: 'mass' as HeatMetric,
     forceCompensation: true,
     ikDeltaTime: 0,
+    legIK: false,
   };
   readonly segmentTraits: ResolvedSegmentTraits = {
     size: 1.0,
@@ -167,6 +168,11 @@ export class Gui {
     fphysics.add(this.inputs, 'forceCompensation');
     fphysics.add(this.inputs, 'ikDeltaTime', 0, 0.5, 0.005).onChange((v: number) => {
       for (const c of this.engine.creatures) c.ikSolver.solveDeltaTime = v;
+    });
+    fphysics.add(this.inputs, 'legIK').onChange((on: boolean) => {
+      if (!on) {
+        for (const c of this.engine.creatures) c.ikSolver.clearLegTargets();
+      }
     });
 
     const fseg = this.gui.addFolder('Segment Gen (press 4)');
