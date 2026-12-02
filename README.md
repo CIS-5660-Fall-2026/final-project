@@ -1,11 +1,12 @@
 # Final Project!
 
 ## Results
+
+[**Live Demo**](https://luke-kwon.com/final-project/)
+
 **Youtube Video (please click on the image):**
 
 [![Demo video](https://img.youtube.com/vi/jFitd-cZ_Ws/maxresdefault.jpg)](https://www.youtube.com/watch?v=jFitd-cZ_Ws)
-
-[**Live Demo**](https://luke-kwon.com/final-project/)
 
 [**Presentation slides**](https://docs.google.com/presentation/d/1_nOZm0EPmx59XhQYgcm6HqfIdKMj7X267PKPTN8ft_k/edit?slide=id.h60096d96c813ddcc_0_790#slide=id.h60096d96c813ddcc_0_790)
 
