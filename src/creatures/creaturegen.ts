@@ -7,7 +7,7 @@ import { Segment } from '../segment';
 import { genCircle, genElipse, genRectangle, genRock, genWeird } from '../systems/limbgen';
 import { boundingRadius, worldSupportPoint, worldThinnest, worldWidest } from './placement';
 
-const FACING_WIDTH_RATIO = 1.78
+const FACING_WIDTH_RATIO = 1.78;
 export class CreatureGenerator {
   constructor(private engine: Engine) {}
 
@@ -16,19 +16,18 @@ export class CreatureGenerator {
     this.createChain(creature, startPos);
     return creature;
   }
-  createChain(creature : Creature, startPos = {x:0,y:0}, prev : Segment | null = null){
+  createChain(creature: Creature, startPos = { x: 0, y: 0 }, prev: Segment | null = null) {
     const N = 8;
     const baseR = 0.4;
     const spacing = 0.8;
     const paletteStart = 0x4ecdc4;
     const paletteEnd = 0x10330e;
 
-  const shapeFuncs = [genRock, genElipse, genRectangle, genCircle]
-    const chfunc = shapeFuncs[Math.floor(Math.random()*shapeFuncs.length)];
+    const shapeFuncs = [genRock, genElipse, genRectangle, genCircle];
+    const chfunc = shapeFuncs[Math.floor(Math.random() * shapeFuncs.length)];
     for (let i = 0; i < N; i++) {
       const r = baseR * (1 - i * 0.04);
 
-      
       const shape: ColliderShape = chfunc();
       const pos = prev ? nextPosition(prev, shape, spacing) : startPos;
 
@@ -43,7 +42,7 @@ export class CreatureGenerator {
       );
 
       if (prev) {
-        if(length(worldWidest(seg))>FACING_WIDTH_RATIO*length(worldThinnest(seg)))
+        if (length(worldWidest(seg)) > FACING_WIDTH_RATIO * length(worldThinnest(seg)))
           orientToward(seg, prev);
         connectAdjacent(this.engine, prev, seg, spacing);
       } else {
@@ -56,72 +55,71 @@ export class CreatureGenerator {
 }
 
 function orientToward(seg: Segment, prev: Segment) {
-    const pos = seg.rigidBody.translation();
-    const prevPos = prev.rigidBody.translation();
-    const dx = prevPos.x - pos.x;
-    const dy = prevPos.y - pos.y;
-    if (Math.hypot(dx, dy) < 1e-6) return;
+  const pos = seg.rigidBody.translation();
+  const prevPos = prev.rigidBody.translation();
+  const dx = prevPos.x - pos.x;
+  const dy = prevPos.y - pos.y;
+  if (Math.hypot(dx, dy) < 1e-6) return;
 
-    const widest = worldWidest(seg);
-    if (Math.hypot(widest.x, widest.y) < 1e-6) return;
+  const widest = worldWidest(seg);
+  if (Math.hypot(widest.x, widest.y) < 1e-6) return;
 
-    const desiredAngle = Math.atan2(dy, dx);
-    const currentAngle = Math.atan2(widest.y, widest.x);
-    let delta = Math.atan2(
-      Math.sin(desiredAngle - currentAngle),
-      Math.cos(desiredAngle - currentAngle),
-    );
-    if(seg.shape.type==="rect"){
-      const ninetyDegInRad = Math.PI / 2;
-      delta = Math.round(delta / ninetyDegInRad) * ninetyDegInRad;
-    }
-    seg.rigidBody.setRotation(seg.rigidBody.rotation() + delta, true);
+  const desiredAngle = Math.atan2(dy, dx);
+  const currentAngle = Math.atan2(widest.y, widest.x);
+  let delta = Math.atan2(
+    Math.sin(desiredAngle - currentAngle),
+    Math.cos(desiredAngle - currentAngle),
+  );
+  if (seg.shape.type === 'rect') {
+    const ninetyDegInRad = Math.PI / 2;
+    delta = Math.round(delta / ninetyDegInRad) * ninetyDegInRad;
   }
+  seg.rigidBody.setRotation(seg.rigidBody.rotation() + delta, true);
+}
 
 function nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number): Vec2 {
-    const prevR = boundingRadius(prev.shape);
-    const nextR = boundingRadius(nextShape);
-    const pos = prev.rigidBody.translation();
+  const prevR = boundingRadius(prev.shape);
+  const nextR = boundingRadius(nextShape);
+  const pos = prev.rigidBody.translation();
 
-    const distance = (prevR + nextR) * spacing;
+  const distance = (prevR + nextR) * spacing;
 
-    return {
-      x: pos.x - distance,
-      y: pos.y,
-    };
-  }
+  return {
+    x: pos.x - distance,
+    y: pos.y,
+  };
+}
 
-  function connectAdjacent(engine : Engine, a: Segment, b: Segment, spacing = 1) {
-    const posA = a.rigidBody.translation();
-    const posB = b.rigidBody.translation();
+function connectAdjacent(engine: Engine, a: Segment, b: Segment, spacing = 1) {
+  const posA = a.rigidBody.translation();
+  const posB = b.rigidBody.translation();
 
-    const dx = posB.x - posA.x;
-    const dy = posB.y - posA.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance < 1e-6) return;
+  const dx = posB.x - posA.x;
+  const dy = posB.y - posA.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance < 1e-6) return;
 
-    const dir = {
-      x: dx / distance,
-      y: dy / distance,
-    };
+  const dir = {
+    x: dx / distance,
+    y: dy / distance,
+  };
 
-    const pA = worldSupportPoint(a, dir);
-    const pB = worldSupportPoint(b, { x: -dir.x, y: -dir.y });
+  const pA = worldSupportPoint(a, dir);
+  const pB = worldSupportPoint(b, { x: -dir.x, y: -dir.y });
 
-    // Optionally inset the anchors toward their respective centers.
-    const worldA = {
-      x: posA.x + (pA.x - posA.x) * spacing,
-      y: posA.y + (pA.y - posA.y) * spacing,
-    };
+  // Optionally inset the anchors toward their respective centers.
+  const worldA = {
+    x: posA.x + (pA.x - posA.x) * spacing,
+    y: posA.y + (pA.y - posA.y) * spacing,
+  };
 
-    const worldB = {
-      x: posB.x + (pB.x - posB.x) * spacing,
-      y: posB.y + (pB.y - posB.y) * spacing,
-    };
+  const worldB = {
+    x: posB.x + (pB.x - posB.x) * spacing,
+    y: posB.y + (pB.y - posB.y) * spacing,
+  };
 
-    linkSegments(engine, a, b, worldA, worldB);
-  }
-
+  linkSegments(engine, a, b, worldA, worldB);
+}
 
 // COLOR
 function gradient(u: number, start: number, end: number): number {
