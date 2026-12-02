@@ -3,7 +3,7 @@
 ## Results
 **Youtube Video (please click on the image):**
 
-[![**Demo video**](https://img.youtube.com/vi/jFitd-cZ_Ws/maxresdefault.jpg)](https://www.youtube.com/watch?v=jFitd-cZ_Ws)
+[![Demo video](https://img.youtube.com/vi/jFitd-cZ_Ws/maxresdefault.jpg)](https://www.youtube.com/watch?v=jFitd-cZ_Ws)
 
 [**Live Demo**](https://luke-kwon.com/final-project/)
 
