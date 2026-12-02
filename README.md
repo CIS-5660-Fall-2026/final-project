@@ -1,6 +1,10 @@
 # Final Project!
 
-This is it! The culmination of your procedural graphics experience this semester. For your final project, we'd like to give you the time and space to explore a topic of your choosing. You may choose any topic you please, so long as you vet the topic and scope with an instructor or TA. We've provided some suggestions below. The scope of your project should be roughly 1.5 homework assignments). To help structure your time, we're breaking down the project into 4 milestones:
+
+
+[Live Demo](https://luke-kwon.com/final-project/)
+[Presentation slides](https://docs.google.com/presentation/d/1_nOZm0EPmx59XhQYgcm6HqfIdKMj7X267PKPTN8ft_k/edit?slide=id.h60096d96c813ddcc_0_790#slide=id.h60096d96c813ddcc_0_790)
+
 
 ## Project planning: Design Doc (due 11/4)
 Before submitting your first milestone, _you must get your project idea and scope approved by Rachel, Adam or a TA._
@@ -68,14 +72,47 @@ Stars and nebulae in the far background -> Clouds in front of the sun/moon -> A 
   - FBM noise added to the density and animated over time to create a drifting cloud shape
 
 ## Final submission (due 11/30)
-Time to polish! Spen this last week of your project using your generator to produce beautiful output. Add textures, tune parameters, play with colors, play with camera animation. Take the feedback from class critques and use it to take your project to the next level.
 
-Submission:
-- Push all your code / files to your repository
-- Come to class ready to present your finished project
-- Update your README with two sections 
-  - final results with images and a live demo if possible
-  - post mortem: how did your project go overall? Did you accomplish your goals? Did you have to pivot?
+### Volumetric Cloud Rendering
+#### Volumetric Ray Marching
+<img width="538" height="356" alt="Screenshot 2026-12-02 at 3 24 52 AM" src="https://github.com/user-attachments/assets/d59c0aad-f51f-4e50-9345-e7625d333417" />
+SDF Bounding Box: only ray march when inside. Density is -SDF + fbm: Anything within SDF is has positive density.
+
+#### Beer's Law
+<img width="616" height="405" alt="Screenshot 2026-12-02 at 3 26 11 AM" src="https://github.com/user-attachments/assets/5872d208-2a9f-45e2-b54d-f8623c334491" />
+
+Beer’s Law: exp(-totalDensity)
+- How much light survives by the end of the march
+- Less dense -> higher value
+- Opacity = 1.0 - Beer’s Law(How not dense): 
+- Less dense -> more see through
+
+#### Light March
+<img width="598" height="351" alt="Screenshot 2026-12-02 at 3 27 31 AM" src="https://github.com/user-attachments/assets/35622c5b-dfec-4f02-8bd9-b36a9a1181ee" />
+
+Beer’s law again toward the sun:
+- How much of the sunlight survives to each point.
+- Multiply by the sun’s color to make it that much brighter or dimmer.
+
+#### Henyey Greenstein
+<img width="643" height="440" alt="Screenshot 2026-12-02 at 3 28 13 AM" src="https://github.com/user-attachments/assets/e2c99d07-677e-4eae-9207-dba6f0057370" />
+
+How light scatters when entering a particle: If light comes in like the orange ray(from the sun), how much scatters toward the red ray(the camera).
+
+### Volumetric Lighting
+### Depth Texture
+<img width="446" height="259" alt="Screenshot 2026-12-02 at 3 32 04 AM" src="https://github.com/user-attachments/assets/21df77a2-ba63-410e-b1c3-414c48b3c802" />
+
+Create a depth texture from the sun’s perspective
+
+<img width="626" height="291" alt="Screenshot 2026-12-02 at 3 33 08 AM" src="https://github.com/user-attachments/assets/84cc669a-ffa4-4d46-afc4-4c5fda9721ea" />
+
+- R channel holds how much light survives the march (Beer’s law)
+- G channel holds the closest hit point (depth of cloud geometry)
+
+<img width="1175" height="535" alt="Screenshot 2026-12-02 at 3 33 48 AM" src="https://github.com/user-attachments/assets/f75374d2-ddbd-4a7c-afa0-ecd2a8e9a23c" />
+
+For each march within the fog, project the point to the sun's camera space, then compare it's depth value to the closest part of the cloud. If the depth is greater, then read the amount of light that survived and multiply it to the fog's light to darken it accordingly.
 
 ## Topic Suggestions
 
