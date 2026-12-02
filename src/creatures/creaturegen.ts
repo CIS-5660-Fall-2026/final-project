@@ -4,15 +4,30 @@ import { ColliderShape } from '../entity';
 import { linkSegments } from '../link';
 import { length, normalize, Vec2 } from '../physics';
 import { Segment } from '../segment';
+import { genSegment } from '../systems/limbgen';
 import {
-  genCircle,
-  genElipse,
-  genRectangle,
-  genRock,
-  genWeird,
-  scaleShape,
-} from '../systems/limbgen';
-import { boundingRadius, worldSupportPoint, worldThinnest, worldWidest } from './placement';
+  boundingRadius,
+  localSupportPoint,
+  localThinnest,
+  localWidest,
+  worldSupportPoint,
+  worldThinnest,
+  worldWidest,
+} from './placement';
+import {
+  BodyTraits,
+  ChainTraits,
+  LegTraits,
+  NeckTraits,
+  SegmentTraits,
+  clamp,
+  curve,
+  pick,
+  samplePositive,
+  sampleUnit,
+  sampleVariable,
+  uniform,
+} from './traits';
 
 const FACING_WIDTH_RATIO = 1.78;
 export class CreatureGenerator {
@@ -67,6 +82,23 @@ export class CreatureGenerator {
     }
     return segmentsCreated;
   }
+}
+function supportExtent(seg: Segment, dir: Vec2): number {
+  const d = normalize(dir);
+  const pos = seg.rigidBody.translation();
+  const p = worldSupportPoint(seg, d);
+  return Math.max(0.05, (p.x - pos.x) * d.x + (p.y - pos.y) * d.y);
+}
+
+function nextShapeExtent(shape: ColliderShape, dir: Vec2): number {
+  const d = normalize(dir);
+  const widest = localWidest(shape);
+  const thinnest = localThinnest(shape);
+  if (length(widest) > FACING_WIDTH_RATIO * length(thinnest)) {
+    return Math.max(0.05, length(widest) * 0.5);
+  }
+  const p = localSupportPoint(shape, d);
+  return Math.max(0.05, Math.abs(p.x * d.x + p.y * d.y));
 }
 
 function orientToward(seg: Segment, prev: Segment) {

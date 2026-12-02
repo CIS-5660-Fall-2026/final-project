@@ -1,8 +1,9 @@
+import { BodyPartTypes } from '../bodypart';
 import { Rng, Variable, samplePositive, sampleUnit } from './variable';
 
 export * from './variable';
 export type variable = Variable;
-type curve = (u:number) => Variable; //? this is something that is dependent on the segment number u (0-1)
+export type curve = (u:number) => Variable; //? this is something that is dependent on the segment number u (0-1)
 type derivedvariable = number; //derived from something within the same trait, im using for organization for now.
 type derivedcurve = number;
 
@@ -53,31 +54,39 @@ export function resolveSegmentTraits(
 }
 
 export interface ChainTraits {
-  segments: SegmentTraits;
+  segments: Partial<SegmentTraits>;
   segSize: curve;
   segAmount: variable;
+  thicknessCurve?: curve;
+  angleCurve?: curve;
+  groundDistance?: variable;
+  bodypart?: BodyPartTypes;
+  spacing?: number;
+  initialRotation?: number;
+  paletteStart?: number;
+  paletteEnd?: number;
 }
 
 export interface BodyTraits {
   angle: 'flat' | 'tilted' | variable;  //is the body flat and wide or rotated 40 degrees so the front legs are longer
-  segments: SegmentTraits;
+  segments: Partial<SegmentTraits>;
   legCount: 1 | 2 | 4;
   legDown: 'even' | 'wide' | 'out' | 'close' | 'random';  //where roughly do the legs come out of.
 
   size: 'small' | 'big' | 'long'; //one medium sized body, a large one or two segments, or many small segments in a row.
-  segSize: derivedcurve;
-  segAmount: derivedvariable;
+  segSize?: derivedcurve | curve;
+  segAmount?: derivedvariable | variable;
 }
 
 export interface LegTraits {
-  segments: SegmentTraits;
+  segments: Partial<SegmentTraits>;
 
   thickness: 'random' | 'regular' | 'skinny' | 'tapered';  //thickness basically,
-  segSize: derivedcurve;
+  segSize?: derivedcurve | curve;
 
   placementCurve: 'straight' | 'round' | 'knee' | 'storkknee' | 'random'; //do the legs get placed straight downwards or do they curve, bend once, bend once backwards, or randomly curve +- 10 deg
   groundDistance: variable; //lenght of the leg in total basically, can be estimated via subtracting the bounding cricles as we go.
-  segAmount: derivedvariable; //how many segments is it split into roughly.
+  segAmount?: derivedvariable | variable; //how many segments is it split into roughly.
 }
 
 export interface CreatureTraits {
@@ -87,5 +96,11 @@ export interface CreatureTraits {
 }
 
 export interface NeckTraits {
-  //...
+  segments?: Partial<SegmentTraits>;
+  angle?: variable;
+  placementCurve?: 'straight' | 'round' | 's' | 'random';
+  length?: variable;
+  thickness?: 'random' | 'regular' | 'skinny' | 'tapered';
+  segSize?: curve;
+  segAmount?: variable;
 }

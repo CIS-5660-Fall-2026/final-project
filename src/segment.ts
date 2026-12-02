@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { Entity, ColliderShape } from './entity';
 import type { Engine } from './engine';
 import type { Creature } from './creature';
+import type { BodyPartTypes } from './bodypart';
 import { GRAVITY, groups, Layer, mul, sub } from './physics';
 import segmentVert from './shaders/segment-vert.glsl?raw';
 import segmentFrag from './shaders/segment-frag.glsl?raw';
@@ -19,6 +20,7 @@ export interface SegmentOptions {
   restitution?: number;
   friction?: number;
   angularDamping?: number;
+  bodypart?: BodyPartTypes;
 }
 
 /**
@@ -27,10 +29,12 @@ export interface SegmentOptions {
 export class Segment extends Entity {
   readonly shape: ColliderShape;
   creature: Creature | null = null;
+  bodypart: BodyPartTypes;
 
   constructor(engine: Engine, o: SegmentOptions) {
     super(engine);
     this.shape = o.shape;
+    this.bodypart = o.bodypart ?? 'body';
     const color = o.color ?? 0x6699cc;
 
     const mesh = Segment.buildMesh(o.shape, color);
