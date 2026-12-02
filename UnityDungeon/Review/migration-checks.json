@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "checks": [
+    "50 exact FNV-1a / Mulberry32 samples match TypeScript",
+    "Five abstract spatial plans match TypeScript: roles, construction, parents, regions, focal halls and goal",
+    "1473: saved JSON validates; all connection centerlines traversable with player radius; large step cannot escape; disconnected mutation rejected",
+    "5660: saved JSON validates; all connection centerlines traversable with player radius; large step cannot escape; disconnected mutation rejected",
+    "2306: saved JSON validates; all connection centerlines traversable with player radius; large step cannot escape; disconnected mutation rejected",
+    "Native seed 1473 repeats identical floor geometry",
+    "Connection toggles preserve room geometry"
+  ]
+}

@@ -1,0 +1,3 @@
+https://github.com/AngusJohnson/Clipper2
+Commit: 4be4655694d7e15e76ac6bfe9024fa534eed3428
+CSharp/Clipper2Lib, Boost Software License 1.0

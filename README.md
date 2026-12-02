@@ -4,6 +4,8 @@
 
 A seeded 2D dungeon generator for roguelikes. Spatial relationships guide room construction, doorway placement, shared corridors and return routes. A clean map preview and a playable pixel-art explorer use the same generated floor.
 
+**Unity / C# migration:** the native Unity 6.3 project is in [UnityDungeon](UnityDungeon/README.md). Open `UnityDungeon/Open-Unity.cmd` to work in the editor, or `UnityDungeon/Play-Dungeon.cmd` to run the local Windows build. Its generator runs in C# and preserves the spatial approach, with different final layouts from the browser version. The browser deliverable and its historical results below remain available.
+
 [Run locally](#run-locally) · [Algorithm explanation](docs/final-submission/algorithms.md) · [Final gallery](docs/final-submission/gallery.html) · [Presentation script](docs/final-submission/demo-script.md) · [Submission / Pages setup](docs/final-submission/submission.md)
 
 ## Final Results

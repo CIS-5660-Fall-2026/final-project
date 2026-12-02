@@ -1,0 +1,413 @@
+/* ==========================================================================
+   Part 1 — Inspiration → the question → 2D Dungeon Generator
+   Type follows the reference: Georgia headings, gold italic second line,
+   one muted sentence, small uppercase eyebrow.
+   ========================================================================== */
+
+.eyebrow {
+  margin: 0 0 26px;
+  font: 600 16px/1 var(--sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.display {
+  margin: 0;
+  font: 400 104px/1.02 var(--serif);
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+.display em { font-style: italic; color: var(--accent); }
+
+/* ---------- Scene: inspiration + question ---------- */
+#intro .intro-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 150px;
+  font-size: 112px;
+  text-align: center;
+}
+
+#intro .wdeck { position: absolute; inset: 0; }
+.wcard {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 270px;
+  perspective: 1100px;
+  transform-origin: 50% 50%;
+  transition: transform 1.15s var(--ease-out), opacity 0.7s ease;
+  will-change: transform;
+}
+.wcard-body {
+  position: relative;
+  padding: 12px 12px 2px;
+  border-radius: 10px;
+  background: #ded7c9;
+  box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.85);
+  transform: translateY(var(--lift, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s;
+}
+.wcard-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, 0.5), transparent 50%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.wcard:hover .wcard-body { --lift: -14px; box-shadow: 0 60px 90px -30px rgba(0, 0, 0, 0.9); }
+.wcard:hover .wcard-body::after { opacity: 1; }
+.wcard-img {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #c9c2b8;
+}
+.wcard-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease-out);
+  user-select: none;
+}
+.wcard:hover .wcard-img img { transform: scale(1.12); }
+#intro.at-1 .wcard-img img { transform: none; }
+.wcard-name {
+  padding: 13px 0 11px;
+  font: 400 26px/1 var(--serif);
+  text-align: center;
+  color: #2b2f2c;
+}
+.wcard.is-missing img { visibility: hidden; }
+
+/* Pins on the dungeon card */
+.pin {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: rgba(214, 186, 124, 0.22);
+  opacity: 0;
+  transform: scale(0.3);
+  transition: opacity 0.4s, transform 0.5s var(--ease-spring);
+  pointer-events: none;
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: #8c6a2c;
+}
+#intro.is-on.at-1 .pin { opacity: 0.55; transform: scale(0.75); }
+#intro.is-on.at-1 .pin.is-active {
+  opacity: 1;
+  transform: scale(1.35);
+  animation: pin-pulse 1.8s ease-out infinite;
+}
+@keyframes pin-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(214, 186, 124, 0.6); }
+  100% { box-shadow: 0 0 0 22px rgba(214, 186, 124, 0); }
+}
+
+/* Question copy */
+#intro .focus-copy {
+  position: absolute;
+  left: 900px;
+  top: 300px;
+  width: 820px;
+}
+#intro .focus-copy .choices { margin-top: 56px; }
+#intro .intro-author {
+  margin: 56px 0 0;
+  font: 400 34px/1.2 var(--serif);
+  color: var(--ink);
+}
+.focus-intro {
+  margin: 34px 0 44px;
+  font: 400 29px/1.45 var(--sans);
+  color: var(--muted);
+}
+.choices { border-top: 1px solid var(--line); }
+.choice {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 24px 0 24px 30px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.4s;
+}
+.choice::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 26px;
+  bottom: 26px;
+  width: 4px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transition: transform 0.45s var(--ease-out);
+}
+.choice:hover { opacity: 0.8; }
+.choice.is-active { opacity: 1; }
+.choice.is-active::before { transform: none; }
+.choice b { display: block; font: 400 34px/1.2 var(--serif); color: var(--ink); }
+.choice span { display: block; margin-top: 8px; font: 400 22px/1.4 var(--sans); color: var(--muted); }
+
+/* ---------- Scene: project ---------- */
+#project .project-copy {
+  position: absolute;
+  left: 150px;
+  top: 210px;
+  width: 560px;
+}
+.project-desc {
+  margin: 34px 0 0;
+  font: 400 30px/1.4 var(--sans);
+  color: var(--muted);
+}
+.seed-picker { margin-top: 70px; }
+.seed-picker p { margin: 0 0 18px; font: 400 20px/1.3 var(--sans); color: var(--muted); }
+.seeds { display: flex; gap: 36px; }
+.seeds button {
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: 400 32px/1 var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.3s, border-color 0.3s;
+}
+.seeds button:hover { color: var(--ink); }
+.seeds button.is-active { color: var(--accent); border-color: var(--accent); }
+.facts {
+  margin: 44px 0 0;
+  font: 400 23px/1.65 var(--sans);
+  color: var(--ink);
+  transition: opacity 0.3s;
+}
+.facts strong { font-weight: 700; }
+.facts.is-swapping { opacity: 0; }
+#project .facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#project .discipline-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  padding: 16px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(238, 233, 221, 0.05);
+  color: var(--ink);
+  font: 400 24px/1.25 var(--serif);
+  text-align: center;
+}
+
+/* Big map card that flips between seeds */
+#project .map-card {
+  position: absolute;
+  left: 770px;
+  top: 150px;
+  width: 1030px;
+  height: 760px;
+  perspective: 2600px;
+}
+#project .map-card.reveal { transform: translateX(80px) rotate(2deg); }
+#project.is-on .map-card.reveal.is-in { transform: none; }
+.mc-tilt {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s var(--ease-out);
+}
+.mc-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 1.1s cubic-bezier(0.3, 1.15, 0.45, 1);
+}
+.mc-face {
+  position: absolute;
+  inset: 0;
+  padding: 28px;
+  border-radius: 6px;
+  background: #ece6da;
+  box-shadow: 0 60px 100px -40px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(46, 48, 51, 0.12);
+  -webkit-backface-visibility: hidden;
+          backface-visibility: hidden;
+  --room-o: 0.5;
+  --mv-wall: 0.42;
+  --mv-floor: #f8f5ee;
+}
+.mc-face + .mc-face { transform: rotateY(180deg); }
+.mc-face.is-hidden { pointer-events: none; }
+.mc-face::before,
+.mc-face::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid rgba(46, 48, 51, 0.35);
+}
+.mc-face::before { left: 12px; top: 12px; border-width: 2px 0 0 2px; }
+.mc-face::after { right: 12px; bottom: 12px; border-width: 0 2px 2px 0; }
+#project .map-hover {
+  position: absolute;
+  left: 770px;
+  width: 1030px;
+  top: 940px;
+  margin: 0;
+  font: 400 22px/1.4 var(--sans);
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+#project .map-hover.is-on { opacity: 1; }
+#project .map-hover b { font: 400 24px var(--serif); color: var(--ink); margin-right: 10px; }
+
+/* ---------- Inspiration ---------- */
+#inspiration .insp-title {
+  position: absolute;
+  left: 150px;
+  top: 130px;
+}
+#inspiration .shots {
+  position: absolute;
+  left: 150px;
+  right: 150px;
+  top: 340px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+/* Cards deal in one by one, tilted, then settle. */
+.shot {
+  margin: 0;
+  perspective: 1200px;
+  opacity: 0;
+  transform: translateY(120px) rotate(calc((var(--i) - 1) * 4deg)) scale(0.9);
+  transition: opacity 0.6s ease, transform 1.1s var(--ease-out);
+  transition-delay: calc((2 - var(--i)) * 60ms);
+}
+#inspiration.is-on .shot {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 220ms + 300ms);
+}
+.shot-frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid rgba(238, 233, 221, 0.14);
+  border-radius: 8px;
+  background: #1d2622;
+  box-shadow: 0 50px 90px -40px rgba(0, 0, 0, 0.9);
+  transform: translateY(var(--lift, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.4s var(--ease-out), box-shadow 0.4s, border-color 0.4s;
+}
+.shot:hover .shot-frame {
+  --lift: -12px;
+  border-color: rgba(214, 186, 124, 0.55);
+  box-shadow: 0 70px 110px -40px rgba(0, 0, 0, 0.95);
+}
+/* Slow camera drift inside each screenshot. */
+.shot-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: insp-drift 16s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -5s);
+}
+@keyframes insp-drift {
+  from { transform: scale(1.02) translate(0, 0); }
+  to { transform: scale(1.1) translate(-2%, 1.5%); }
+}
+/* Hover glare that follows the pointer. */
+.shot-frame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 30%), rgba(255, 255, 255, 0.35), transparent 55%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.shot:hover .shot-frame::before { opacity: 1; }
+/* Until the screenshot is added, show where it belongs. */
+.shot-frame.is-missing img { display: none; }
+.shot-frame.is-missing::after {
+  content: attr(data-file);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  font: 15px/1.4 var(--mono);
+  color: var(--muted);
+}
+.shot figcaption {
+  margin-top: 18px;
+  font: 400 30px/1.2 var(--serif);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s, transform 0.6s var(--ease-out);
+}
+#inspiration.is-on .shot figcaption {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i) * 220ms + 900ms);
+}
+/* The closing line arrives last, with a short gold rule drawn under it. */
+#inspiration .insp-text {
+  position: absolute;
+  left: 150px;
+  right: 150px;
+  top: 790px;
+  margin: 0;
+  font: 400 32px/1.45 var(--sans);
+  color: var(--muted);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s, transform 0.8s var(--ease-out);
+}
+#inspiration .insp-text::after {
+  content: "";
+  display: block;
+  width: 140px;
+  height: 2px;
+  margin-top: 14px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.9s var(--ease-out);
+}
+#inspiration.is-on .insp-text { opacity: 1; transform: none; transition-delay: 1.7s; }
+#inspiration.is-on .insp-text::after { transform: none; transition-delay: 2.2s; }

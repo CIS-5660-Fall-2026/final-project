@@ -1,0 +1,14 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]serSettings/
+/Builds/
+/Tools/bin/
+/Tools/obj/
+*.csproj
+*.sln
+*.slnx
+!Tools/CoreAudit.csproj
+.vs/
+.idea/

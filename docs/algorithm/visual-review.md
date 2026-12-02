@@ -1,5 +1,19 @@
 # Balanced whole-map feedback: visual review
 
+## Unity / C# migration review
+
+The native C# implementation changes the geometry library and embedding search, so it requires a fresh visual review. Seeds **1473, 5660 and 2306** were generated with identical 20-base-space settings, compactness 0.65, return preference 0.55, mixed focal halls and both connection extensions enabled. The earlier browser outputs are retained. [Native measurements](../../UnityDungeon/Review/core-audit.json) and [C# migration scope](../../UnityDungeon/README.md) distinguish this from exact output parity.
+
+The three actual geometry outputs, role overlays and native Unity captures were inspected against [the saved Watabou reference](../references/watabou-review.jpg). Rectangular assemblies remain dominant, independent narrow passages are visible, and door frontages use the tile metric. The maps have different group arrangements; a semicircle is not inserted as a common template.
+
+- **1473:** a hexagonal hub organizes an upper group and the lower horizontal group; six independent passages and three loops are present. The distributing U serves the lower groups. The two long outer arms and empty upper-left region still weaken packing. Aspect is 1.26; side travel is 28.0 tiles, above the preference. [Unity capture](../../UnityDungeon/Review/unity-map-1473.png) · [Roles](../../UnityDungeon/Review/roles-1473.svg).
+- **5660:** the hexagonal focal hall sits above a gallery group. A genuine quarter-circle closes a lower connection, and four narrow passages preserve a visible room/circulation hierarchy. The lower arm still extends away from the hub. Bounding aspect is 1.01, but principal aspect 1.83 shows the diagonal spread; side travel is 22.1 tiles. [Unity capture](../../UnityDungeon/Review/unity-map-5660.png) · [Roles](../../UnityDungeon/Review/roles-5660.svg).
+- **2306:** an octagonal hub connects a more horizontal arrangement, with gallery frontages on the right and a diagonal public return on the left. Six independent passages separate the room groups. The lower-left chain and open gaps remain noticeable; aspect is 1.60 and side travel 33.6 tiles. [Unity capture](../../UnityDungeon/Review/unity-map-2306.png) · [Roles](../../UnityDungeon/Review/roles-2306.svg).
+
+Relative to Watabou, the native examples demonstrate functional hall shapes, real passages and returns, but the reference packs groups more consistently. Repeated room scale, long outer arms and large leftover gaps remain. This migration is not evidence of better average composition. The clean renderer unions the floor before drawing walls, and the playable view uses that same floor and hole boundaries; no decorative thresholds are counted as circulation.
+
+All three validate and all connector centerlines support the finite-radius character. The first C# audit found an anchor too close to a wall; the general anchor-selection rule was corrected and the batch rerun. No seed-specific geometry edits were used. Randomness and abstract planning parity were separately checked; exact final room coordinates are not claimed to match TypeScript.
+
 ## User review batch: 16 fresh random seeds
 
 The current engine is unchanged for this batch. Sixteen seeds were fixed before any generation, all with identical 20-base-space settings and decoration disabled. All 16 requests are retained in [the numbered gallery](random-review-2026-12-01/index.html), with PNG/SVG/restorable JSON for every map. [Manifest](random-review-2026-12-01/manifest.json) · [Raw measurements](random-review-2026-12-01/report.json) · [Per-image visual observations](random-review-2026-12-01/self-review.html).

@@ -1,0 +1,99 @@
+[
+  {
+    "seed": "1473",
+    "rooms": 26,
+    "passages": 6,
+    "loops": 3,
+    "revision": 0,
+    "milliseconds": 2955.0862,
+    "quality": {
+      "aspect": 1.2622950819672132,
+      "principalAspect": 1.3143810790429742,
+      "occupancy": 0.2726426528376504,
+      "maxBranchTravel": 27.996323313550754,
+      "cycleCoverage": 0.5882352941176471,
+      "largestEmptyFraction": 0.140625,
+      "repetition": 0,
+      "score": 75.4182377363445,
+      "serialRun": 2,
+      "accepted": true
+    },
+    "shapes": {
+      "rectangle": 16,
+      "L": 6,
+      "hexagon": 1,
+      "U": 1,
+      "Z": 2
+    },
+    "connections": {
+      "straight": 25,
+      "angled": 1,
+      "offset": 1,
+      "diagonal": 1
+    }
+  },
+  {
+    "seed": "5660",
+    "rooms": 24,
+    "passages": 4,
+    "loops": 2,
+    "revision": 1,
+    "milliseconds": 6191.3795,
+    "quality": {
+      "aspect": 1.008130081300813,
+      "principalAspect": 1.8312648700401042,
+      "occupancy": 0.32378771056345235,
+      "maxBranchTravel": 22.10541756574068,
+      "cycleCoverage": 0.5384615384615384,
+      "largestEmptyFraction": 0.14583333333333334,
+      "repetition": 0,
+      "score": 45.83635304004798,
+      "serialRun": 2,
+      "accepted": true
+    },
+    "shapes": {
+      "rectangle": 13,
+      "hexagon": 1,
+      "L": 9,
+      "U": 1
+    },
+    "connections": {
+      "straight": 20,
+      "angled": 3,
+      "quarter-circle": 1,
+      "diagonal": 1
+    }
+  },
+  {
+    "seed": "2306",
+    "rooms": 26,
+    "passages": 6,
+    "loops": 2,
+    "revision": 19,
+    "milliseconds": 10802.4022,
+    "quality": {
+      "aspect": 1.6,
+      "principalAspect": 1.7815188306935388,
+      "occupancy": 0.2693889901807064,
+      "maxBranchTravel": 33.55615463733108,
+      "cycleCoverage": 0.5294117647058824,
+      "largestEmptyFraction": 0.109375,
+      "repetition": 0,
+      "score": 156.0161894412297,
+      "serialRun": 2,
+      "accepted": true
+    },
+    "shapes": {
+      "rectangle": 16,
+      "octagon": 1,
+      "L": 6,
+      "U": 1,
+      "Z": 2
+    },
+    "connections": {
+      "straight": 25,
+      "offset": 1,
+      "diagonal": 1
+    }
+  }
+]

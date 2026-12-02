@@ -1,0 +1,153 @@
+/* ==========================================================================
+   How I built it — static pages: doors, clusters, variables
+   (layout only; uses .how-copy / .how-visual from part2.css)
+   ========================================================================== */
+
+.points {
+  margin: 56px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.points li {
+  padding: 20px 0 20px 28px;
+  border-bottom: 1px solid var(--line);
+  font: 400 32px/1.25 var(--serif);
+  color: var(--ink);
+}
+.points.vars li { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-left: 0; }
+.points.vars li span { font: 400 24px/1.2 var(--sans); color: var(--accent); white-space: nowrap; }
+
+/* Doors */
+#doors .door-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 36px;
+  height: 560px;
+  margin-top: 130px;
+}
+.dpanel {
+  position: relative;
+  min-width: 0;
+  padding: 26px;
+  border-radius: 6px;
+  background: #ece6da;
+  box-shadow: 0 50px 90px -40px rgba(0, 0, 0, 0.85);
+}
+.dpanel svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dp-grid { fill: none; stroke: #30353a; stroke-width: 0.03; opacity: 0.2; }
+.dp-floor { fill: #f8f5ee; }
+.dp-fill { opacity: 0.45; }
+.dp-wall { fill: none; stroke: #24272a; stroke-width: 0.36; stroke-linejoin: round; }
+.dp-tick { stroke: #9a8a6a; stroke-width: 0.12; }
+.dp-tick.half { stroke: #b8862f; stroke-width: 0.16; }
+.dp-tick-label { font: 400 1.1px var(--serif); fill: #8a7a5a; text-anchor: middle; }
+.dp-gap { stroke: #f8f5ee; stroke-width: 0.6; }
+.dp-jamb { fill: none; stroke: #24272a; stroke-width: 0.36; stroke-linecap: round; }
+.dp-door { fill: #b8862f; }
+
+/* Clusters */
+#clusters .cluster-map {
+  position: absolute;
+  inset: 40px 0 40px 0;
+  padding: 28px;
+  border-radius: 6px;
+  background: #ece6da;
+  box-shadow: 0 60px 100px -40px rgba(0, 0, 0, 0.85);
+  --room-o: 0.72;
+  --mv-wall: 0.42;
+  --mv-floor: #f8f5ee;
+}
+
+/* Variables: the generator's own controls */
+#variables .controls-shot {
+  position: absolute;
+  left: 220px;
+  top: 0;
+  width: 440px;
+  height: 820px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #fafaf7 url("../assets/interface.png") 0 -100px / 2160px auto no-repeat;
+  box-shadow: 0 60px 110px -40px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Five types of rooms: name and what it does */
+.types {
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.types li { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.types b { display: block; font: 400 32px/1.2 var(--serif); color: var(--ink); }
+.types span { display: block; margin-top: 4px; font: 400 23px/1.35 var(--sans); color: var(--muted); }
+#doors .lead, #clusters .lead { margin: 30px 0 0; }
+
+/* Variables: the seed in the middle, six parameters radiating out */
+#variables .radial { position: absolute; inset: 0; }
+.rad-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.rad-spoke {
+  fill: none;
+  stroke: rgba(214, 186, 124, 0.55);
+  stroke-width: 2;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.7s var(--ease-out), stroke 0.3s, stroke-width 0.3s;
+  transition-delay: calc(var(--i) * 150ms + 700ms);
+}
+#variables.is-on .rad-spoke { stroke-dashoffset: 0; }
+.rad-spoke.is-hot { stroke: var(--accent); stroke-width: 3.5; transition-delay: 0s; }
+.rad-dot { fill: var(--accent); opacity: 0; transition: opacity 0.4s; }
+#variables.is-on .rad-dot { opacity: 0.9; transition-delay: 2s; }
+.rad-core {
+  position: absolute;
+  width: 370px;
+  height: 370px;
+  margin: -185px 0 0 -185px;
+  overflow: hidden;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: #ece6da;
+  box-shadow: 0 0 0 10px rgba(214, 186, 124, 0.12), 0 50px 90px -30px rgba(0, 0, 0, 0.85);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.6s, transform 0.9s var(--ease-spring);
+  --room-o: 0.55;
+  --mv-wall: 0.5;
+  --mv-floor: #f8f5ee;
+}
+.rad-core svg { width: 100%; height: 100%; padding: 30px; }
+#variables.is-on .rad-core { opacity: 1; transform: none; transition-delay: 0.2s; }
+.rad-seed {
+  position: absolute;
+  padding: 10px 26px;
+  border-radius: 999px;
+  background: var(--accent);
+  font: 600 26px/1 var(--serif);
+  color: #1f2622;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  transition: opacity 0.4s, transform 0.6s var(--ease-spring);
+}
+#variables.is-on .rad-seed { opacity: 1; transform: translate(-50%, -50%); transition-delay: 0.6s; }
+.rad-node {
+  position: absolute;
+  padding: 18px 28px;
+  border: 1px solid rgba(214, 186, 124, 0.5);
+  border-radius: 14px;
+  background: #1d2723;
+  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.9);
+  font: 400 30px/1.1 var(--serif);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: default;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.7);
+  transition: opacity 0.4s, transform 0.6s var(--ease-spring), border-color 0.3s, background 0.3s;
+  transition-delay: calc(var(--i) * 150ms + 1100ms);
+}
+#variables.is-on .rad-node { opacity: 1; transform: translate(-50%, -50%); }
+.rad-node:hover { border-color: var(--accent); background: #26332d; transition-delay: 0s; }
+/* The radial diagram sits in the middle of the slide. */
+#variables .how-visual { left: 0; top: 0; width: 1920px; height: 1080px; }
