@@ -33,6 +33,20 @@ export function scaleShape(c: ColliderShape, s: number): ColliderShape {
   }
 }
 
+export function genTriangle(width: number, height: number): ColliderShape {
+  const hw = width / 2;
+  const hh = height / 2;
+  const lean = 0
+  return {
+    type: 'polygon',
+    vertices: [
+      [-hw, -hh], // bottom left
+      [hw, -hh], // bottom right
+      [lean*hw, hh], // apex
+    ],
+  };
+}
+
 export function genCircle(
   overrides: Partial<SegmentTraits> = {},
   options?: SegmentGenOptions,
