@@ -88,7 +88,7 @@ export class Terrain extends Entity {
 const noise = new SimplexNoise();
 
 function terrainHeight(x: number): number {
-  const right = 6 + Math.random()
+  const right = 7 + Math.random()
   return (
     -Math.max(0.3,noise.noise(x * 0.05, 0) * 4) +
     Math.max(0.,noise.noise(x * 0.4, 0) * 0.3) +
