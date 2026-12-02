@@ -132,6 +132,16 @@ Come to class on the due date with a WORKING COPY of your project. We'll be spen
 ## Final submission (due 11/30)
 Time to polish! Spen this last week of your project using your generator to produce beautiful output. Add textures, tune parameters, play with colors, play with camera animation. Take the feedback from class critques and use it to take your project to the next level.
 
+![Final animation of roses and vines growing across the character’s face](video/finalrender.gif)
+
+[Watch the Houdini render](video/Houdini-render-0001-1908.mp4)
+
+[Watch the Blender video](video/FinalBlender.mp4)
+
+
+Port mortem: 
+- I wish I could spend more time on getting the lighting and shading better. I looked for a lot of videos on how to make this kindof shading and a lot of it tended to gravitate towards actually painting textures, which I haven't really done. I also am not the most artistic person, so seeing a result like this did make me very happy. 
+
 Submission:
 - Push all your code / files to your repository
 - Come to class ready to present your finished project
