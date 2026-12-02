@@ -139,5 +139,60 @@ public static class VillageBuildingTemplates
                 }
             }
         );
+    public static readonly VillageBuildingTemplate Hut =
+        VillageBuildingImporter.Import(
+            "Hut",
+            new string[][]
+            {
+                new string[]
+                {
+                    "CCCCC",
+                    "LP#PL",
+                    "LP#PL",
+                    "LPPPL",
+                    "LPPPL",
+                    "PPPPP",
+                },
+                new string[]
+                {
+                    "CCCCC",
+                    "P###P",
+                    "P###P",
+                    "P###P",
+                    "P###P",
+                    "PPPPP",
+                },
+                new string[]
+                {
+                    "CCCCC",
+                    "P###P",
+                    "#####",
+                    "#####",
+                    "P###P",
+                    "PPPPP",
+                },
+                new string[]
+                {
+                    "CCCCC",
+                    "P###P",
+                    "P###P",
+                    "P###P",
+                    "P###P",
+                    "PPPPP",
+                },
+                new string[]
+                {
+                    "CCCCC",
+                    "LPPPL",
+                    "LP#PL",
+                    "LP#PL",
+                    "LPPPL",
+                    "PPPPP",
+                }
+            }
+        );
+
+    public static readonly System.Collections.Generic.IReadOnlyList<VillageBuildingTemplate> All =
+        System.Array.AsReadOnly(new VillageBuildingTemplate[] { PlankHouse, Hut });
 }
 

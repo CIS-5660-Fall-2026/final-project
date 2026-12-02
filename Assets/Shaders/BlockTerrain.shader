@@ -25,6 +25,9 @@ Shader "CIS5660/Block Terrain"
         #define _BaseMap_TexelSize _MainTex_TexelSize
         #define _BaseColor _Color
         #define BUMP_SCALE_NOT_SUPPORTED 1
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/SurfaceInput.hlsl"
+        #include "Assets/Shaders/BlockAtlasMip.hlsl"
+        #define SampleAlbedoAlpha(uv, textureAndSampler) SampleBlockAtlas(uv, _MainTex_TexelSize.zw, textureAndSampler)
         #include "Packages/com.unity.render-pipelines.universal/Shaders/SimpleLitInput.hlsl"
         ENDHLSL
 

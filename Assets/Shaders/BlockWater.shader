@@ -37,6 +37,7 @@ Shader "CIS5660/Block Water"
             #pragma fragment FragmentProgram
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Assets/Shaders/BlockAtlasMip.hlsl"
 
             struct VertexInput
             {
@@ -55,6 +56,7 @@ Shader "CIS5660/Block Water"
             SAMPLER(sampler_MainTex);
 
             CBUFFER_START(UnityPerMaterial)
+                float4 _MainTex_TexelSize;
                 float4 _DeepColor;
                 float4 _ShallowColor;
                 float4 _SkyTint;
@@ -111,9 +113,11 @@ Shader "CIS5660/Block Water"
                 }
 
                 // Row 3 from the top, column 4 from the left (both one-based).
+                float2 atlasGrid = float2(5.0, 4.0);
                 float2 atlasUv = (float2(3.0, 1.0) +
-                    lerp(0.001, 0.999, frac(plane))) / float2(5.0, 4.0);
-                waterColor = lerp(waterColor, SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, atlasUv).rgb, 0.22);
+                    lerp(0.001, 0.999, frac(plane))) / atlasGrid;
+                float mip = GetBlockAtlasMip(plane / atlasGrid, _MainTex_TexelSize.zw);
+                waterColor = lerp(waterColor, SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, atlasUv, mip).rgb, 0.22);
                 waterColor = lerp(waterColor, _SkyTint.rgb, fresnel);
                 float fog = InitializeInputDataFog(float4(input.worldPosition, 1.0), 0.0);
                 return half4(MixFog(waterColor, fog), lerp(_Opacity, _GrazingOpacity, fresnel));

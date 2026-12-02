@@ -99,12 +99,12 @@ public class ChunkTerrainGenerator : MonoBehaviour
     [Header("Water")]
     [SerializeField] private GameObject waterPrefab;
     [SerializeField] private int waterHeight = 100;
-    private const float waterHorizontalInset = 0.05f;
     private const float waterVerticalOffset = 0.05f;
 
     public bool IsGenerating { get; private set; }
 
     private GameObject waterInstance;
+    private Mesh riverWaterMesh;
     private MeshFilter vegetationMeshFilter;
     private Material vegetationMaterial;
 
@@ -192,19 +192,16 @@ public class ChunkTerrainGenerator : MonoBehaviour
         }
     }
 
-    private static readonly VillageBuildingTemplate VillageHouseTemplate =
-        VillageBuildingTemplates.PlankHouse;
-
     private void Start()
     {
         GenerateChunk();
     }
 
-    private BlockType[,,] GenerateBlockMap()
+    private BlockType[,,] GenerateBlockMap(out int[,] riverWaterBottoms)
     {
-        bool hasWater = waterPrefab != null;
-        float waterTop = WaterSurfaceY;
-        float waterBottom = waterTop - WaterDepth;
+        bool hasWater = generateRiver && waterPrefab != null;
+        // Zero is a dry column. Water starts at the top of the riverbed block.
+        riverWaterBottoms = new int[ChunkWidth, ChunkWidth];
         BlockType[,,] blocks = new BlockType[ChunkWidth, ChunkHeight, ChunkWidth];
         int[,] surfaceHeights = new int[ChunkWidth, ChunkWidth];
         float[,] riverInfluences = new float[ChunkWidth, ChunkWidth];
@@ -279,6 +276,10 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
                 riverInfluences[x, z] = riverInfluence;
                 surfaceHeights[x, z] = dirtHeight;
+                if (hasWater && riverInfluence > 0.5f && dirtHeight < waterHeight)
+                {
+                    riverWaterBottoms[x, z] = dirtHeight + 1;
+                }
 
                 for (int y = 0; y <= dirtHeight; y++)
                 {
@@ -359,7 +360,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
                     {
                         for (int bankZ = Mathf.Max(0, z - 1); bankZ <= Mathf.Min(ChunkWidth - 1, z + 1); bankZ++)
                         {
-                            if (surfaceHeights[bankX, bankZ] < waterHeight)
+                            if (riverWaterBottoms[bankX, bankZ] > 0)
                             {
                                 highestCarveY = Mathf.Min(
                                     highestCarveY,
@@ -371,12 +372,6 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
                     for (int y = firstCarveY; y <= highestCarveY; y++)
                     {
-                        // The water cube spans the chunk, even behind dry banks.
-                        if (hasWater && y < waterTop && y + 1 > waterBottom)
-                        {
-                            continue;
-                        }
-
                         float sampleX = x + 0.5f;
                         float sampleY = y + 0.5f;
                         float sampleZ = z + 0.5f;
@@ -669,6 +664,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
         {
             int villageSeed = unchecked(seed * 22695477 + 1);
             System.Random villageRandom = new System.Random(villageSeed);
+            System.Random buildingRandom = new System.Random(unchecked(villageSeed + 7331));
             int siteMargin = Mathf.Min(24, Mathf.Max(0, (ChunkWidth - 1) / 2));
             int minimumSiteCoordinate = siteMargin;
             int maximumSiteCoordinate = ChunkWidth - siteMargin;
@@ -751,13 +747,20 @@ public class ChunkTerrainGenerator : MonoBehaviour
             List<BoundsInt> buildingFootprints = new List<BoundsInt>();
             List<Vector2Int> branchRoadStarts = new List<Vector2Int>();
             List<Vector2Int> branchRoadEnds = new List<Vector2Int>();
-            int branchSeparation =
-                VillageHouseTemplate.Depth + villageBuildingSpacing * 2;
+            int widestTemplate = 0;
+            int largestFootprintAxis = 0;
+            foreach (VillageBuildingTemplate template in VillageBuildingTemplates.All)
+            {
+                widestTemplate = Mathf.Max(widestTemplate, template.Width);
+                largestFootprintAxis = Mathf.Max(largestFootprintAxis, Mathf.Max(template.Width, template.Depth));
+            }
+
+            int branchSeparation = largestFootprintAxis + villageBuildingSpacing * 2;
             int branchLength = branchSeparation;
             int sideBuildingDistance =
                 roadHalfWidth +
                 villageBuildingSpacing +
-                (VillageHouseTemplate.Width + 1) / 2;
+                (widestTemplate + 1) / 2;
             int centerMainCoordinate =
                 mainRoadAlongX ? villageCenter.x : villageCenter.y;
             int firstBranchOffset = (branchSeparation + 1) / 2;
@@ -834,7 +837,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
                     TryPlanVillageBuilding(
                         roadEnd,
                         -branchDirection,
-                        VillageHouseTemplate,
+                        buildingRandom,
                         ChunkWidth,
                         villageBuildingSpacing,
                         surfaceHeights,
@@ -859,7 +862,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
                         bool placedSideBuilding = TryPlanVillageBuilding(
                             sideServicePoint,
                             -firstSideDirection,
-                            VillageHouseTemplate,
+                            buildingRandom,
                             ChunkWidth,
                             villageBuildingSpacing,
                             surfaceHeights,
@@ -877,7 +880,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
                             TryPlanVillageBuilding(
                                 sideServicePoint,
                                 firstSideDirection,
-                                VillageHouseTemplate,
+                                buildingRandom,
                                 ChunkWidth,
                                 villageBuildingSpacing,
                                 surfaceHeights,
@@ -1040,7 +1043,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
                     if (
                         block == BlockType.Dirt &&
-                        y >= waterHeight &&
+                        (riverWaterBottoms[x, z] == 0 || y >= waterHeight) &&
                         (
                             y == ChunkHeight - 1 ||
                             blocks[x, y + 1, z] == BlockType.Air
@@ -1053,16 +1056,17 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
                     if (openToSky && y + 1 < ChunkHeight)
                     {
-                        if (block == BlockType.Grass && y >= waterHeight &&
+                        if (block == BlockType.Grass &&
+                            (riverWaterBottoms[x, z] == 0 || y >= waterHeight) &&
                             vegetationRandom.NextDouble() < tallGrassChance)
                         {
                             blocks[x, y + 1, z] = BlockType.TallGrass;
                         }
-                        else if (hasWater &&
+                        else if (riverWaterBottoms[x, z] > 0 &&
                             (block == BlockType.Dirt || block == BlockType.Stone ||
                              block == BlockType.Andesite || block == BlockType.Deepslate) &&
                             y + 2 <= waterHeight &&
-                            y + 1 >= waterBottom &&
+                            y + 1 >= riverWaterBottoms[x, z] &&
                             vegetationRandom.NextDouble() < seagrassChance)
                         {
                             blocks[x, y + 1, z] = BlockType.Seagrass;
@@ -1104,7 +1108,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
     private static bool TryPlanVillageBuilding(
         Vector2Int servicePoint,
         Vector2Int outwardDirection,
-        VillageBuildingTemplate buildingTemplate,
+        System.Random buildingRandom,
         int chunkWidth,
         int buildingSpacing,
         int[,] surfaceHeights,
@@ -1137,82 +1141,76 @@ public class ChunkTerrainGenerator : MonoBehaviour
         }
 
         Vector2Int entrance = servicePoint - outwardDirection * 3;
-        Vector2Int rotatedDoor = RotateVillageTemplateCoordinate(
-            buildingTemplate.Width / 2,
-            0,
-            rotation,
-            buildingTemplate.Width,
-            buildingTemplate.Depth
-        );
-        Vector2Int buildingOrigin = entrance - rotatedDoor;
-        int rotatedWidth = rotation % 2 == 0 ?
-            buildingTemplate.Width :
-            buildingTemplate.Depth;
-        int rotatedDepth = rotation % 2 == 0 ?
-            buildingTemplate.Depth :
-            buildingTemplate.Width;
-        BoundsInt buildingFootprint = new BoundsInt(
-            buildingOrigin.x,
-            0,
-            buildingOrigin.y,
-            rotatedWidth,
-            1,
-            rotatedDepth
-        );
+        IReadOnlyList<VillageBuildingTemplate> catalog = VillageBuildingTemplates.All;
+        int firstTemplate = buildingRandom.Next(catalog.Count);
 
-        if (
-            buildingFootprint.xMin < 0 ||
-            buildingFootprint.xMax > chunkWidth ||
-            buildingFootprint.zMin < 0 ||
-            buildingFootprint.zMax > chunkWidth
-        )
+        for (int offset = 0; offset < catalog.Count; offset++)
         {
-            return false;
-        }
+            VillageBuildingTemplate buildingTemplate = catalog[(firstTemplate + offset) % catalog.Count];
+            Vector2Int buildingOrigin = entrance - RotateVillageTemplateCoordinate(
+                buildingTemplate.Width / 2,
+                0,
+                rotation,
+                buildingTemplate.Width,
+                buildingTemplate.Depth
+            );
+            BoundsInt footprint = new BoundsInt(
+                buildingOrigin.x,
+                0,
+                buildingOrigin.y,
+                rotation % 2 == 0 ? buildingTemplate.Width : buildingTemplate.Depth,
+                1,
+                rotation % 2 == 0 ? buildingTemplate.Depth : buildingTemplate.Width
+            );
 
-        for (int x = buildingFootprint.xMin; x < buildingFootprint.xMax; x++)
-        {
-            for (int z = buildingFootprint.zMin; z < buildingFootprint.zMax; z++)
+            if (footprint.xMin < 0 || footprint.xMax > chunkWidth ||
+                footprint.zMin < 0 || footprint.zMax > chunkWidth)
             {
-                if (
-                    surfaceHeights[x, z] < waterHeight ||
-                    riverInfluences[x, z] > 0.5f
-                )
+                continue;
+            }
+
+            bool fits = true;
+            for (int x = footprint.xMin; x < footprint.xMax && fits; x++)
+            {
+                for (int z = footprint.zMin; z < footprint.zMax; z++)
                 {
-                    return false;
+                    if (surfaceHeights[x, z] < waterHeight || riverInfluences[x, z] > 0.5f)
+                    {
+                        fits = false;
+                        break;
+                    }
                 }
             }
-        }
 
-        for (
-            int footprintIndex = 0;
-            footprintIndex < buildingFootprints.Count;
-            footprintIndex++
-        )
-        {
-            BoundsInt existingFootprint = buildingFootprints[footprintIndex];
-
-            if (
-                buildingFootprint.xMin <
-                    existingFootprint.xMax + buildingSpacing &&
-                buildingFootprint.xMax + buildingSpacing >
-                    existingFootprint.xMin &&
-                buildingFootprint.zMin <
-                    existingFootprint.zMax + buildingSpacing &&
-                buildingFootprint.zMax + buildingSpacing >
-                    existingFootprint.zMin
-            )
+            if (!fits)
             {
-                return false;
+                continue;
+            }
+
+            foreach (BoundsInt existingFootprint in buildingFootprints)
+            {
+                if (footprint.xMin < existingFootprint.xMax + buildingSpacing &&
+                    footprint.xMax + buildingSpacing > existingFootprint.xMin &&
+                    footprint.zMin < existingFootprint.zMax + buildingSpacing &&
+                    footprint.zMax + buildingSpacing > existingFootprint.zMin)
+                {
+                    fits = false;
+                    break;
+                }
+            }
+
+            if (fits)
+            {
+                buildingOrigins.Add(buildingOrigin);
+                buildingServicePoints.Add(servicePoint);
+                buildingRotations.Add(rotation);
+                buildingTemplates.Add(buildingTemplate);
+                buildingFootprints.Add(footprint);
+                return true;
             }
         }
 
-        buildingOrigins.Add(buildingOrigin);
-        buildingServicePoints.Add(servicePoint);
-        buildingRotations.Add(rotation);
-        buildingTemplates.Add(buildingTemplate);
-        buildingFootprints.Add(buildingFootprint);
-        return true;
+        return false;
     }
 
     private static int GetVillageBuildingMinimumBaseHeight(
@@ -1864,7 +1862,95 @@ public class ChunkTerrainGenerator : MonoBehaviour
         return (terrain.ToMeshData(), vegetation.ToMeshData());
     }
 
-    private static void ApplyMesh(MeshFilter meshFilter, MeshConstructionData data, string meshName)
+    private static MeshConstructionData ConstructRiverWaterMesh(
+        BlockType[,,] blocks, int[,] riverWaterBottoms, float waterSurfaceY
+    )
+    {
+        MeshDataBuilder water = new MeshDataBuilder();
+        int width = riverWaterBottoms.GetLength(0);
+        int depth = riverWaterBottoms.GetLength(1);
+        int surfaceBlockY = Mathf.FloorToInt(waterSurfaceY);
+
+        for (int x = 0; x < width; x++)
+        {
+            for (int z = 0; z < depth; z++)
+            {
+                int bottom = riverWaterBottoms[x, z];
+                if (bottom == 0)
+                {
+                    continue;
+                }
+
+                for (int y = bottom; y <= surfaceBlockY; y++)
+                {
+                    if (y < blocks.GetLength(1) && blocks[x, y, z] != BlockType.Air && !IsPlant(blocks[x, y, z]))
+                    {
+                        continue;
+                    }
+
+                    float top = Mathf.Min(y + 1f, waterSurfaceY);
+                    if (y == surfaceBlockY)
+                    {
+                        AddWaterFace(water, x, z, y, top, 3);
+                    }
+
+                    for (int face = 0; face < NeighborDirections.Length; face++)
+                    {
+                        if (NeighborDirections[face].y != 0)
+                        {
+                            continue;
+                        }
+
+                        int neighborX = x + NeighborDirections[face].x;
+                        int neighborZ = z + NeighborDirections[face].z;
+                        if (neighborX >= 0 && neighborX < width && neighborZ >= 0 && neighborZ < depth)
+                        {
+                            int neighborBottom = riverWaterBottoms[neighborX, neighborZ];
+                            if (neighborBottom > 0 && y >= neighborBottom)
+                            {
+                                continue;
+                            }
+
+                            if (y < blocks.GetLength(1))
+                            {
+                                BlockType neighborBlock = blocks[neighborX, y, neighborZ];
+                                if (neighborBlock != BlockType.Air && !IsPlant(neighborBlock))
+                                {
+                                    continue;
+                                }
+                            }
+                        }
+
+                        AddWaterFace(water, x, z, y, top, face);
+                    }
+                }
+            }
+        }
+
+        return water.ToMeshData();
+    }
+
+    private static void AddWaterFace(MeshDataBuilder water, int x, int z, float bottom, float top, int face)
+    {
+        int firstVertex = water.Vertices.Count;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            Vector3 faceVertex = FaceVertices[face, corner];
+            water.Vertices.Add(new Vector3(
+                x + faceVertex.x, Mathf.Lerp(bottom, top, faceVertex.y), z + faceVertex.z
+            ));
+            water.Uvs.Add(FaceUvs[corner]);
+        }
+
+        water.Triangles.Add(firstVertex);
+        water.Triangles.Add(firstVertex + 1);
+        water.Triangles.Add(firstVertex + 2);
+        water.Triangles.Add(firstVertex);
+        water.Triangles.Add(firstVertex + 2);
+        water.Triangles.Add(firstVertex + 3);
+    }
+
+    private static Mesh ApplyMesh(MeshFilter meshFilter, MeshConstructionData data, string meshName)
     {
         Mesh mesh = new Mesh
         {
@@ -1886,6 +1972,8 @@ public class ChunkTerrainGenerator : MonoBehaviour
         {
             DestroyGeneratedObject(previousMesh);
         }
+
+        return mesh;
     }
 
     private void ApplyVegetationMesh(MeshConstructionData data)
@@ -1944,6 +2032,18 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
     private static void DestroyGeneratedObject(Object generatedObject)
     {
+        if (generatedObject == null)
+        {
+            return;
+        }
+
+#if UNITY_EDITOR
+        if (UnityEditor.EditorUtility.IsPersistent(generatedObject))
+        {
+            return;
+        }
+#endif
+
         if (Application.isPlaying)
         {
             Destroy(generatedObject);
@@ -1956,6 +2056,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
     private void OnDestroy()
     {
+        ReleaseRiverWater();
         if (vegetationMeshFilter != null)
         {
             DestroyGeneratedObject(vegetationMeshFilter.sharedMesh);
@@ -1964,8 +2065,43 @@ public class ChunkTerrainGenerator : MonoBehaviour
         DestroyGeneratedObject(vegetationMaterial);
     }
 
-    private float WaterSurfaceY => waterHeight + 1f - waterVerticalOffset;
-    private float WaterDepth => Mathf.Max(0.01f, waterHeight - baseTerrainHeight);
+    private float WaterSurfaceY => Mathf.Clamp(waterHeight, 0, ChunkHeight - 1) + 1f - waterVerticalOffset;
+
+    private void ApplyRiverWater(MeshConstructionData data)
+    {
+        ReleaseRiverWater();
+        if (waterPrefab == null || data.vertices.Length == 0)
+        {
+            return;
+        }
+
+        waterInstance = Instantiate(waterPrefab, transform);
+        waterInstance.hideFlags = HideFlags.DontSave;
+        waterInstance.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        waterInstance.transform.localScale = Vector3.one;
+        if (waterInstance.TryGetComponent(out BoxCollider oldCubeTrigger))
+        {
+            oldCubeTrigger.enabled = false;
+        }
+
+        if (!waterInstance.TryGetComponent(out MeshFilter waterFilter))
+        {
+            Debug.LogError("The river water prefab needs a MeshFilter.", this);
+            ReleaseRiverWater();
+            return;
+        }
+
+        waterFilter.sharedMesh = null;
+        riverWaterMesh = ApplyMesh(waterFilter, data, "Generated River Water");
+    }
+
+    private void ReleaseRiverWater()
+    {
+        DestroyGeneratedObject(waterInstance);
+        waterInstance = null;
+        DestroyGeneratedObject(riverWaterMesh);
+        riverWaterMesh = null;
+    }
 
     public async void GenerateChunk()
     {
@@ -1978,9 +2114,14 @@ public class ChunkTerrainGenerator : MonoBehaviour
 
         try
         {
-            BlockType[,,] blocks = GenerateBlockMap();
-            (MeshConstructionData terrain, MeshConstructionData vegetation) =
-                await Task.Run(() => ConstructMeshData(blocks));
+            BlockType[,,] blocks = GenerateBlockMap(out int[,] riverWaterBottoms);
+            float waterSurfaceY = WaterSurfaceY;
+            (MeshConstructionData terrain, MeshConstructionData vegetation, MeshConstructionData water) =
+                await Task.Run(() =>
+                {
+                    (MeshConstructionData solidMesh, MeshConstructionData plantMesh) = ConstructMeshData(blocks);
+                    return (solidMesh, plantMesh, ConstructRiverWaterMesh(blocks, riverWaterBottoms, waterSurfaceY));
+                });
             if (this == null)
             {
                 return;
@@ -1989,32 +2130,7 @@ public class ChunkTerrainGenerator : MonoBehaviour
             ApplyMesh(GetComponent<MeshFilter>(), terrain, "Generated Stone Chunk");
             ApplyVegetationMesh(vegetation);
 
-            if (waterPrefab != null)
-            {
-                if (waterInstance != null)
-                {
-                    if (Application.isPlaying)
-                    {
-                        Destroy(waterInstance);
-                    }
-                    else
-                    {
-                        DestroyImmediate(waterInstance);
-                    }
-                }
-
-                float waterDepth = WaterDepth;
-                float waterWidth = Mathf.Max(0.01f, ChunkWidth - 2.0f * waterHorizontalInset);
-                waterInstance = Instantiate(waterPrefab, transform);
-                waterInstance.hideFlags = HideFlags.DontSave;
-                waterInstance.transform.localPosition = new Vector3(
-                    ChunkWidth * 0.5f,
-                    WaterSurfaceY - waterDepth * 0.5f,
-                    ChunkWidth * 0.5f
-                );
-                waterInstance.transform.localRotation = Quaternion.identity;
-                waterInstance.transform.localScale = new Vector3(waterWidth, waterDepth, waterWidth);
-            }
+            ApplyRiverWater(water);
         }
         finally
         {
