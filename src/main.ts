@@ -148,22 +148,22 @@ function main() {
 
   //Lightsource
   const lightFolder = gui.addFolder('Light');
-  lightFolder.add(controls, 'LightElevation', -10, 90).step(0.1);
-  lightFolder.add(controls, 'LightAzimuth', -180, 180).step(0.1);
-  lightFolder.addColor(controls, 'LightColor');
-  lightFolder.add(controls, 'LightIntensity', 0, 100);
-  lightFolder.add(controls, 'LightSize', 0.1, 10);
-  lightFolder.add(controls, 'LightGlow', 0, 5);
+  lightFolder.add(controls, 'LightElevation', -10, 90).step(0.1).name('Elevation');
+  lightFolder.add(controls, 'LightAzimuth', -180, 180).step(0.1).name('Azimuth');
+  lightFolder.addColor(controls, 'LightColor').name('Color');
+  lightFolder.add(controls, 'LightIntensity', 0, 100).name('Intensity');
+  lightFolder.add(controls, 'LightSize', 0.1, 10).name('Size');
+  lightFolder.add(controls, 'LightGlow', 0, 5).name('Glow');
 
   //Cloud look
   const cloudFolder = gui.addFolder('Clouds');
-  cloudFolder.add(controls, 'CloudAnisotropy', -0.5, 0.99).step(0.01);
-  cloudFolder.add(controls, 'CloudAbsorption', 0.1, 5.0).step(0.01);
-  cloudFolder.addColor(controls, 'CloudAmbientColor');
-  cloudFolder.add(controls, 'CloudAmbientStrength', 0.0, 0.3).step(0.005);
-  cloudFolder.add(controls, 'CloudLight', 0.0, 10.0).step(0.1);
-  cloudFolder.add(controls, 'CloudNoiseScale', 0.2, 3.0).step(0.01);
-  cloudFolder.add(controls, 'CloudDebug', Object.keys(CLOUD_DEBUG));
+  cloudFolder.add(controls, 'CloudAnisotropy', -0.5, 0.99).step(0.01).name('Henyey G');
+  cloudFolder.add(controls, 'CloudAbsorption', 0.1, 5.0).step(0.01).name('Beer Absorption');
+  cloudFolder.addColor(controls, 'CloudAmbientColor').name('Ambient Color');
+  cloudFolder.add(controls, 'CloudAmbientStrength', 0.0, 0.3).step(0.005).name('Ambient Strength');
+  cloudFolder.add(controls, 'CloudLight', 0.0, 10.0).step(0.1).name('Cloud Light');
+  cloudFolder.add(controls, 'CloudNoiseScale', 0.2, 3.0).step(0.01).name('Noise Scale');
+  cloudFolder.add(controls, 'CloudDebug', Object.keys(CLOUD_DEBUG)).name('Cloud Debug');
 
   //Post processing and debug
   const renderFolder = gui.addFolder('Render');
