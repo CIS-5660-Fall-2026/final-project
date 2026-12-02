@@ -29,7 +29,7 @@ export class CreatureGenerator {
 
       
       const shape: ColliderShape = chfunc();
-      const pos = prev ? this.nextPosition(prev, shape, spacing) : startPos;
+      const pos = prev ? nextPosition(prev, shape, spacing) : startPos;
 
       const seg = this.engine.add(
         new Segment(this.engine, {
@@ -43,8 +43,8 @@ export class CreatureGenerator {
 
       if (prev) {
         if(length(worldWidest(seg))>FACING_WIDTH_RATIO*length(worldThinnest(seg)))
-          this.orientToward(seg, prev);
-        this.connectAdjacent(prev, seg, spacing);
+          orientToward(seg, prev);
+        connectAdjacent(this.engine, prev, seg, spacing);
       } else {
         creature.addSegment(seg);
       }
@@ -54,8 +54,9 @@ export class CreatureGenerator {
 
     return creature;
   }
+}
 
-  private orientToward(seg: Segment, prev: Segment) {
+function orientToward(seg: Segment, prev: Segment) {
     const pos = seg.rigidBody.translation();
     const prevPos = prev.rigidBody.translation();
     const dx = prevPos.x - pos.x;
@@ -78,7 +79,7 @@ export class CreatureGenerator {
     seg.rigidBody.setRotation(seg.rigidBody.rotation() + delta, true);
   }
 
-  private nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number): Vec2 {
+function nextPosition(prev: Segment, nextShape: ColliderShape, spacing: number): Vec2 {
     const prevR = boundingRadius(prev.shape);
     const nextR = boundingRadius(nextShape);
     const pos = prev.rigidBody.translation();
@@ -91,7 +92,7 @@ export class CreatureGenerator {
     };
   }
 
-  private connectAdjacent(a: Segment, b: Segment, spacing = 1) {
+  function connectAdjacent(engine : Engine, a: Segment, b: Segment, spacing = 1) {
     const posA = a.rigidBody.translation();
     const posB = b.rigidBody.translation();
 
@@ -119,10 +120,11 @@ export class CreatureGenerator {
       y: posB.y + (pB.y - posB.y) * spacing,
     };
 
-    linkSegments(this.engine, a, b, worldA, worldB);
+    linkSegments(engine, a, b, worldA, worldB);
   }
-}
 
+
+// COLOR
 function gradient(u: number, start: number, end: number): number {
   const toHSL = (color: number): [number, number, number] => {
     const r = ((color >> 16) & 0xff) / 255;
