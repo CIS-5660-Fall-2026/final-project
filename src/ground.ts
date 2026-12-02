@@ -18,7 +18,8 @@ export class Ground extends Entity {
   constructor(engine: Engine, o: GroundOptions) {
     super(engine);
 
-    const mesh = Ground.buildMesh(o.shape, o.color ?? 0x555b66);
+    const g = Math.random()*0.2 + 0.88
+    const mesh = Ground.buildMesh(o.shape, o.color ?? new THREE.Color(g,g,g));
     mesh.position.z = 0.05;
     this.addMesh(mesh);
 

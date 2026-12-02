@@ -36,7 +36,7 @@ class ExampleLevel implements UiTicks, Ticks {
 
     engine.add(genTerrain(engine));
 
-    engine.add(new Ground(engine, { shape: genRock(), x: -12, y: 1 }));
+    engine.add(new Ground(engine, { shape: genRock(), x: -12, y: 14 }));
 
     const cgen = new CreatureGenerator(engine);
     cgen.create({ x: 0, y: 0 });
