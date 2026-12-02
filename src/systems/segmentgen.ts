@@ -543,7 +543,7 @@ export function genSegmentWithTraits(
   const extremeWarp = clamp((resolved.warp - 0.75) / 0.25, 0, 1);
   const extremeGrunge = clamp((resolved.grunge - 0.75) / 0.25, 0, 1);
   const maxConcavity = Math.pow(Math.max(extremeWarp, extremeGrunge), 1.5);
-  profile = enforceConvexity(profile, maxConcavity);
+  // profile = enforceConvexity(profile, maxConcavity);
 
   const vertices = finalizePolygon(profile, resolved.size);
   return {

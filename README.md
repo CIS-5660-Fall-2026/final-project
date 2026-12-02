@@ -13,11 +13,38 @@ https://github.com/user-attachments/assets/a60669a2-0f1f-44a8-9d56-57075abe9e05
 
 ### Features
 - Generate rigidbody segments of different shapes, choose their features.
-- Hold 'C' while dragging one to attach it to another, creating a creature.
+- Hold Shift or 'C' while dragging one to attach it to another, creating a creature.
 - Shake a creature violently do destroy it.
 - Keys 1 2 3 4 5 Create segments
 - Keys 6 and 7 Create pregerenated creatures.
 - IK system. hold K for the head of the nearest creature to try to reach your mouse position.
+
+### Custom generation
+You can define the exact traits of the creatures you are generating in the GUI menu on the right,
+#### Segment traits
+size: - overall scale of this segment
+thickness: - overall height of this segment. shorter means more thick
+roundness:- generally if the collidershape is more rectangular or more round
+grunge: - how noisy it could be
+symmetry:- how symmetric the shape is.
+warp -  lower amplitude noise than grunge.
+
+#### Body traits
+angle: - is the body flat and wide or rotated 40 degrees so the front legs are longer
+segments: - what traits the individual body segments have
+legCount: - how many legs it has
+legDown: - where roughly do the legs come out of. evenly distributed, further apart, sticking out to the sides, close together, or random.
+size: - overall body size. small, big, or long (many smaller segments in a row)
+segSize: - how big each segment is, can vary depending on position
+segAmount: - how many segments make up the body
+
+#### Leg traits
+segments: - what traits the individual leg segments have
+thickness: - how thick the legs are. can be regular, skinny, tapered towards the end, or random.
+segSize: - how big each segment is, can vary depending on position
+placementCurve: - how the legs are shaped. straight downwards, round, bend once forwards, bend once backwards, or randomly curve a little.
+groundDistance: - how far the legs reach down in total, can be estimated by subtracting the bounding circles as we go.
+segAmount: - how many segments the leg is split into roughly.
 
 # Milestones (old)
 

@@ -104,6 +104,9 @@ class ExampleLevel implements UiTicks, Ticks {
       const cgen = new CreatureGenerator(this.engine);
       cgen.create(this.engine.inputs.mouseWorld());
     }
+    if (this.engine.inputs.justPressed('8')){
+      this.engine.addCreature(new Cloud(this.engine, this.engine.inputs.mouseWorld()));
+    }
     if (this.engine.inputs.justPressed('6')) {
       const cgen = new CreatureGenerator(this.engine);
       const { body, legs, colors } = this.engine.gui.creatureTraits;

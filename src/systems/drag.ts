@@ -19,7 +19,7 @@ export class DragSystem implements Ticks {
 
   stiffness = 100;
   damping = 15;
-  torque = 0.5;
+  torque = 4;
 
   constructor(private engine: Engine) {
     engine.miscTicks.add(this);
