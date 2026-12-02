@@ -13,14 +13,15 @@ export class CreatureGenerator {
 
   create(startPos: Vec2) {
     const creature = this.engine.addCreature(new Creature(this.engine));
-
+    this.createChain(creature, startPos);
+    return creature;
+  }
+  createChain(creature : Creature, startPos = {x:0,y:0}, prev : Segment | null = null){
     const N = 8;
     const baseR = 0.4;
     const spacing = 0.8;
     const paletteStart = 0x4ecdc4;
     const paletteEnd = 0x10330e;
-
-    let prev: Segment | null = null;
 
   const shapeFuncs = [genRock, genElipse, genRectangle, genCircle]
     const chfunc = shapeFuncs[Math.floor(Math.random()*shapeFuncs.length)];
@@ -51,8 +52,6 @@ export class CreatureGenerator {
 
       prev = seg;
     }
-
-    return creature;
   }
 }
 
