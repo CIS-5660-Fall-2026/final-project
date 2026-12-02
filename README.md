@@ -68,19 +68,19 @@ These examples use different circuits, seeds and parameters. Each screenshot sho
 
 #### Ridges — sic, seed 1031
 
-![Ridges overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/ridges.png)
+![Ridges overview with controls and track map](images/ridges.png)
 
 #### City — silverstone, seed 1201
 
-![City overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/city.png)
+![City overview with controls and track map](images/city.png)
 
 #### Snow — spa, seed 2027
 
-![Snow overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/snow.png)
+![Snow overview with controls and track map](images/snow.png)
 
 #### Dunes — sic, seed 5661
 
-![Dunes overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/dunes.png)
+![Dunes overview with controls and track map](images/dunes.png)
 
 #### Beach — silverstone, seed 1108
 
