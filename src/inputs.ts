@@ -164,14 +164,22 @@ export class CameraControl implements UiTicks {
       return Math.sign(v) * a * a;
     };
 
-    const target = new Vector3(
+    let target = new Vector3(
       influence(mx) * this.VIEW_HEIGHT * aspect * 0.5,
       influence(my) * this.VIEW_HEIGHT * 0.5,
       0,
     );
 
     // Stronger movement near origin
-    const originFactor = 1 / (1 + this.position.length() * 0.1);
+    let originFactor = 1 / (1 + this.position.length() * 0.05);
+    if(this.engine.inputs.down('v')){
+      originFactor = 1
+      target = new Vector3(
+      mx * this.VIEW_HEIGHT * aspect * 0.5,
+      my * this.VIEW_HEIGHT * 0.5,
+      0,
+    );
+    }
 
     const speed = 1.5 * originFactor;
     const alpha = 1 - Math.exp(-speed * dt);

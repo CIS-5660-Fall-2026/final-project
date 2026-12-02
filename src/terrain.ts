@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { Entity, flat } from './entity';
 import type { Engine } from './engine';
 import { Layer, groups } from './physics';
+import terrainfrag from './shaders/terrain-frag.glsl?raw'
 
 export class Terrain extends Entity {
   constructor(
@@ -33,7 +34,40 @@ export class Terrain extends Entity {
       ...pts,
       new THREE.Vector2(width / 2, -depth),
     ]);
-    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), flat(color));
+
+    // in Terrain, after computing `heights` (Float32Array of samples + 1)
+    const heightTex = new THREE.DataTexture(
+      heights,
+      samples + 1,
+      1,
+      THREE.RedFormat,
+      THREE.FloatType,
+    );
+    heightTex.minFilter = THREE.LinearFilter;
+    heightTex.magFilter = THREE.LinearFilter;
+    heightTex.wrapS = heightTex.wrapT = THREE.ClampToEdgeWrapping;
+    heightTex.needsUpdate = true;
+
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uHeights: { value: heightTex },
+        uCount: { value: samples + 1 },
+        uWidth: { value: width },
+        uGrass: { value: new THREE.Color(0x5fae4a) },
+        uDirt: { value: new THREE.Color(0x7a5a3a) },
+        uDeep: { value: new THREE.Color(0x2a2430) },
+      },
+      vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv; // local x,y in world units, NOT 0..1
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+      fragmentShader: /* glsl */ terrainfrag,
+    });
+
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), material);
     mesh.position.z = 0.05;
     this.addMesh(mesh);
 
