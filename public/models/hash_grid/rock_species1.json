@@ -1,0 +1,98 @@
+{
+  "format_version": 2,
+  "name": "rock_species1",
+  "encoding": {
+    "type": "hash_grid",
+    "levels": 12,
+    "features_per_level": 2,
+    "log2_table_size": 15,
+    "resolutions": [
+      4,
+      5,
+      8,
+      12,
+      18,
+      26,
+      38,
+      56,
+      82,
+      120,
+      175,
+      256
+    ],
+    "dense": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "box_half_extent": 1.8,
+    "interpolation": "smoothstep",
+    "hash_primes": [
+      1,
+      2654435761,
+      805459861
+    ],
+    "layout": "table [level][entry][feature], then MLP layers",
+    "data_offset": 0,
+    "data_count": 786432
+  },
+  "activation": "silu",
+  "weights": {
+    "file": "rock_species1.bin",
+    "dtype": "float32",
+    "byte_order": "little",
+    "count": 788321
+  },
+  "layers": [
+    {
+      "in_features": 24,
+      "out_features": 32,
+      "weight_offset": 786432,
+      "bias_offset": 787200
+    },
+    {
+      "in_features": 32,
+      "out_features": 32,
+      "weight_offset": 787232,
+      "bias_offset": 788256
+    },
+    {
+      "in_features": 32,
+      "out_features": 1,
+      "weight_offset": 788288,
+      "bias_offset": 788320
+    }
+  ],
+  "species": 1,
+  "training_box_half_extent": 1.8,
+  "bound_margin": 0.8,
+  "metrics": {
+    "mae": 0.007440094370394945,
+    "mae_near_surface": 0.0026467982679605484,
+    "max_error": 0.38617855310440063,
+    "sign_accuracy": 0.9967041015625,
+    "normal_error_degrees": 27.10123062133789
+  },
+  "hyperparameters": {
+    "steps": 5000,
+    "batch_size": 32768,
+    "dataset_size": 2097152,
+    "encoding": "hash_grid",
+    "hidden_width": 32,
+    "hidden_layers": 2,
+    "activation": "silu",
+    "learning_rate": 0.001,
+    "table_learning_rate": 0.01,
+    "normal_weight": 0.1,
+    "seed": 0
+  }
+}
