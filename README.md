@@ -6,7 +6,7 @@
 
 [**Presentation slides**](https://docs.google.com/presentation/d/1_nOZm0EPmx59XhQYgcm6HqfIdKMj7X267PKPTN8ft_k/edit?slide=id.h60096d96c813ddcc_0_790#slide=id.h60096d96c813ddcc_0_790)
 
-**Youtube Video (please click on the image):**
+**Youtube Video (click on the image to watch):**
 
 [![Demo video](https://img.youtube.com/vi/jFitd-cZ_Ws/maxresdefault.jpg)](https://www.youtube.com/watch?v=jFitd-cZ_Ws)
 
