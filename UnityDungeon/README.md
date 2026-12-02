@@ -56,7 +56,7 @@ The Unity interface provides clean geometry and the pixel playtest. Browser-spec
 ![Native Unity map, seed 2306](Review/unity-map-2306.png)
 ![Native Unity pixel preview](Review/unity-playtest.png)
 
-These examples have 20 base spaces, compactness 0.65 and return preference 0.55. The recorded .NET audit measured about **3.0 / 6.2 / 10.8 seconds**, including validation; the Unity Mono player has different runtime costs. These are individual local observations, not a speed guarantee. Their longest side branches are **28.0 / 22.1 / 33.6 tiles**: the 24-tile preference is still exceeded in two examples. The C# migration does not resolve every composition limitation. [Visual observations and Watabou comparison](../docs/algorithm/visual-review.md#unity--c-migration-review).
+These examples have 20 base spaces, compactness 0.65 and return preference 0.55. The recorded .NET audit measured about **3.0 / 6.2 / 10.8 seconds**, including validation; the Unity Mono player has different runtime costs. These are individual local observations, not a speed guarantee. Their longest side branches are **28.0 / 22.1 / 33.6 tiles**: the 24-tile preference is still exceeded in two examples. The C# migration does not resolve every composition limitation.
 
 Optional core checks, from this directory with .NET 9 or newer installed:
 

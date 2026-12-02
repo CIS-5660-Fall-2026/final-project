@@ -5,3 +5,23 @@ dist/
 *.cpuprofile
 playwright-report/
 test-results/
+
+# Development reviews, reports and logs (kept locally)
+docs/algorithm/
+docs/final/README-v0.3.md
+docs/final/algorithms.md
+docs/final/demo.md
+docs/final/browser-checks.json
+docs/final/validation-report.json
+docs/milestone1/validation-report.json
+docs/milestone2/demo.md
+docs/milestone2/browser-checks.json
+docs/milestone2/validation-report.json
+docs/final-submission/*.md
+docs/final-submission/*.log
+docs/final-submission/*.tap
+docs/final-submission/capture.json
+docs/final-submission/clean-check.json
+docs/final-submission/deployment-check.json
+docs/final-submission/examples.json
+docs/final-submission/verification.json

@@ -1,7 +1,0 @@
-{
-  "testsPassed": 40,
-  "sourceHash": "866ddcd13369e969ccec7176af9713ee608301a79f7e6b072ced6f96df141ca6",
-  "note": "Held-out metrics not inspected during development. No further generator changes before holdout evaluation.",
-  "frozenAt": "2026-11-30T23:29:41.2207562-05:00",
-  "previewSelection": "preview-selection.json"
-}

@@ -42,7 +42,7 @@ test("function-6 no longer accepts the long side-branch regression", () => {
   const before = JSON.parse(
     readFileSync(
       new URL(
-        "../docs/algorithm/before-cycle-planning/program-function-6.json",
+        "./fixtures/before-cycle-planning/program-function-6.json",
         import.meta.url,
       ),
       "utf8",
@@ -145,7 +145,7 @@ test("coverage repair never lengthens reviewed branches and connection toggles p
     const before = JSON.parse(
       readFileSync(
         new URL(
-          `../docs/algorithm/before-connection-expansion/program-${seed}.json`,
+          `./fixtures/before-connection-expansion/program-${seed}.json`,
           import.meta.url,
         ),
         "utf8",
@@ -579,7 +579,7 @@ test("hexagonal halls use true face centres and retain equal edges; mixed hall t
 test("earlier saved maps retain their original geometry under the previous interface rules", () => {
   const source = readFileSync(
     new URL(
-      "../docs/algorithm/before-room-function/program-5660.json",
+      "./fixtures/before-room-function/program-5660.json",
       import.meta.url,
     ),
     "utf8",
@@ -665,7 +665,7 @@ test("preplanned cycles survive physical validation and corrupted intent or scor
   assert.deepEqual(validateDungeon(tree).errors, []);
   const historical = readFileSync(
     new URL(
-      "../docs/algorithm/before-cycle-planning/program-5660.json",
+      "./fixtures/before-cycle-planning/program-5660.json",
       import.meta.url,
     ),
     "utf8",

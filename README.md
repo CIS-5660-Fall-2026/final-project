@@ -6,7 +6,7 @@ A seeded 2D dungeon generator for roguelikes. Spatial relationships guide room c
 
 **Unity / C# migration:** the native Unity 6.3 project is in [UnityDungeon](UnityDungeon/README.md). Open `UnityDungeon/Open-Unity.cmd` to work in the editor, or `UnityDungeon/Play-Dungeon.cmd` to run the local Windows build. Its generator runs in C# and preserves the spatial approach, with different final layouts from the browser version. The browser deliverable and its historical results below remain available.
 
-[Run locally](#run-locally) · [Algorithm explanation](docs/final-submission/algorithms.md) · [Final gallery](docs/final-submission/gallery.html) · [Presentation script](docs/final-submission/demo-script.md) · [Submission / Pages setup](docs/final-submission/submission.md)
+[Run locally](#run-locally) · [Final gallery](docs/final-submission/gallery.html)
 
 ## Final Results
 
@@ -27,7 +27,7 @@ The final deliverable is a working browser-based generation tool. It supports re
 | Shortening a branch could ruin the whole composition | Evaluate branch travel, occupancy and proportions together; reject repairs that dilute the original map too far. |
 | Visible walls disagreed with navigation | Union the floor once, then use that geometry for SVG, exports, pixel rendering and finite-radius collision. |
 
-The implementation uses **TypeScript**, **SVG**, **Canvas 2D**, **Vite**, and **polygon-clipping** for Boolean geometry. The current browser engine is `spatial-program-v2`. [Detailed algorithms, source-module map and references](docs/final-submission/algorithms.md).
+The implementation uses **TypeScript**, **SVG**, **Canvas 2D**, **Vite**, and **polygon-clipping** for Boolean geometry. The current browser engine is `spatial-program-v2`.
 
 ### Same parameters, different seeds
 
@@ -45,7 +45,7 @@ These are **curated presentation examples**, generated from the current code wit
 
 **2306:** 20 base spaces + 6 independent passages, 2 loops, an octagonal focal hall and a 45-degree shortcut. [SVG](docs/final-submission/map-2306.svg) · [JSON](docs/final-submission/map-2306.json) · [Spatial roles](docs/final-submission/roles-2306.svg).
 
-All three pass independent validation. [Parameters, measured outputs and source fingerprint](docs/final-submission/examples.json). The [unfiltered 16-seed review](docs/algorithm/random-review-2026-12-01/README.md) preserves a broader sample, including unattractive or long-branch results.
+All three pass independent validation.
 
 ### Play the generated map
 
@@ -62,7 +62,7 @@ All three pass independent validation. [Parameters, measured outputs and source 
 
 The player has a **9/32-tile foot radius** and collides with real polygon boundaries, including curved/diagonal walls and holes. Movement substeps prevent tunnelling. Drawing options and camera interaction do not regenerate the floor. Switching views pauses/resumes the explorer; a new map resets its position.
 
-A GitHub Pages workflow is included. **The online target becomes available after the owner enables Pages and pushes this version:** [jingyufu.github.io/final-project](https://jingyufu.github.io/final-project/). This README does not claim the local final version is already deployed. [Setup instructions](docs/final-submission/submission.md#optional-github-pages-setup). The app and gallery also run locally without external assets or CDN access.
+A GitHub Pages workflow is included. **The online target becomes available after the owner enables Pages and pushes this version:** [jingyufu.github.io/final-project](https://jingyufu.github.io/final-project/). This README does not claim the local final version is already deployed. The app and gallery also run locally without external assets or CDN access.
 
 ### Validation and measured limits
 
@@ -73,8 +73,6 @@ A GitHub Pages workflow is included. **The online target becomes available after
 | Harder held-out review | 10/12 valid: 6/6 at 20 rooms, 4/6 at 24 rooms. Both 24-room failures remain in the report. |
 | Player-radius traversal | All room interiors and exits reachable in the 16 stored maps, using a half-tile navigation audit with the actual foot radius. |
 | Browser interaction | Generation, import, matching floor contours, pan/zoom, sprint, wall contact, focus handling, tab pause/resume and responsive layout checked. |
-
-[Final verification record](docs/final-submission/verification.json) · [Random sample results](docs/algorithm/random-review-2026-12-01/summary.json) · [Harder held-out audit](docs/algorithm/balanced-feedback/README.md) · [Traversal audit](docs/algorithm/integration-review/walkable-audit.json) · [Interaction report](docs/algorithm/interaction-review/checks.json).
 
 The 24-tile side-excursion preference is **not a hard guarantee**: only 6/16 maps in the random review met it, and the maximum estimate was 47.9 tiles. Composition scores are heuristics, not a proof of architectural quality. Initial embedding still dominates difficult runs; the interface reports failures and preserves the previous map. Use 20 rooms for a reliable classroom demonstration.
 
@@ -137,7 +135,7 @@ Use `REVIEW_URL` for a different preview address and `CHROME_BIN` for a custom b
 
 ## References and attribution
 
-[Watabou's One Page Dungeon](https://watabou.github.io/one-page-dungeon/) is the main visual/interaction reference. Its output is labeled as reference material in the archived proposal; no Watabou engine or artwork is used as this generator's output. Other influences include spatial-program research, the separation of level structure and space, modular doorway rules, and Poisson-disk hatching. [References and specific uses](docs/final-submission/algorithms.md#references-and-what-was-adopted).
+[Watabou's One Page Dungeon](https://watabou.github.io/one-page-dungeon/) is the main visual/interaction reference. Its output is labeled as reference material in the archived proposal; no Watabou engine or artwork is used as this generator's output. Other influences include spatial-program research, the separation of level structure and space, modular doorway rules, and Poisson-disk hatching.
 
 `polygon-clipping` supplies Boolean operations. Pixel art is reused from **Mossfire Knight / 苔火骑士**, with the original atlas, checksums and asset-generation source retained. [Third-party notices](THIRD_PARTY_NOTICES.md) · [Art provenance](public/mossfire/NOTICE.txt).
 
@@ -145,7 +143,7 @@ Use `REVIEW_URL` for a different preview address and `CHROME_BIN` for a custom b
 
 The sections below preserve the earlier coursework checkpoints and November 4 proposal. Their future-tense plans, test counts and limitations describe those historical versions; the **Final Results** and **Post Mortem** above describe the submitted implementation. The course's Milestone 2 hand-in was explicitly requested under the heading **Milestone #3**.
 
-[Archived course brief](docs/assignment.md) · [Pre-final development snapshot](docs/final-submission/development-snapshot.md) · [Detailed visual review](docs/algorithm/visual-review.md).
+[Archived course brief](docs/assignment.md).
 
 <details>
 <summary>Earlier milestones and original proposal</summary>
@@ -176,7 +174,7 @@ npm run preview  # Run the production build locally
 npm run examples # Rebuild the Milestone 2 gallery and Node timing report
 ```
 
-The [class demonstration guide](docs/milestone2/demo.md) gives a short walkthrough. The [gallery](docs/milestone2/gallery.html) can be opened locally after downloading the repository; its images and JSON files are also linked below. Once dependencies are installed, generation and export work without network access.
+The [gallery](docs/milestone2/gallery.html) can be opened locally after downloading the repository; its images and JSON files are also linked below. Once dependencies are installed, generation and export work without network access.
 
 ### Progress since Milestone 1
 
@@ -232,9 +230,9 @@ The gallery also includes a [small eight-room map](docs/milestone2/compact.svg) 
 
 The [test suite](tests/core.test.ts) passes **10 tests**. Its fixed-seed run covers **500 layouts**: the original three presets plus small/high-symmetry and large/asymmetric cases with maximum loop probability. All 500 pass validation and reach the target room count. The generated set contains **4,053 extra passages**, including **1,867 with bends**. Separate regression cases deliberately corrupt doors, room contact, corridor occupancy, and floor connectivity to verify that the checks detect those failures.
 
-The [Node report](docs/milestone2/validation-report.json) records every preset and gallery sample. On this development machine with Node 24.20.0, generation averaged **1.08 ms**, with **2.07 ms at the 95th percentile** and a **2.71 ms maximum** across the 500-layout batch. Gallery ink SVG serialization took approximately **23–64 ms**; graph views took less than 1 ms. Node times exclude DOM insertion and browser painting and should not be treated as frame-rate measurements.
+On this development machine with Node 24.20.0, generation averaged **1.08 ms**, with **2.07 ms at the 95th percentile** and a **2.71 ms maximum** across the 500-layout batch. Gallery ink SVG serialization took approximately **23–64 ms**; graph views took less than 1 ms. Node times exclude DOM insertion and browser painting and should not be treated as frame-rate measurements.
 
-Browser checks exercise all three presets and views, dense hatching, route/grid settings, zoom and pan, copied-link restoration after reload, and both downloads. A 24-room map at maximum hatching took approximately **90 ms** for measured generation, SVG/DOM update, and validation in one observed run; this excludes browser painting and is a smoke measurement, not a statistical benchmark. The [browser check record](docs/milestone2/browser-checks.json) contains the observations and separate phase timings. Type checking and the production build also pass.
+Browser checks exercise all three presets and views, dense hatching, route/grid settings, zoom and pan, copied-link restoration after reload, and both downloads. A 24-room map at maximum hatching took approximately **90 ms** for measured generation, SVG/DOM update, and validation in one observed run; this excludes browser painting and is a smoke measurement, not a statistical benchmark. Type checking and the production build also pass.
 
 ### Scope decisions and remaining work
 
@@ -309,7 +307,7 @@ The implementation is split between [layout generation](src/generator.ts), [vali
 
 The [test suite](tests/core.test.ts) passes all **6 tests**. It checks **100 fixed seeds across 3 parameter presets (300 layouts)** for deterministic regeneration, room overlap, bounds, graph and floor connectivity, valid routes, and bounded generation. All 300 layouts pass validation and reach their requested room counts. Additional tests check loop/drawing independence, deliberate invalid layouts, merged boundaries, minimum Poisson sample spacing, parameter limits, and escaped SVG metadata. This is evidence for the tested cases, not a proof for every possible seed.
 
-The [recorded report](docs/milestone1/validation-report.json) contains the presets, sample counts, and timings. On the development machine with Node 24.20.0, the 300-layout run averaged approximately **0.64 ms** for generation, with a **1.53 ms** maximum. The three gallery examples took approximately **12–25 ms** to serialize their ink SVGs. These are Node measurements and exclude browser painting; they are not end-to-end frame-time claims. The production build passes TypeScript checking. Browser checks cover seed changes, slider updates, all three views, the route overlay, exports, reset, and a narrow mobile layout.
+On the development machine with Node 24.20.0, the 300-layout run averaged approximately **0.64 ms** for generation, with a **1.53 ms** maximum. The three gallery examples took approximately **12–25 ms** to serialize their ink SVGs. These are Node measurements and exclude browser painting; they are not end-to-end frame-time claims. The production build passes TypeScript checking. Browser checks cover seed changes, slider updates, all three views, the route overlay, exports, reset, and a narrow mobile layout.
 
 ### Problems, limitations, and next steps
 
