@@ -86,7 +86,7 @@ A larger noiseScale produces broader, smoother flows, while a smaller value crea
 |---|---|
 | ![](result/ref_b_e.png) | ![](result/ref_b_e_large.png) |
 
-A lower edgeThreshold preserves more image detail, while a higher value creates a smoother, more abstract flow.
+A lower edgeThreshold makes strokes follow image contours more closely, while a higher value gives the noise field more influence, producing a more abstract result.
 
 
 <p align="center"><img src="result/r5-2.png" width="80%"></p>
