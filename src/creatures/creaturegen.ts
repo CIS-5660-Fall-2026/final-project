@@ -83,6 +83,161 @@ export class CreatureGenerator {
     return segmentsCreated;
   }
 }
+function resolveLegTraits(traits: Partial<LegTraits> = {}): LegTraits {
+  return {
+    thickness: traits.thickness ?? pickOne(['random', 'regular', 'skinny', 'tapered'] as const),
+    placementCurve:
+      traits.placementCurve ??
+      pickOne(['straight', 'round', 'knee', 'storkknee', 'random'] as const),
+    groundDistance: traits.groundDistance ?? uniform(1.6, 3.0),
+    segAmount: traits.segAmount ?? pick(2, 3, 4),
+    segSize: traits.segSize,
+    segments: {
+      roundness: uniform(0.15, 0.85),
+      grunge: uniform(0.05, 0.25),
+      symmetry: uniform(0.55, 0.95),
+      warp: uniform(0, 0.2),
+      ...traits.segments,
+    },
+  };
+}
+
+function legToChainTraits(
+  traits: LegTraits,
+  groundDistanceOverride?: number,
+  baseDistanceForSize?: number,
+): ChainTraits {
+  const groundDistance = groundDistanceOverride ?? traits.groundDistance;
+  const distSample = baseDistanceForSize ?? samplePositive(groundDistance, 0.5);
+  const segCount = Math.max(1, Math.round(samplePositive(traits.segAmount ?? 3, 1)));
+  const baseScale = clamp(distSample / segCount / 1.1, 0.3, 1.4);
+
+  let segSize: curve;
+  let thicknessCurve: curve;
+
+  switch (traits.thickness) {
+    case 'skinny':
+      segSize = toCurve(traits.segSize, () => baseScale * 0.85);
+      thicknessCurve = () => uniform(0.14, 0.28);
+      break;
+    case 'tapered':
+      segSize = toCurve(traits.segSize, (u) => baseScale * (1.25 - 0.65 * u));
+      thicknessCurve = (u) => 0.6 - 0.4 * u;
+      break;
+    case 'random':
+      segSize = toCurve(traits.segSize, () => baseScale * sampleVariable(uniform(0.7, 1.25)));
+      thicknessCurve = () => uniform(0.16, 0.82);
+      break;
+    case 'regular':
+    default:
+      segSize = toCurve(traits.segSize, () => baseScale);
+      thicknessCurve = () => traits.segments.thickness ?? uniform(0.35, 0.55);
+      break;
+  }
+
+  return {
+    segments: traits.segments,
+    segSize,
+    segAmount: segCount,
+    thicknessCurve,
+    angleCurve: buildLegAngleCurve(traits.placementCurve),
+    groundDistance,
+    bodypart: 'leg',
+  };
+}
+
+function buildLegAngleCurve(placementCurve: LegTraits['placementCurve']): curve {
+  switch (placementCurve) {
+    case 'straight':
+      return () => 0;
+    case 'round': {
+      const sign = Math.random() < 0.5 ? 1 : -1;
+      const span = sampleVariable(uniform(0.45, 0.9)) * sign;
+      return (u) => (0.5 - u) * span;
+    }
+    case 'knee': {
+      const bend = sampleVariable(uniform(0.35, 0.55));
+      return (u) => (u < 0.5 ? bend : -bend);
+    }
+    case 'storkknee': {
+      const bend = sampleVariable(uniform(0.35, 0.55));
+      return (u) => (u < 0.5 ? -bend : bend);
+    }
+    case 'random': {
+      let acc = 0;
+      return () => {
+        acc += (Math.random() * 2 - 1) * RANDOM_LEG_STEP_RAD;
+        return acc;
+      };
+    }
+  }
+}
+
+function legAttachments(
+  bodySegs: Segment[],
+  legDown: BodyTraits['legDown'],
+): Array<{ seg: Segment; dir: Vec2 }> {
+  const n = bodySegs.length;
+  if (n === 0) return [];
+
+  if (n === 1) {
+    const spread =
+      legDown === 'out'
+        ? 0.55
+        : legDown === 'wide'
+          ? 0.35
+          : legDown === 'close'
+            ? 0.12
+            : 0.22;
+    return [
+      { seg: bodySegs[0], dir: { x: spread, y: -1 } },
+      { seg: bodySegs[0], dir: { x: -spread, y: -1 } },
+    ];
+  }
+
+  switch (legDown) {
+    case 'wide':
+      return [
+        { seg: bodySegs[0], dir: { x: 0.15, y: -1 } },
+        { seg: bodySegs[n - 1], dir: { x: -0.15, y: -1 } },
+      ];
+    case 'out':
+      return [
+        { seg: bodySegs[0], dir: { x: 0.5, y: -1 } },
+        { seg: bodySegs[n - 1], dir: { x: -0.5, y: -1 } },
+      ];
+    case 'close': {
+      const mid = Math.floor((n - 1) / 2);
+      const i0 = mid;
+      const i1 = Math.min(n - 1, mid + 1);
+      return [
+        { seg: bodySegs[i0], dir: { x: 0.08, y: -1 } },
+        { seg: bodySegs[i1], dir: { x: -0.08, y: -1 } },
+      ];
+    }
+    case 'random': {
+      const i0 = Math.floor(Math.random() * n);
+      const i1 = (i0 + 1 + Math.floor(Math.random() * (n - 1))) % n;
+      return [
+        { seg: bodySegs[i0], dir: { x: sampleVariable(uniform(-0.35, 0.35)), y: -1 } },
+        { seg: bodySegs[i1], dir: { x: sampleVariable(uniform(-0.35, 0.35)), y: -1 } },
+      ];
+    }
+    case 'even':
+    default: {
+      let i0 = Math.round((n - 1) * 0.28);
+      let i1 = Math.round((n - 1) * 0.72);
+      if (i0 === i1) {
+        i0 = 0;
+        i1 = n - 1;
+      }
+      return [
+        { seg: bodySegs[i0], dir: { x: 0, y: -1 } },
+        { seg: bodySegs[i1], dir: { x: 0, y: -1 } },
+      ];
+    }
+  }
+}
 function supportExtent(seg: Segment, dir: Vec2): number {
   const d = normalize(dir);
   const pos = seg.rigidBody.translation();
@@ -130,8 +285,8 @@ function nextPosition(
   spacing: number,
   dir = { x: -1, y: 0 },
 ): Vec2 {
-  const prevR = boundingRadius(prev.shape);
-  const nextR = boundingRadius(nextShape);
+  const prevR = supportExtent(prev, dir);
+  const nextR = nextShapeExtent(nextShape, dir);
   const pos = prev.rigidBody.translation();
 
   const distance = (prevR + nextR) * spacing;
