@@ -3,6 +3,8 @@
 
 **Live Demo:** [Try it here](https://leo-luo-lzy.github.io/final-project/)
 
+Try the Betta, Red Betta, or Butterfly presets to get started.
+
 <p align="center">
   <img src="result/r5.png" width="62%">
   <img src="result/r15-2.png" width="35.3%">
@@ -27,7 +29,7 @@ The animations above show how particle trails gradually accumulate to form a pai
 
 <p align="center"><img src="result/swirl.gif" width="80%"></p>
 
-Drag and Swirl allow users to reshape the local flow field. With fade enabled, old strokes gradually disappear as new strokes follow the modified field.
+Select Drag or Swirl in the GUI and drag on the canvas to reshape the local flow field. With fade enabled, old strokes gradually disappear as new strokes follow the modified field.
 
 ### Gallery
 
@@ -47,6 +49,14 @@ Drag and Swirl allow users to reshape the local flow field. With fade enabled, o
 | ![](result/i8.png) | ![](result/r8.png) |
 
 For most of these results, I used the curl noise field with noiseScale between 2000 and 5500, edgeThreshold set to 0.05, and tensorRadius between 0 and 4. I enabled alignFlow and photoColor, used 150,000 particles with a speed of 400 and alpha of 0.08, and selected the Ink style with inkStrength between 1 and 3.
+
+### Procedural Paintings
+
+| Curl · Ink | Curl · Glow | Perlin · Ink |
+|---|---|---|
+| ![](result/curl-ink.png) | ![](result/curl-glow.png) | ![](result/perlin-ink.png) |
+
+The generator can also create abstract paintings using Perlin or curl noise without an input image, with both Ink and Glow rendering styles.
 
 ### Subject Focus
 
@@ -72,6 +82,20 @@ Curl noise creates smoother, more fluid color transitions, while Perlin noise pr
 
 A larger noiseScale produces broader, smoother flows, while a smaller value creates more localized swirls and intricate patterns.
 
+| edgeThreshold = 0.005 | edgeThreshold = 0.225 |
+|---|---|
+| ![](result/ref_b_e.png) | ![](result/ref_b_e_large.png) |
+
+A lower edgeThreshold preserves more image detail, while a higher value creates a smoother, more abstract flow.
+
+
+<p align="center"><img src="result/r5-2.png" width="80%"></p>
+
+| paperTexture = 0 | paperTexture = 1 |
+|---|---|
+| ![](result/paper-off-3.jpg) | ![](result/paper-on-3.jpg) |
+
+Increasing paperTexture adds a subtle grain to the painting, affecting both paper shading and ink coverage. The close-ups are crops of the painting above.
 
 ### How It Works
 
