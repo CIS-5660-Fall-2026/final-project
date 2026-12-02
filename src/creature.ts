@@ -193,10 +193,8 @@ export class Creature implements Ticks {
     //Segments
     for (const seg of this.segments) {
       seg.creature = null;
-      if(!keepSegments)
-        this.engine.remove(seg);
-      else
-        seg.setCollisionGroup(Layer.PROP, 0xffff);
+      if (!keepSegments) this.engine.remove(seg);
+      else seg.setCollisionGroup(Layer.PROP, 0xffff);
     }
     this.segments.clear();
     this.engine.physics.deallocateCreatureGroup(this.collisionBit);

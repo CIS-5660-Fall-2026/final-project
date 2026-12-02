@@ -73,13 +73,14 @@ export class JointDebug {
 
     let count = 0;
     for (const c of creatures) count += c.joints.length;
-    if (count === 0) {this.disable()
+    if (count === 0) {
+      this.disable();
       this.dead = true;
       return;
-    };
-    if(count && this.dead){
-      this.enable()
-      this.dead=false;
+    }
+    if (count && this.dead) {
+      this.enable();
+      this.dead = false;
     }
     this.ensureCapacity(count);
     this.v = 0;

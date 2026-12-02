@@ -79,7 +79,7 @@ export class ShakeSystem implements Ticks {
         'intensity:',
         this.shakeIntensity.toFixed(1),
       );
-      if(entity instanceof Segment && entity.creature){
+      if (entity instanceof Segment && entity.creature) {
         entity.creature.dispose(true);
       }
     }

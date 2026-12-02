@@ -1,31 +1,43 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier2d-compat';
-import { Entity, flat } from './entity';
+import { Entity, ColliderShape } from './entity';
 import type { Engine } from './engine';
 import { Layer, groups } from './physics';
 
+export interface GroundOptions {
+  x: number;
+  y: number;
+  shape: ColliderShape;
+  rotation?: number;
+  color?: THREE.ColorRepresentation;
+  friction?: number;
+  restitution?: number;
+}
+
 export class Ground extends Entity {
-  constructor(
-    engine: Engine,
-    x: number,
-    y: number,
-    width: number,
-    height: number,
-    color: THREE.ColorRepresentation = 0x555b66,
-  ) {
+  constructor(engine: Engine, o: GroundOptions) {
     super(engine);
 
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), flat(color));
-    mesh.position.set(0, 0, 0.05);
-    this.dontTick = true;
+    const mesh = Ground.buildMesh(o.shape, o.color ?? 0x555b66);
+    mesh.position.z = 0.05;
     this.addMesh(mesh);
-    this.graphics.position.set(x, y, 0);
-    this.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y));
-    this.createCollider(
-      RAPIER.ColliderDesc.cuboid(width / 2, height / 2).setCollisionGroups(
-        groups(Layer.GROUND, 0xffff),
-      ),
+
+    // static: sync() is skipped, so place the graphics once here
+    this.dontTick = true;
+    this.graphics.position.set(o.x, o.y, 0);
+    this.graphics.rotation.z = o.rotation ?? 0;
+
+    this.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed()
+        .setTranslation(o.x, o.y)
+        .setRotation(o.rotation ?? 0),
     );
+
+    const cd = Ground.buildCollider(o.shape);
+    cd.setFriction(o.friction ?? 1.0);
+    cd.setRestitution(o.restitution ?? 0.0);
+    cd.setCollisionGroups(groups(Layer.GROUND, 0xffff));
+    this.createCollider(cd);
   }
 
   lifeTime = 0;

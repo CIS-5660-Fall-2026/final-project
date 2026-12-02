@@ -5,6 +5,7 @@ import { Segment } from './segment';
 import { Creature } from './creature';
 import { genElipse, genRectangle, genRock, spawnSegment } from './systems/limbgen';
 import { CreatureGenerator } from './creatures/creaturegen';
+import { Terrain } from './terrain';
 
 async function main() {
   const engine = await Engine.create();
@@ -26,7 +27,11 @@ class ExampleLevel implements UiTicks, Ticks {
     );
     engine.scene.add(bg);
 
-    engine.add(new Ground(engine, 0, -4, 20, 1));
+    engine.add(
+      new Terrain(engine, 0, -3, 80, (x) => Math.sin(x * 0.2) * 2 + Math.sin(x * 0.7) * 0.5),
+    );
+
+    engine.add(new Ground(engine, {shape:genRock(), x: -12, y: 1}));
 
     const cgen = new CreatureGenerator(engine);
     cgen.create({ x: 0, y: 0 });
