@@ -181,7 +181,7 @@ export class Creature implements Ticks {
     this.engine.removeCreature(other);
   }
 
-  dispose() {
+  dispose(keepSegments = false) {
     this.ikSolver.dispose();
     this.skeleton.segmentJoints.clear();
     this.skeleton.setRoot(null);
@@ -193,9 +193,13 @@ export class Creature implements Ticks {
     //Segments
     for (const seg of this.segments) {
       seg.creature = null;
-      this.engine.remove(seg);
+      if(!keepSegments)
+        this.engine.remove(seg);
+      else
+        seg.setCollisionGroup(Layer.PROP, 0xffff);
     }
     this.segments.clear();
     this.engine.physics.deallocateCreatureGroup(this.collisionBit);
+    this.engine.creatures.delete(this);
   }
 }

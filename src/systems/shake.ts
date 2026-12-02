@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import type { Engine, Ticks } from '../engine';
 import { Vec2 } from '../physics';
 import { Entity } from '../entity';
+import { Segment } from '../segment';
 
 export class ShakeSystem implements Ticks {
   private time = 0;
@@ -11,7 +12,7 @@ export class ShakeSystem implements Ticks {
   private lastShakeLog = -Infinity;
   dontTick: boolean;
 
-  shakeMinSpeed = 3;
+  shakeMinSpeed = 5;
   shakeWindow = 0.6;
   shakeMinReversals = 4;
   shakeCooldown = 1;
@@ -78,6 +79,9 @@ export class ShakeSystem implements Ticks {
         'intensity:',
         this.shakeIntensity.toFixed(1),
       );
+      if(entity instanceof Segment && entity.creature){
+        entity.creature.dispose(true);
+      }
     }
   }
 
