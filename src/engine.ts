@@ -58,7 +58,7 @@ export class Engine {
   private constructor(readonly physics: Physics) {
     this.inputs = new InputManager(this);
     this.renderer.setPixelRatio(window.devicePixelRatio);
-    this.renderer.setClearColor(0x1a1c1f);
+    this.renderer.setClearColor(0x8fccf5);
     this.camera.position.z = 10;
 
     window.addEventListener('resize', () => this.resize());

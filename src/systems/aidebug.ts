@@ -229,9 +229,17 @@ export class SegmentHeatmap {
     }
   }
 
-  private material(seg: Segment): THREE.MeshBasicMaterial | null {
+  private materialColor(seg: Segment): THREE.Color | null {
     const mesh = seg.graphics.children[0] as THREE.Mesh | undefined;
-    return (mesh?.material as THREE.MeshBasicMaterial) ?? null;
+    const mat = mesh?.material;
+    if (!mat) return null;
+    if (mat instanceof THREE.ShaderMaterial && mat.uniforms.uColor?.value instanceof THREE.Color) {
+      return mat.uniforms.uColor.value;
+    }
+    if ('color' in mat && mat.color instanceof THREE.Color) {
+      return mat.color;
+    }
+    return null;
   }
 
   update(creatures: Iterable<Creature>) {
@@ -249,13 +257,13 @@ export class SegmentHeatmap {
     this.updateLegend(min, max);
 
     segs.forEach((seg, i) => {
-      const mat = this.material(seg);
-      if (!mat) return;
-      if (!this.originals.has(seg)) this.originals.set(seg, mat.color.clone());
+      const col = this.materialColor(seg);
+      if (!col) return;
+      if (!this.originals.has(seg)) this.originals.set(seg, col.clone());
       this.touched.add(seg);
 
       const t = range > 1e-9 ? (vals[i] - min) / range : 0.5;
-      this.colorAt(t, mat.color);
+      this.colorAt(t, col);
     });
   }
 
@@ -324,8 +332,8 @@ export class SegmentHeatmap {
   private restore() {
     for (const seg of this.touched) {
       const orig = this.originals.get(seg);
-      const mat = this.material(seg);
-      if (orig && mat) mat.color.copy(orig);
+      const col = this.materialColor(seg);
+      if (orig && col) col.copy(orig);
     }
     this.touched.clear();
   }

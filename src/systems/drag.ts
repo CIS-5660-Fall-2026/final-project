@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat';
 import type { Engine, Ticks, UiTicks } from '../engine';
 import { Vector3 } from 'three';
-import { Vec2 } from '../physics';
+import { localToWorld, Vec2, worldToLocal } from '../physics';
 import { Entity } from '../entity';
 
 /**
@@ -14,7 +14,8 @@ export class DragSystem implements Ticks {
   public dontTick: boolean;
   private dragged: RAPIER.RigidBody | null = null;
   private held = false;
-  private dragPosition: Vector3 = new Vector3();
+  private dragTarget: Vector3 = new Vector3();
+  private dragLocalPos: Vec2;
 
   stiffness = 100;
   damping = 15;
@@ -48,15 +49,16 @@ export class DragSystem implements Ticks {
   }
   /** Find the first dynamic body under the cursor and store it. */
   private grab() {
-    this.dragPosition.x = this.engine.inputs.mouseWorld().x;
-    this.dragPosition.y = this.engine.inputs.mouseWorld().y;
-    this.dragPosition.z = this.engine.inputs.mouseWorld().z;
+    this.dragTarget.x = this.engine.inputs.mouseWorld().x;
+    this.dragTarget.y = this.engine.inputs.mouseWorld().y;
+    this.dragTarget.z = this.engine.inputs.mouseWorld().z;
     const { x, y } = this.engine.inputs.mouseWorld();
 
     this.engine.physics.world.intersectionsWithPoint({ x, y }, (collider) => {
       const body = collider.parent();
       if (body && body.bodyType() === RAPIER.RigidBodyType.Dynamic) {
         this.dragged = body;
+        this.dragLocalPos = worldToLocal(body, {x: x, y: y});
         return false; // stop enumeration
       }
       return true; // keep searching
@@ -77,20 +79,20 @@ export class DragSystem implements Ticks {
     }
 
     if (!this.engine.snap.isSnapping()) {
-      this.dragPosition.x = this.engine.inputs.mouseWorld().x;
-      this.dragPosition.y = this.engine.inputs.mouseWorld().y;
-      this.dragPosition.z = this.engine.inputs.mouseWorld().z;
+      this.dragTarget.x = this.engine.inputs.mouseWorld().x;
+      this.dragTarget.y = this.engine.inputs.mouseWorld().y;
+      this.dragTarget.z = this.engine.inputs.mouseWorld().z;
     }
 
-    const { x: mx, y: my } = this.dragPosition;
-    const pos = this.dragged.translation();
+    const { x: mx, y: my } = this.dragTarget;
+    const pos = localToWorld(this.dragged, this.dragLocalPos);
     const vel = this.dragged.linvel();
     const mass = this.dragged.mass();
 
     const fx = this.stiffness * (mx - pos.x) - this.damping * vel.x;
     const fy = this.stiffness * (my - pos.y) - this.damping * vel.y;
 
-    this.dragged.applyImpulse({ x: fx * mass * dt, y: fy * mass * dt }, true);
+    this.dragged.applyImpulseAtPoint({ x: fx * mass * dt, y: fy * mass * dt }, localToWorld(this.dragged, this.dragLocalPos), true);
     if (this.engine.inputs.down('q')) {
       this.dragged.applyTorqueImpulse(this.torque * mass * dt, true);
     }

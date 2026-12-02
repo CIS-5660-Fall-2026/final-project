@@ -6,6 +6,8 @@ import { Creature } from './creature';
 import { genElipse, genRectangle, genRock, spawnSegment } from './systems/limbgen';
 import { CreatureGenerator } from './creatures/creaturegen';
 import { Terrain } from './terrain';
+import bgVert from './shaders/bg-vert.glsl?raw';
+import bgFrag from './shaders/bg-frag.glsl?raw';
 
 async function main() {
   const engine = await Engine.create();
@@ -22,9 +24,14 @@ class ExampleLevel implements UiTicks, Ticks {
   init() {
     const engine = this.engine;
     const bg = new THREE.Mesh(
-      new THREE.PlaneGeometry(100, 100),
-      new THREE.MeshBasicMaterial({ color: 0x262b33 }),
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        vertexShader: bgVert,
+        fragmentShader: bgFrag,
+        depthWrite: false,
+      }),
     );
+    bg.frustumCulled = false;
     engine.scene.add(bg);
 
     engine.add(

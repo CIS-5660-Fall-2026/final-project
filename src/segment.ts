@@ -1,9 +1,13 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier2d-compat';
-import { Entity, flat, ColliderShape } from './entity';
+import { Entity, ColliderShape } from './entity';
 import type { Engine } from './engine';
 import type { Creature } from './creature';
 import { GRAVITY, groups, Layer, mul, sub } from './physics';
+import segmentVert from './shaders/segment-vert.glsl?raw';
+import segmentFrag from './shaders/segment-frag.glsl?raw';
+
+const NORMAL_Z_COMPONENT = 0.35;
 
 export interface SegmentOptions {
   x: number;
@@ -67,4 +71,88 @@ export class Segment extends Entity {
       true,
     );
   }
+
+  protected static override buildMesh(
+    shape: ColliderShape,
+    color: THREE.ColorRepresentation,
+  ): THREE.Mesh {
+    const { geometry, center } = buildShapeGeometry(shape);
+    setOutwardNormals(geometry, center.x, center.y, NORMAL_Z_COMPONENT);
+
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(color) },
+      },
+      vertexShader: segmentVert,
+      fragmentShader: segmentFrag,
+    });
+
+    return new THREE.Mesh(geometry, material);
+  }
+}
+
+function buildShapeGeometry(shape: ColliderShape): {
+  geometry: THREE.BufferGeometry;
+  center: { x: number; y: number };
+} {
+  switch (shape.type) {
+    case 'circle':
+      return {
+        geometry: new THREE.CircleGeometry(shape.radius, 32),
+        center: { x: 0, y: 0 },
+      };
+    case 'rect':
+      return {
+        geometry: new THREE.PlaneGeometry(shape.width, shape.height),
+        center: { x: 0, y: 0 },
+      };
+    case 'polygon': {
+      const s = new THREE.Shape(shape.vertices.map(([x, y]) => new THREE.Vector2(x, y)));
+      let cx = 0;
+      let cy = 0;
+      if (shape.vertices.length > 0) {
+        for (const [vx, vy] of shape.vertices) {
+          cx += vx;
+          cy += vy;
+        }
+        cx /= shape.vertices.length;
+        cy /= shape.vertices.length;
+      }
+      return {
+        geometry: new THREE.ShapeGeometry(s),
+        center: { x: cx, y: cy },
+      };
+    }
+  }
+}
+
+function setOutwardNormals(
+  geometry: THREE.BufferGeometry,
+  cx: number,
+  cy: number,
+  zComponent: number,
+): void {
+  const pos = geometry.getAttribute('position');
+  const normals = new Float32Array(pos.count * 3);
+
+  for (let i = 0; i < pos.count; i++) {
+    const dx = pos.getX(i) - cx;
+    const dy = pos.getY(i) - cy;
+    const radialLen = Math.hypot(dx, dy);
+
+    if (radialLen > 1e-6) {
+      const nx = dx / radialLen;
+      const ny = dy / radialLen;
+      const inv = 1 / Math.hypot(nx, ny, zComponent);
+      normals[i * 3] = nx * inv;
+      normals[i * 3 + 1] = ny * inv;
+      normals[i * 3 + 2] = zComponent * inv;
+    } else {
+      normals[i * 3] = 0;
+      normals[i * 3 + 1] = 0;
+      normals[i * 3 + 2] = 1;
+    }
+  }
+
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
 }
