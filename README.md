@@ -1,117 +1,105 @@
-# Final Project!
+# painterly, electric, jellyfish.
 
-This is it! The culmination of your procedural graphics experience this semester. For your final project, we'd like to give you the time and space to explore a topic of your choosing. You may choose any topic you please, so long as you vet the topic and scope with an instructor or TA. We've provided some suggestions below. The scope of your project should be roughly 1.5 homework assignments). To help structure your time, we're breaking down the project into 4 milestones:
-
-## Project planning: Design Doc (due 11/4)
-Before submitting your first milestone, _you must get your project idea and scope approved by Rachel, Adam or a TA._
-
-### Design Doc
-Start off by forking this repository. In your README, write a design doc to outline your project goals and implementation plan. It must include the following sections:
+<img width="720" height="405" alt="jellyfish_web_sm" src="https://github.com/user-attachments/assets/73f42a11-69be-4cff-b800-4b8d03cd3f79" />
 
 #### Introduction
-- What motivates your project?
+I want to explore stylization and rendering in Blender. I originally was going to do this project in Houdini, but after researching about Karma's renderer, I think Blender will be far better suited for the task.
 
 #### Goal
-- What do you intend to achieve with this project?
+A cinematic render of an underwater environment inspired by Outer Wilds with procedural jellyfish, but stylized as brush strokes in Blender. I want to focus more on the artistic side of things (I had originally wanted to make a brush strokes tool), while keeping most of the scene entirely procedural.
 
 #### Inspiration/reference:
-- You must have some form of reference material for your final project. Your reference may be a research paper, a blog post, some artwork, a video, another class at Penn, etc.  
-- Include in your design doc links to and images of your reference material.
+![alt text](image-1.png)
+
+![alt text](image.png)
+
+https://www.youtube.com/watch?v=qgpR6k11If4
+https://x.com/KoalaOK_/status/1668525179440599040
+https://x.com/KoalaOK_/status/1665706668783702016
+https://www.instagram.com/p/DFIiJH2Plcs/?utm_source=ig_web_copy_link&img_index=1
+https://www.artstation.com/artwork/KeL02r
+![alt text](wildrobot2.gif)
 
 #### Specification:
-- Outline the main features of your project.
+1. procedural jellyfish
+2. brush stroke / texture 2d stylization
+3. stylized lightning animation in the core
+4. underwater cinematics
+5. fully procedural and done in Houdini
 
 #### Techniques:
-- What are the main technical/algorithmic tools you’ll be using? Give an overview, citing specific papers/articles.
+brush strokes tool: https://extensions.blender.org/add-ons/brushstroke-tools/
+
+Brush stroke stylized lens flare:
+https://www.youtube.com/watch?v=-fHuTSCq2eg
+https://www.youtube.com/watch?v=rkkt54UoQiI
+
+Blender dev talk:
+https://www.youtube.com/watch?v=ljjUoup2uTw
+
+Simple brush stoke example:
+https://www.youtube.com/watch?v=1jWNeLujtV8
+
+https://www.youtube.com/watch?v=mNlL77U0IL8
+https://www.youtube.com/watch?v=myvLr5Iii1Q&pp=ygUXYmxlbmRlciAzZCBvaWwgcGFpbnRpbmc%3D
+https://www.youtube.com/watch?v=pJ5_cGjrhuU
+
+Displacing glare: https://www.youtube.com/watch?v=abi3FUYLuDU
+![alt text](image-2.png)
+
 
 #### Design:
-- How will your program fit together? Make a simple free-body diagram illustrating the pieces.
+blender brush stroke tool (both using and modifying for my own purposes) -> procedural jellyfish (with brush strokes for its ribbons) -> electricity bolts -> giant's deep core -> underwater cinematics -> create a final scene
 
 #### Timeline:
-- Create a week-by-week set of milestones for each person in your group. Make sure you explicitly outline what each group member's duties will be.
 
-Submit your Design doc as usual via pull request against this repository.
-## Milestone 1: Implementation part 1 (due 11/11)
-Begin implementing your engine! Don't worry too much about polish or parameter tuning -- this week is about getting together the bulk of your generator implemented. By the end of the week, even if your visuals are crude, the majority of your generator's functionality should be done.
+## Milestone 1: Blender Geometry Nodes Jellyfish + early brush stroke exploration (due 11/11)
 
-Put all your code in your forked repository.
+Found this [forum](https://blenderartists.org/t/uniformly-triangulated-mesh-for-cloth-how/1443059/5) super helpful for recreating the houdini remesh node in geometry nodes!
 
-Submission: Add a new section to your README titled: Milestone #1, which should include
-- written description of progress on your project goals. If you haven't hit all your goals, what's giving you trouble?
-- Examples of your generators output so far
-We'll check your repository for updates. No need to create a new pull request.
-## Milestone 2: Implementation part 2 (due 11/23)
-We're over halfway there! This week should be about fixing bugs and extending the core of your generator. Make sure by the end of this week _your generator works and is feature complete._ Any core engine features that don't make it in this week should be cut! Don't worry if you haven't managed to exactly hit your goals. We're more interested in seeing proof of your development effort than knowing your planned everything perfectly. 
+This jellyfish is just a prototype / visdev, modeled after Elyssa's tutorial entirely in Blender geometry nodes. It was a challenge to recreate similar logic using the geometry nodes system which differs from the Houdini sops in many ways.
 
-Put all your code in your forked repository.
+I used the experimental cloth simulation node in Blender to animate the ruffles.
 
-Submission: Add a new section to your README titled: Milestone #3, which should include
-- written description of progress on your project goals. If you haven't hit all your goals, what did you have to cut and why? 
-- Detailed output from your generator, images, video, etc.
-We'll check your repository for updates. No need to create a new pull request.
+<img width="880" height="1130" alt="image" src="https://github.com/user-attachments/assets/e05f3278-0fd5-491a-89f8-826a4ac3aa9a" />
+<img width="746" height="1056" alt="image" src="https://github.com/user-attachments/assets/3c0c72d1-8dfe-4f3b-8f27-b5a1e5b20840" />
+<img width="754" height="1048" alt="image" src="https://github.com/user-attachments/assets/6964b74c-fb4c-47c6-9a63-03ef499d7257" />
+<img width="762" height="1094" alt="image" src="https://github.com/user-attachments/assets/b23afc5c-bd45-4371-a2ca-a62050792167" />
 
-Come to class on the due date with a WORKING COPY of your project. We'll be spending time in class critiquing and reviewing your work so far.
 
-## Final submission (due 11/30)
-Time to polish! Spen this last week of your project using your generator to produce beautiful output. Add textures, tune parameters, play with colors, play with camera animation. Take the feedback from class critques and use it to take your project to the next level.
 
-Submission:
-- Push all your code / files to your repository
-- Come to class ready to present your finished project
-- Update your README with two sections 
-  - final results with images and a live demo if possible
-  - post mortem: how did your project go overall? Did you accomplish your goals? Did you have to pivot?
+## Milestone 2: More brush stroke exploration + scene setup (due 11/23)
+<img width="1920" height="1080" alt="jellyfish-milestone-2" src="https://github.com/user-attachments/assets/110dafd9-842c-4657-8581-4d405fc69faf" />
 
-## Topic Suggestions
 
-### Create a generator in Houdini
+<img width="1962" height="1612" alt="image" src="https://github.com/user-attachments/assets/ceb0f7d3-943e-49cf-87b1-8417e939eb18" />
 
-### A CLASSIC 4K DEMO
-- In the spirit of the demo scene, create an animation that fits into a 4k executable that runs in real-time. Feel free to take inspiration from the many existing demos. Focus on efficiency and elegance in your implementation.
-- Example: 
-  - [cdak by Quite & orange](https://www.youtube.com/watch?v=RCh3Q08HMfs&list=PLA5E2FF8E143DA58C)
+Worked on a node setup for creating a shell around any object, and scattering transparent brush strokes to create a glow-y / bloom effect. The yellow highlight also adjusts relative to the camera perspective.
 
-### A RE-IMPLEMENTATION
-- Take an academic paper or other pre-existing project and implement it, or a portion of it.
-- Examples:
-  - [2D Wavefunction Collapse Pokémon Town](https://gurtd.github.io/566-final-project/)
-  - [3D Wavefunction Collapse Dungeon Generator](https://github.com/whaoran0718/3dDungeonGeneration)
-  - [Reaction Diffusion](https://github.com/charlesliwang/Reaction-Diffusion)
-  - [WebGL Erosion](https://github.com/LanLou123/Webgl-Erosion)
-  - [Particle Waterfall](https://github.com/chloele33/particle-waterfall)
-  - [Voxelized Bread](https://github.com/ChiantiYZY/566-final)
+<img width="1086" height="1174" alt="image" src="https://github.com/user-attachments/assets/faf82a6d-2cd3-4785-ad8a-fb62172416ad" />
 
-### A FORGERY
-Taking inspiration from a particular natural phenomenon or distinctive set of visuals, implement a detailed, procedural recreation of that aesthetic. This includes modeling, texturing and object placement within your scene. Does not need to be real-time. Focus on detail and visual accuracy in your implementation.
-- Examples:
-  - [The Shrines](https://github.com/byumjin/The-Shrines)
-  - [Watercolor Shader](https://github.com/gracelgilbert/watercolor-stylization)
-  - [Sunset Beach](https://github.com/HanmingZhang/homework-final)
-  - [Sky Whales](https://github.com/WanruZhao/CIS566FinalProject)
-  - [Snail](https://www.shadertoy.com/view/ld3Gz2)
-  - [Journey](https://www.shadertoy.com/view/ldlcRf)
-  - [Big Hero 6 Wormhole](https://2.bp.blogspot.com/-R-6AN2cWjwg/VTyIzIQSQfI/AAAAAAAABLA/GC0yzzz4wHw/s1600/big-hero-6-disneyscreencaps.com-10092.jpg)
+New jellyfish design: 
+<img width="812" height="1334" alt="image" src="https://github.com/user-attachments/assets/e110739d-4e4e-4d5a-a993-def59eaad6e0" />
+The base is made up of these bulbs:
+<img width="846" height="1174" alt="image" src="https://github.com/user-attachments/assets/31d2cf2a-64c4-418f-aa56-503318dd1e2c" />
+The bulbs are made up of these leaves:
+<img width="820" height="1220" alt="image" src="https://github.com/user-attachments/assets/bed7ce29-b81a-4971-bd47-b50834b9a872" />
 
-### A GAME LEVEL
-- Like generations of game makers before us, create a game which generates an navigable environment (eg. a roguelike dungeon, platforms) and some sort of goal or conflict (eg. enemy agents to avoid or items to collect). Aim to create an experience that will challenge players and vary noticeably in different playthroughs, whether that means procedural dungeon generation, careful resource management or an interesting AI model. Focus on designing a system that is capable of generating complex challenges and goals.
-- Examples:
-  - [Rhythm-based Mario Platformer](https://github.com/sgalban/platformer-gen-2D)
-  - [Pokémon Ice Puzzle Generator](https://github.com/jwang5675/Ice-Puzzle-Generator)
-  - [Abstract Exploratory Game](https://github.com/MauKMu/procedural-final-project)
-  - [Tiny Wings](https://github.com/irovira/TinyWings)
-  - Spore
-  - Dwarf Fortress
-  - Minecraft
-  - Rogue
 
-### AN ANIMATED ENVIRONMENT / MUSIC VISUALIZER
-- Create an environment full of interactive procedural animation. The goal of this project is to create an environment that feels responsive and alive. Whether or not animations are musically-driven, sound should be an important component. Focus on user interactions, motion design and experimental interfaces.
-- Examples:
-  - [The Darkside](https://github.com/morganherrmann/thedarkside)
-  - [Music Visualizer](https://yuruwang.github.io/MusicVisualizer/)
-  - [Abstract Mesh Animation](https://github.com/mgriley/cis566_finalproj)
-  - [Panoramical](https://www.youtube.com/watch?v=gBTTMNFXHTk)
-  - [Bound](https://www.youtube.com/watch?v=aE37l6RvF-c)
+I also experimented with cloth simulation for brush strokes, which I plan to add to whiskers of the jellyfish:
+<img width="760" height="602" alt="image" src="https://github.com/user-attachments/assets/36b307c1-5b07-4be5-a2f4-e90ea32c536c" />
+<img width="712" height="858" alt="image" src="https://github.com/user-attachments/assets/d7304d22-5872-4fdd-b141-5836f34a385a" />
+<img width="578" height="892" alt="image" src="https://github.com/user-attachments/assets/4e3e304b-5122-4ab1-a2b2-13d5cb326227" />
 
-### YOUR OWN PROPOSAL
-- You are of course welcome to propose your own topic . Regardless of what you choose, you and your team must research your topic and relevant techniques and come up with a detailed plan of execution. You will meet with some subset of the procedural staff before starting implementation for approval.
+
+
+## Final submission: procedural electricity + final composited jellyfish (due 11/30)
+
+<img width="720" height="405" alt="jellyfish_web_sm" src="https://github.com/user-attachments/assets/73f42a11-69be-4cff-b800-4b8d03cd3f79" />
+
+
+Before and after composition:
+
+<img width="1920" height="1080" alt="render1" src="https://github.com/user-attachments/assets/01499437-94e9-4180-af7b-43603c4dd8ac" />
+<img width="1920" height="1080" alt="render1_nocomp" src="https://github.com/user-attachments/assets/84bf9b71-9ca0-4c67-9d3c-8ec9e2294fd3" />
+
