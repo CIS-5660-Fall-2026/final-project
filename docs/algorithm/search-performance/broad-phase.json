@@ -1,0 +1,991 @@
+[
+  {
+    "parameters": {
+      "seed": "function-6",
+      "rooms": 20
+    },
+    "generationMs": 5865.260700000001,
+    "validationMs": 30.5609000000004,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 25,
+      "reachableCells": 1187,
+      "components": 1,
+      "loops": 2
+    },
+    "attempts": [
+      {
+        "revision": 0,
+        "expansions": 164,
+        "probes": 1618530,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 12,
+        "reservations": 6
+      },
+      {
+        "revision": 1,
+        "expansions": 78,
+        "probes": 505965,
+        "rejectedCompositions": 0,
+        "accepted": true,
+        "deepest": 25,
+        "reservations": 17
+      },
+      {
+        "revision": 2,
+        "expansions": 163,
+        "probes": 1286466,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 14,
+        "reservations": 27
+      },
+      {
+        "revision": 3,
+        "expansions": 30,
+        "probes": 211982,
+        "rejectedCompositions": 0,
+        "accepted": true,
+        "deepest": 25,
+        "reservations": 1
+      },
+      {
+        "revision": 4,
+        "expansions": 164,
+        "probes": 681190,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 20,
+        "reservations": 12
+      },
+      {
+        "revision": 5,
+        "expansions": 106,
+        "probes": 1693246,
+        "rejectedCompositions": 0,
+        "accepted": true,
+        "deepest": 26,
+        "reservations": 2
+      }
+    ],
+    "revision": 3,
+    "quality": {
+      "maxBranchTravel": 36.721156101164695,
+      "largestEmptyFraction": 0.11805555555555555,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.6666666666666666,
+      "score": 11.571475937481953
+    },
+    "composition": {
+      "aspectRatio": 1.089430894308943,
+      "principalAspect": 1.3861214858851787,
+      "occupancy": 0.3022059658254653,
+      "issues": [],
+      "accepted": true
+    },
+    "loops": 2,
+    "candidates": 3
+  },
+  {
+    "parameters": {
+      "seed": "large-default",
+      "rooms": 24
+    },
+    "generationMs": 47827.1513,
+    "validationMs": 48.35929999999644,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 30,
+      "reachableCells": 1378,
+      "components": 1,
+      "loops": 3
+    },
+    "attempts": [
+      {
+        "revision": 0,
+        "expansions": 162,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 11,
+        "reservations": 2
+      },
+      {
+        "revision": 1,
+        "expansions": 164,
+        "probes": 1440730,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 12,
+        "reservations": 6
+      },
+      {
+        "revision": 2,
+        "expansions": 162,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 9,
+        "reservations": 28
+      },
+      {
+        "revision": 3,
+        "expansions": 162,
+        "probes": 1876401,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 16,
+        "reservations": 6
+      },
+      {
+        "revision": 4,
+        "expansions": 163,
+        "probes": 904802,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 15,
+        "reservations": 25
+      },
+      {
+        "revision": 5,
+        "expansions": 164,
+        "probes": 1242742,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 22,
+        "reservations": 4
+      },
+      {
+        "revision": 6,
+        "expansions": 16,
+        "probes": 66312,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 7,
+        "expansions": 161,
+        "probes": 2000003,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 14,
+        "reservations": 7
+      },
+      {
+        "revision": 8,
+        "expansions": 163,
+        "probes": 1013110,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 14,
+        "reservations": 3
+      },
+      {
+        "revision": 9,
+        "expansions": 164,
+        "probes": 364292,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 13,
+        "reservations": 4
+      },
+      {
+        "revision": 10,
+        "expansions": 162,
+        "probes": 437610,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 9,
+        "reservations": 0
+      },
+      {
+        "revision": 11,
+        "expansions": 162,
+        "probes": 1539590,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 12,
+        "reservations": 0
+      },
+      {
+        "revision": 12,
+        "expansions": 163,
+        "probes": 1063717,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 16,
+        "reservations": 7
+      },
+      {
+        "revision": 13,
+        "expansions": 163,
+        "probes": 1442118,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 18,
+        "reservations": 40
+      },
+      {
+        "revision": 14,
+        "expansions": 163,
+        "probes": 935222,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 19,
+        "reservations": 36
+      },
+      {
+        "revision": 15,
+        "expansions": 162,
+        "probes": 1842541,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 20,
+        "reservations": 39
+      },
+      {
+        "revision": 16,
+        "expansions": 156,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 5,
+        "reservations": 0
+      },
+      {
+        "revision": 17,
+        "expansions": 163,
+        "probes": 825042,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 14,
+        "reservations": 32
+      },
+      {
+        "revision": 18,
+        "expansions": 163,
+        "probes": 604910,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 15,
+        "reservations": 15
+      },
+      {
+        "revision": 19,
+        "expansions": 162,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 9,
+        "reservations": 0
+      },
+      {
+        "revision": 20,
+        "expansions": 162,
+        "probes": 1493332,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 7,
+        "reservations": 16
+      },
+      {
+        "revision": 21,
+        "expansions": 20,
+        "probes": 138456,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 22,
+        "expansions": 124,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 9,
+        "reservations": 0
+      },
+      {
+        "revision": 23,
+        "expansions": 20,
+        "probes": 105648,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 24,
+        "expansions": 16,
+        "probes": 72648,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 25,
+        "expansions": 163,
+        "probes": 1024061,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 19,
+        "reservations": 21
+      },
+      {
+        "revision": 26,
+        "expansions": 162,
+        "probes": 404588,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 7,
+        "reservations": 0
+      },
+      {
+        "revision": 27,
+        "expansions": 151,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 11,
+        "reservations": 12
+      },
+      {
+        "revision": 28,
+        "expansions": 162,
+        "probes": 1649894,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 12,
+        "reservations": 0
+      },
+      {
+        "revision": 29,
+        "expansions": 162,
+        "probes": 1491618,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 5,
+        "reservations": 12
+      },
+      {
+        "revision": 30,
+        "expansions": 163,
+        "probes": 1003994,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 12,
+        "reservations": 24
+      },
+      {
+        "revision": 31,
+        "expansions": 164,
+        "probes": 712212,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 18,
+        "reservations": 2
+      },
+      {
+        "revision": 32,
+        "expansions": 164,
+        "probes": 933477,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 15,
+        "reservations": 2
+      },
+      {
+        "revision": 33,
+        "expansions": 162,
+        "probes": 1783648,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 17,
+        "reservations": 2
+      },
+      {
+        "revision": 34,
+        "expansions": 164,
+        "probes": 425854,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 10,
+        "reservations": 4
+      },
+      {
+        "revision": 35,
+        "expansions": 162,
+        "probes": 653740,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 36,
+        "expansions": 8,
+        "probes": 32940,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2
+      },
+      {
+        "revision": 37,
+        "expansions": 82,
+        "probes": 282507,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 16,
+        "reservations": 1
+      },
+      {
+        "revision": 38,
+        "expansions": 82,
+        "probes": 331632,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 15,
+        "reservations": 1
+      },
+      {
+        "revision": 39,
+        "expansions": 81,
+        "probes": 111216,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3
+      },
+      {
+        "revision": 40,
+        "expansions": 48,
+        "probes": 1000001,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3
+      },
+      {
+        "revision": 41,
+        "expansions": 8,
+        "probes": 23580,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2
+      },
+      {
+        "revision": 42,
+        "expansions": 81,
+        "probes": 159964,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 7,
+        "reservations": 87
+      },
+      {
+        "revision": 43,
+        "expansions": 81,
+        "probes": 645329,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 9
+      },
+      {
+        "revision": 5,
+        "expansions": 242,
+        "probes": 987878,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 14,
+        "reservations": 58
+      },
+      {
+        "revision": 5,
+        "expansions": 35,
+        "probes": 475368,
+        "rejectedCompositions": 0,
+        "accepted": true,
+        "deepest": 30,
+        "reservations": 1
+      }
+    ],
+    "revision": 5,
+    "quality": {
+      "maxBranchTravel": 27.424040434535804,
+      "largestEmptyFraction": 0.13368055555555555,
+      "repetition": 0.1,
+      "serialRun": 3,
+      "cycleCoverage": 0.6666666666666666,
+      "score": 6.86349497084173
+    },
+    "composition": {
+      "aspectRatio": 1.4,
+      "principalAspect": 1.3415133204364238,
+      "occupancy": 0.30479993785268295,
+      "issues": [],
+      "accepted": true
+    },
+    "loops": 3,
+    "candidates": 1
+  },
+  {
+    "parameters": {
+      "seed": "program-check-0",
+      "rooms": 24
+    },
+    "generationMs": 43180.2497,
+    "validationMs": 40.3350999999966,
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 28,
+      "reachableCells": 1425,
+      "components": 1,
+      "loops": 1
+    },
+    "attempts": [
+      {
+        "revision": 0,
+        "expansions": 16,
+        "probes": 45432,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 1,
+        "expansions": 162,
+        "probes": 182326,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 6,
+        "reservations": 0
+      },
+      {
+        "revision": 2,
+        "expansions": 164,
+        "probes": 1518265,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 23,
+        "reservations": 36
+      },
+      {
+        "revision": 3,
+        "expansions": 162,
+        "probes": 1394008,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 4,
+        "reservations": 0
+      },
+      {
+        "revision": 4,
+        "expansions": 162,
+        "probes": 1560200,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 5,
+        "reservations": 54
+      },
+      {
+        "revision": 5,
+        "expansions": 16,
+        "probes": 61776,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 6,
+        "expansions": 162,
+        "probes": 977800,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 7,
+        "expansions": 162,
+        "probes": 413516,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 8,
+        "expansions": 162,
+        "probes": 875164,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 5,
+        "reservations": 0
+      },
+      {
+        "revision": 9,
+        "expansions": 162,
+        "probes": 949534,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 10,
+        "expansions": 20,
+        "probes": 84984,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 11,
+        "expansions": 162,
+        "probes": 1090860,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 12,
+        "expansions": 151,
+        "probes": 2000003,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 10,
+        "reservations": 27
+      },
+      {
+        "revision": 13,
+        "expansions": 16,
+        "probes": 46296,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 14,
+        "expansions": 162,
+        "probes": 332852,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 15,
+        "expansions": 162,
+        "probes": 1843352,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 18,
+        "reservations": 1
+      },
+      {
+        "revision": 16,
+        "expansions": 16,
+        "probes": 98928,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 17,
+        "expansions": 96,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 18,
+        "expansions": 16,
+        "probes": 46080,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 19,
+        "expansions": 96,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 20,
+        "expansions": 162,
+        "probes": 519860,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 21,
+        "expansions": 20,
+        "probes": 74664,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 22,
+        "expansions": 162,
+        "probes": 1294482,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 8,
+        "reservations": 96
+      },
+      {
+        "revision": 23,
+        "expansions": 162,
+        "probes": 1307104,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 5,
+        "reservations": 24
+      },
+      {
+        "revision": 24,
+        "expansions": 162,
+        "probes": 1738132,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 25,
+        "expansions": 162,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 7,
+        "reservations": 0
+      },
+      {
+        "revision": 26,
+        "expansions": 162,
+        "probes": 1300121,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 24,
+        "reservations": 1
+      },
+      {
+        "revision": 27,
+        "expansions": 162,
+        "probes": 1009872,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 8,
+        "reservations": 130
+      },
+      {
+        "revision": 28,
+        "expansions": 156,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 29,
+        "expansions": 16,
+        "probes": 67608,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 2,
+        "reservations": 0
+      },
+      {
+        "revision": 30,
+        "expansions": 162,
+        "probes": 1562099,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 10,
+        "reservations": 0
+      },
+      {
+        "revision": 31,
+        "expansions": 162,
+        "probes": 232412,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3,
+        "reservations": 0
+      },
+      {
+        "revision": 32,
+        "expansions": 162,
+        "probes": 997201,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 15,
+        "reservations": 24
+      },
+      {
+        "revision": 33,
+        "expansions": 162,
+        "probes": 718138,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 5,
+        "reservations": 0
+      },
+      {
+        "revision": 34,
+        "expansions": 162,
+        "probes": 2000002,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 9,
+        "reservations": 16
+      },
+      {
+        "revision": 35,
+        "expansions": 162,
+        "probes": 407246,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 9,
+        "reservations": 28
+      },
+      {
+        "revision": 36,
+        "expansions": 82,
+        "probes": 693781,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 10,
+        "reservations": 4
+      },
+      {
+        "revision": 37,
+        "expansions": 81,
+        "probes": 451926,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 11
+      },
+      {
+        "revision": 38,
+        "expansions": 82,
+        "probes": 625975,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 12,
+        "reservations": 1
+      },
+      {
+        "revision": 39,
+        "expansions": 81,
+        "probes": 447537,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 8,
+        "reservations": 14
+      },
+      {
+        "revision": 40,
+        "expansions": 46,
+        "probes": 1000001,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 5
+      },
+      {
+        "revision": 41,
+        "expansions": 82,
+        "probes": 410943,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 16,
+        "reservations": 1
+      },
+      {
+        "revision": 42,
+        "expansions": 81,
+        "probes": 155996,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3
+      },
+      {
+        "revision": 43,
+        "expansions": 81,
+        "probes": 593262,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 3
+      },
+      {
+        "revision": 26,
+        "expansions": 241,
+        "probes": 1397266,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 14
+      },
+      {
+        "revision": 26,
+        "expansions": 241,
+        "probes": 1382773,
+        "rejectedCompositions": 0,
+        "accepted": false,
+        "deepest": 22,
+        "reservations": 1
+      },
+      {
+        "revision": 2,
+        "expansions": 36,
+        "probes": 509867,
+        "rejectedCompositions": 0,
+        "accepted": true,
+        "deepest": 28,
+        "reservations": 1
+      }
+    ],
+    "revision": 2,
+    "quality": {
+      "maxBranchTravel": 45.291360592164224,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.2857142857142857,
+      "score": 20.61823812880067
+    },
+    "composition": {
+      "aspectRatio": 1.2083333333333333,
+      "principalAspect": 1.6363831784354486,
+      "occupancy": 0.3559571753089583,
+      "issues": [],
+      "accepted": true
+    },
+    "loops": 1,
+    "candidates": 1
+  }
+]

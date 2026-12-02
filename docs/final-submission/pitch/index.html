@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151c19">
+  <title>2D Dungeon Generator · Final presentation</title>
+  <link rel="stylesheet" href="css/deck.css">
+  <link rel="stylesheet" href="css/part1.css">
+  <link rel="stylesheet" href="css/why.css">
+  <link rel="stylesheet" href="css/part2.css">
+  <link rel="stylesheet" href="css/finale.css">
+  <link rel="stylesheet" href="css/build.css">
+</head>
+<body>
+  <div id="backdrop" aria-hidden="true"></div>
+
+  <header id="topbar">
+    <a class="tb-title" href="#">CIS566 FINAL PROJECT</a>
+    <nav class="modes" aria-label="View mode">
+      <a data-mode="page">Page</a><a data-mode="full">Present</a><a data-mode="notes">Notes</a>
+    </nav>
+  </header>
+
+  <!-- Present mode only: the exit remains available even while idle. -->
+  <nav id="corner" aria-label="Presentation controls">
+    <button data-act="open-notes">Notes</button>
+    <button data-act="fullscreen">Fullscreen</button>
+    <button data-act="exit" aria-keyshortcuts="Escape" title="Return to Page (Esc)">Exit presentation <kbd>Esc</kbd></button>
+  </nav>
+
+  <main id="deck">
+
+    <!-- ============================== Inspiration → the question ============================== -->
+    <section class="scene" id="intro" data-title="The starting point" data-steps="4">
+      <h1 class="display intro-title reveal" data-until="0">2D Map Generator<br><em>— Dungeon</em></h1>
+
+      <div class="wdeck"></div>
+
+      <div class="focus-copy">
+        <h2 class="display reveal" data-at="1">Procedural<br><em>2D Dungeons</em></h2>
+        <p class="intro-author reveal" data-at="1" style="--d:2">Jingyu Fu</p>
+      </div>
+
+      <aside class="notes">
+        <ul data-step="0">
+          <li>Hi, I'm Jingyu</li>
+          <li>Watabou's Procgen Arcana: whole worlds generated from rules</li>
+        </ul>
+        <ul data-step="1">
+          <li>His One Page Dungeon is my visual reference</li>
+          <li>Question: what makes a generated dungeon feel like a place to explore?</li>
+          <li>First: room shapes should respond to how a space connects</li>
+        </ul>
+        <ul data-step="2">
+          <li>Second: passages give room groups a clear route</li>
+        </ul>
+        <ul data-step="3">
+          <li>Third: halls, rooms and narrow links play different roles</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== Inspiration (static layout, no animation yet) ============================== -->
+    <section class="scene" id="inspiration" data-title="Inspiration" data-steps="1">
+      <h2 class="display insp-title reveal">Inspiration</h2>
+      <div class="shots">
+        <figure class="shot" style="--i:0">
+          <div class="shot-frame tilt" data-tilt="8" data-file="assets/ref.local/inspiration/diablo4.jpg"><img alt="Diablo IV dungeon" src="assets/ref.local/inspiration/diablo4.jpg"></div>
+          <figcaption>Diablo IV</figcaption>
+        </figure>
+        <figure class="shot" style="--i:1">
+          <div class="shot-frame tilt" data-tilt="8" data-file="assets/ref.local/inspiration/wizard-of-legend.jpg"><img alt="Wizard of Legend" src="assets/ref.local/inspiration/wizard-of-legend.jpg"></div>
+          <figcaption>Wizard of Legend</figcaption>
+        </figure>
+        <figure class="shot" style="--i:2">
+          <div class="shot-frame tilt" data-tilt="8" data-file="assets/ref.local/inspiration/soul-knight.jpg"><img alt="Soul Knight" src="assets/ref.local/inspiration/soul-knight.jpg"></div>
+          <figcaption>Soul Knight</figcaption>
+        </figure>
+      </div>
+      <p class="insp-text">A game-making tool</p>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>Inspiration: Diablo IV, Wizard of Legend, Soul Knight</li>
+          <li>This is a game-making tool</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== 2D Dungeon Generator ============================== -->
+    <section class="scene" id="project" data-title="2D Dungeon Generator" data-steps="3">
+      <div class="project-copy">
+        <p class="eyebrow reveal"></p>
+        <h1 class="display reveal" style="--d:1">2D Dungeon<br><em>Generator</em></h1>
+        <p class="project-desc reveal" style="--d:2"></p>
+        <div class="seed-picker reveal" style="--d:3">
+          <p></p>
+          <div class="seeds">
+            <button data-step="0">Example 1</button><button data-step="1">Example 2</button><button data-step="2">Example 3</button>
+          </div>
+        </div>
+        <p class="facts reveal" style="--d:4"></p>
+      </div>
+
+      <div class="map-card reveal" style="--d:2">
+        <div class="mc-tilt tilt" data-tilt="3">
+          <div class="mc-inner"><div class="mc-face"></div><div class="mc-face"></div></div>
+        </div>
+      </div>
+      <p class="map-hover"></p>
+
+      <aside class="notes">
+        <ul data-step="0">
+          <li>My project: 2D Dungeon Generator</li>
+          <li>Spatial planning for roguelike exploration</li>
+          <li>Seed 1473: octagonal hall, 3 loops</li>
+        </ul>
+        <ul data-step="1">
+          <li>Same settings, seed 5660</li>
+          <li>Hexagonal hall, different room groups</li>
+        </ul>
+        <ul data-step="2">
+          <li>Seed 2306: a 45° shortcut</li>
+          <li>Only the seed changed</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== What makes it different · 2 ============================== -->
+    <section class="scene" id="context" data-title="Generate random dungeons. Export to games." data-steps="3">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <h2 class="display reveal" style="--d:1">Generate random<br>dungeons.<br><em>Export to games.</em></h2>
+        <p class="lead reveal" style="--d:2"></p>
+        <div class="choices compact reveal" style="--d:3">
+          <button class="choice" data-step="0"><b>Export as XML, SVG, and more</b><span></span></button>
+          <button class="choice" data-step="1"><b>In-game experience</b><span></span></button>
+          <button class="choice" data-step="2"><b>Useful for game making</b><span></span></button>
+        </div>
+      </div>
+      <div class="how-visual">
+        <div class="plan-card">
+          <div class="pc-inner"><div class="pc-face"></div><div class="pc-face"></div></div>
+          <p class="pc-seed"></p>
+        </div>
+        <svg class="callout" aria-hidden="true"></svg>
+        <div class="game-card">
+          <div class="game-shot"><i class="torch" style="left:18px;top:267px"></i><i class="torch" style="left:323px;top:296px"></i></div>
+        </div>
+      </div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>Where it's useful: game design</li>
+          <li>The output reads like a clean floor plan, one square is one tile</li>
+        </ul>
+        <ul data-step="1">
+          <li>And it's already a level: my pixel knight walks the same floor</li>
+          <li>Real walls to bump into, even the curved ones</li>
+        </ul>
+        <ul data-step="2">
+          <li>Making a 2D game? Pick a seed, get a floor, export it, build on top</li>
+          <li>A very practical tool, not just a pretty picture</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== What makes it different · 1 ============================== -->
+    <section class="scene" id="contrast" data-title="How I Built It" data-steps="5">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <h2 class="display reveal" style="--d:1">How I<br><em>Built It</em></h2>
+        <p class="lead reveal" style="--d:2">First version: generate rooms randomly, then connect them.</p>
+        <div class="choices compact reveal" data-at="1">
+          <button class="choice" data-step="1"><b>Only plain rectangles</b></button>
+          <button class="choice" data-step="2"><b>No hall, no clear structure</b></button>
+          <button class="choice" data-step="3"><b>Long dead ends, few loops</b></button>
+          <button class="choice" data-step="4"><b>Final version</b></button>
+        </div>
+      </div>
+      <div class="how-visual">
+        <div class="wipe">
+          <div class="wipe-layer before"><p class="wipe-tag"></p></div>
+          <div class="wipe-layer after"><p class="wipe-tag"></p></div>
+          <div class="wipe-handle"><span></span></div>
+        </div>
+      </div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>First version: random rectangles with random sizes, joined by passages</li>
+          <li>It worked, but it had a lot of problems</li>
+        </ul>
+        <ul data-step="1">
+          <li>Problem 1: every room is a plain rectangle</li>
+        </ul>
+        <ul data-step="2">
+          <li>Problem 2: no main hall, no clear structure</li>
+        </ul>
+        <ul data-step="3">
+          <li>Problem 3: long dead ends and very few loops</li>
+        </ul>
+        <ul data-step="4">
+          <li>Same seed, final version. Here is how I got there</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== How it works · 1 ============================== -->
+    <section class="scene" id="sort" data-title="Room Roles" data-steps="3">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <h2 class="display reveal" style="--d:1">Room<br><em>Roles</em></h2>
+        <p class="lead reveal" style="--d:2"></p>
+        <ul class="types reveal" style="--d:2">
+          <li><b>Terminal room</b><span>at the end of a branch</span></li>
+          <li><b>Through room</b><span>connects two rooms</span></li>
+          <li><b>Junction</b><span>where the path splits</span></li>
+          <li><b>Hall</b><span>open in many directions</span></li>
+          <li><b>Offset room</b><span>fills in, keeps the map complete and compact</span></li>
+        </ul>
+      </div>
+      <div class="how-visual"></div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>First, a tree of rooms grows from the entrance</li>
+        </ul>
+        <ul data-step="1">
+          <li>Then each room gets its type from where it sits in the tree</li>
+          <li>The room most routes pass through becomes the hall</li>
+        </ul>
+        <ul data-step="2">
+          <li>Five types: Terminal room, Through room, Junction, Hall, Offset room</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== How it works · 2 ============================== -->
+    <section class="scene" id="shape" data-title="From rectangles to shapes" data-steps="4">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <h2 class="display reveal" style="--d:1">From Rectangles<br><em>to Shapes</em></h2>
+        <div class="choices compact reveal" style="--d:3">
+          <button class="choice" data-step="0"><b>L shape</b><span></span></button>
+          <button class="choice" data-step="1"><b>Z shape</b><span></span></button>
+          <button class="choice" data-step="2"><b>U shape</b><span></span></button>
+          <button class="choice" data-step="3"><b>Hexagon / octagon hall</b><span></span></button>
+        </div>
+      </div>
+      <div class="how-visual"><div class="panels"></div></div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>Rooms are built from rectangles</li>
+          <li>Two rectangles make an L</li>
+        </ul>
+        <ul data-step="1">
+          <li>Three make a Z</li>
+        </ul>
+        <ul data-step="2">
+          <li>Three make a U</li>
+        </ul>
+        <ul data-step="3">
+          <li>The hall is a hexagon or an octagon</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== Doors (static) ============================== -->
+    <section class="scene" id="doors" data-title="Where the doors go" data-steps="1">
+      <div class="how-copy">
+        <h2 class="display">Where<br><em>the Doors Go</em></h2>
+        <ul class="points">
+          <li>The middle (1/2)</li>
+          <li>A third point (1/3)</li>
+          <li>A quarter point on long walls (1/4)</li>
+        </ul>
+      </div>
+      <div class="how-visual"><div class="door-panels"></div></div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>From layout design: doors only at the middle of a wall</li>
+          <li>Long walls can also have doors at a quarter point</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== Clusters (static) ============================== -->
+    <section class="scene" id="clusters" data-title="Clusters" data-steps="1">
+      <div class="how-copy">
+        <h2 class="display">Clusters</h2>
+        <ul class="points">
+          <li>A main hall</li>
+          <li>Rooms and corridors around it</li>
+          <li>Grouped into clusters</li>
+        </ul>
+      </div>
+      <div class="how-visual"><div class="cluster-map"></div></div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>From architecture: a building has a main hall, with rooms and corridors around it</li>
+          <li>So I group the rooms into clusters</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== How it works · 3 ============================== -->
+    <section class="scene" id="connect" data-title="Start, goal and loops" data-steps="5">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <h2 class="display reveal" style="--d:1">Start, Goal<br><em>and Loops</em></h2>
+        <div class="choices compact reveal" style="--d:3">
+          <button class="choice" data-step="0"><b>Start</b><span></span></button>
+          <button class="choice" data-step="1"><b>Main routes</b><span></span></button>
+          <button class="choice" data-step="2"><b>A loop</b><span></span></button>
+          <button class="choice" data-step="3"><b>Goal</b><span></span></button>
+          <button class="choice" data-step="4"><b>Shortcuts</b><span></span></button>
+        </div>
+      </div>
+      <div class="how-visual"><div class="site"></div></div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>From game design: the player needs a start point</li>
+        </ul>
+        <ul data-step="1">
+          <li>Corridors connect the main rooms</li>
+        </ul>
+        <ul data-step="2">
+          <li>Check that the routes form a loop, so the player doesn't have to walk back</li>
+        </ul>
+        <ul data-step="3">
+          <li>The goal is the deepest room</li>
+        </ul>
+        <ul data-step="4">
+          <li>Finally, curved or diagonal shortcuts where they save a long walk</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== Variables (static) ============================== -->
+    <section class="scene" id="variables" data-title="Noise and variables" data-steps="1">
+      <div class="how-copy">
+        <h2 class="display">Noise and<br><em>Variables</em></h2>
+      </div>
+      <div class="how-visual"><div class="radial" role="img" aria-label="The seed and the six parameters"></div></div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>The seed is the noise: same seed, same map</li>
+          <li>6 parameters: rooms, compactness, shortcut connections, hall shape, curved shortcuts, 45° shortcuts</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== What's next ============================== -->
+    <section class="scene" id="next" data-title="More to go" data-steps="3">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <h2 class="display reveal" style="--d:1">More <em>to go</em></h2>
+        <p class="lead reveal" style="--d:2"></p>
+        <div class="choices compact reveal" style="--d:3">
+          <button class="choice" data-step="0"><b>Dungeons</b><span></span></button>
+          <button class="choice" data-step="1"><b>Towns and villages</b><span></span></button>
+          <button class="choice" data-step="2"><b>Worlds, caves and houses</b><span></span></button>
+        </div>
+      </div>
+      <div class="how-visual"><div class="deck6"></div></div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>Back to the cards: the dungeon is the one I built</li>
+        </ul>
+        <ul data-step="1">
+          <li>With more time: the same steps for towns and villages</li>
+          <li>Sort markets, homes, temples; shape blocks; connect with streets</li>
+        </ul>
+        <ul data-step="2">
+          <li>And whole worlds: regions, roads and rivers; caves and houses too</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== The hardest part ============================== -->
+    <section class="scene" id="challenge" data-title="Everything has to fit at once" data-steps="3">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <h2 class="display reveal" style="--d:1">Everything has to<br><em>fit at once.</em></h2>
+        <p class="lead reveal" style="--d:2"></p>
+        <div class="choices compact reveal" style="--d:3">
+          <button class="choice" data-step="0"><b>A room can block a corridor</b><span class="fix">Fix: lay out routes and loops first; if stuck, undo and try another spot</span></button>
+          <button class="choice" data-step="1"><b>One long branch</b><span class="fix">Fix: measure each room's walk from the main route and add shortcuts</span></button>
+          <button class="choice" data-step="2"><b>Fixing it can break the rest</b><span class="fix">Fix: accept a new layout only if it stays compact, otherwise keep the original</span></button>
+        </div>
+      </div>
+      <div class="how-visual">
+        <div class="stage-card">
+          <div class="ch-block"></div>
+          <div class="ch-heat"></div>
+          <div class="ch-chips">
+            <span class="chip" data-tried style="--i:0" hidden></span>
+            <span class="chip no" style="--i:1" hidden></span>
+            <span class="chip keep" style="--i:2" hidden></span>
+          </div>
+        </div>
+      </div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>Hardest part: everything has to fit on one site at once</li>
+          <li>A room placed early can block a corridor the plan needs later</li>
+          <li>Fix: main routes and loops are placed first; when stuck, it undoes and tries another spot</li>
+        </ul>
+        <ul data-step="1">
+          <li>Even when it fits, one branch can be long: in 2306 the farthest room is 33 tiles away</li>
+          <li>Fix: measure each room's walk from the main route, add curved or 45° shortcuts</li>
+        </ul>
+        <ul data-step="2">
+          <li>Shortening one branch can stretch the whole map</li>
+          <li>Fix: a new layout must stay compact, or the original is kept</li>
+        </ul>
+      </aside>
+    </section>
+
+    <!-- ============================== Live demo ============================== -->
+    <section class="scene" id="demo" data-title="Live Demo" data-steps="2">
+      <div class="how-copy">
+        <p class="eyebrow reveal"></p>
+        <div class="swap title">
+          <h2 class="display reveal" data-until="0" style="--d:1">Live <em>Demo</em></h2>
+          <h2 class="display reveal" data-at="1">Thank<br><em>you.</em></h2>
+        </div>
+        <div class="swap sub">
+          <p class="lead reveal" data-until="0" style="--d:2"></p>
+          <p class="lead reveal" data-at="1" style="--d:1"></p>
+        </div>
+        <div class="demo-actions reveal" data-until="0" style="--d:3">
+          <a class="btn primary" data-app target="_blank" rel="noopener">Open the generator</a>
+          <a class="btn ghost" data-video href="#" hidden>Backup video</a>
+        </div>
+      </div>
+      <div class="how-visual">
+        <div class="app-reveal reveal" style="--d:2">
+          <div class="app-window">
+            <div class="app-bar"><i></i><i></i><i></i><span class="app-title">2D Dungeon Generator</span><button class="app-close" aria-label="Back to the slides">×</button></div>
+            <div class="app-body"><div class="app-shot"></div><iframe class="app-frame" title="2D Dungeon Generator (live)"></iframe></div>
+          </div>
+        </div>
+      </div>
+      <aside class="notes">
+        <ul data-step="0">
+          <li>Switch to the app: seed 1473, show the plan</li>
+          <li>Walk the knight, bump a wall, then try a new seed</li>
+        </ul>
+        <ul data-step="1">
+          <li>Thank you!</li>
+        </ul>
+      </aside>
+    </section>
+
+  </main>
+
+  <div id="overlay"><div class="ov-stage"></div></div>
+  <div id="progress"><i></i></div>
+
+  <div id="console">
+    <div class="con-preview"><div class="con-box"></div></div>
+    <div class="con-bottom">
+      <div class="con-next"><span>Next</span><p></p></div>
+      <div class="con-btns">
+        <button class="big" data-act="prev" aria-label="Previous">←</button>
+        <button class="big" data-act="next" aria-label="Next">→</button>
+        <button data-act="open-slides">Open slides window</button>
+      </div>
+    </div>
+    <div class="con-side">
+      <div class="con-time"><span class="con-timer">00:00</span><span class="con-clock"></span><button data-act="reset-timer">Reset timer</button></div>
+      <div class="con-where"><span class="con-num"></span><span class="con-title"></span><span class="con-dots"></span></div>
+      <div class="con-now"></div>
+      <nav class="modes" aria-label="View mode">
+        <a data-mode="page">Page</a><a data-mode="full">Present</a><a data-mode="notes">Notes</a>
+      </nav>
+    </div>
+  </div>
+
+  <script src="data/maps.js"></script>
+  <script src="js/mapview.js"></script>
+  <script src="js/deck.js"></script>
+  <script src="js/part1.js"></script>
+  <script src="js/why.js"></script>
+  <script src="js/part2.js"></script>
+  <script src="js/finale.js"></script>
+  <script src="js/build.js"></script>
+</body>
+</html>

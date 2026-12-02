@@ -1,0 +1,91 @@
+{
+  "cases": [
+    {
+      "settings": {
+        "seed": "1473",
+        "shapes": "round",
+        "rooms": 8,
+        "loops": 0.55,
+        "compactness": 0.65,
+        "maxCorridorLength": 12,
+        "curves": true,
+        "diagonals": true
+      },
+      "passed": true,
+      "milliseconds": 1090.4653,
+      "revision": 2,
+      "shapes": [
+        "rectangle",
+        "circle",
+        "L"
+      ],
+      "maxBranchTravel": 20.269663011251666
+    },
+    {
+      "settings": {
+        "seed": "5660",
+        "shapes": "polygonal",
+        "rooms": 12,
+        "loops": 0.55,
+        "compactness": 0.65,
+        "maxCorridorLength": 12,
+        "curves": true,
+        "diagonals": true
+      },
+      "passed": true,
+      "milliseconds": 517.5884,
+      "revision": 0,
+      "shapes": [
+        "rectangle",
+        "L",
+        "octagon"
+      ],
+      "maxBranchTravel": 9.772001872658766
+    },
+    {
+      "settings": {
+        "seed": "2306",
+        "shapes": "rectangular",
+        "rooms": 20,
+        "loops": 0,
+        "compactness": 0.65,
+        "maxCorridorLength": 12,
+        "curves": false,
+        "diagonals": false
+      },
+      "passed": true,
+      "milliseconds": 8803.7891,
+      "revision": 13,
+      "shapes": [
+        "rectangle",
+        "U",
+        "L"
+      ],
+      "maxBranchTravel": 53.45977371680093
+    },
+    {
+      "settings": {
+        "seed": "unity-review-24",
+        "shapes": "mixed",
+        "rooms": 24,
+        "loops": 0.55,
+        "compactness": 0.65,
+        "maxCorridorLength": 12,
+        "curves": true,
+        "diagonals": true
+      },
+      "passed": true,
+      "milliseconds": 16141.9225,
+      "revision": 18,
+      "shapes": [
+        "rectangle",
+        "circle",
+        "L",
+        "U",
+        "Z"
+      ],
+      "maxBranchTravel": 38.60555127546399
+    }
+  ],
+  "cancellationWorks": true
+}

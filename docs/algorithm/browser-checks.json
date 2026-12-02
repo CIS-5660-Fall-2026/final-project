@@ -1,0 +1,252 @@
+{
+  "title": "2D Dungeon Generator — 2D Dungeon Generator",
+  "svgCount": 1,
+  "selects": [
+    {
+      "id": "preset",
+      "value": "program",
+      "options": [
+        "",
+        "program",
+        "branches",
+        "connections",
+        "wings"
+      ]
+    },
+    {
+      "id": "shapes",
+      "value": "mixed",
+      "options": [
+        "mixed",
+        "rectangular",
+        "round",
+        "polygonal"
+      ]
+    },
+    {
+      "id": "theme",
+      "value": "temple",
+      "options": [
+        "temple",
+        "crypt",
+        "fortress",
+        "ruins"
+      ]
+    },
+    {
+      "id": "style",
+      "value": "minimal",
+      "options": [
+        "parchment",
+        "graphite",
+        "blueprint",
+        "ancient",
+        "minimal"
+      ]
+    },
+    {
+      "id": "shading",
+      "value": "none",
+      "options": [
+        "hatching",
+        "stone",
+        "bricks",
+        "dots",
+        "none"
+      ]
+    },
+    {
+      "id": "gridMode",
+      "value": "dashed",
+      "options": [
+        "dotted",
+        "solid",
+        "dashed",
+        "broken"
+      ]
+    },
+    {
+      "id": "notes",
+      "value": "numbers",
+      "options": [
+        "symbols",
+        "numbers",
+        "floating",
+        "tailed",
+        "legend",
+        "off"
+      ]
+    },
+    {
+      "id": "font",
+      "value": "sans",
+      "options": [
+        "serif",
+        "sans",
+        "mono"
+      ]
+    },
+    {
+      "id": "png-scale",
+      "value": "2",
+      "options": [
+        "1",
+        "2",
+        "4"
+      ]
+    }
+  ],
+  "checkboxes": [
+    {
+      "id": "curves",
+      "checked": true
+    },
+    {
+      "id": "diagonals",
+      "checked": true
+    },
+    {
+      "id": "colonnades",
+      "checked": true
+    },
+    {
+      "id": "levels",
+      "checked": true
+    },
+    {
+      "id": "backdoor",
+      "checked": false
+    },
+    {
+      "id": "showProgram",
+      "checked": true
+    },
+    {
+      "id": "showComponents",
+      "checked": false
+    },
+    {
+      "id": "grid",
+      "checked": true
+    },
+    {
+      "id": "smallGrid",
+      "checked": false
+    },
+    {
+      "id": "showProps",
+      "checked": false
+    },
+    {
+      "id": "showWater",
+      "checked": false
+    },
+    {
+      "id": "showSecrets",
+      "checked": true
+    },
+    {
+      "id": "showTitle",
+      "checked": true
+    },
+    {
+      "id": "showExits",
+      "checked": true
+    },
+    {
+      "id": "shadows",
+      "checked": false
+    },
+    {
+      "id": "monochrome",
+      "checked": false
+    },
+    {
+      "id": "note-visible",
+      "checked": false
+    },
+    {
+      "id": "route",
+      "checked": false
+    }
+  ],
+  "errors": [],
+  "interactions": [
+    {
+      "check": "layout quality diagnostics are visible and describe estimates",
+      "hidden": false,
+      "text": "1 planned return links; 82% of public spaces lie on a cycle. Longest side excursion ≈ 9.0 tiles; largest empty block ≈ 10% of map bounds. Regional organization: sequence, hub. These are layout heuristics; side-excursion length is estimated from the room graph."
+    },
+    {
+      "check": "preset branches",
+      "summary": "20 rooms connected · 2 shortcuts · 26 furnishings · 0 secret rooms",
+      "details": "4 passages · 1 quarter-circle connections · 0 semicircle connections · 0 diagonal shortcuts · 7 composite rooms · Map proportion 1.14:1"
+    },
+    {
+      "check": "preset connections",
+      "summary": "20 rooms connected · 2 shortcuts · 20 furnishings · 0 secret rooms",
+      "details": "6 passages · 0 quarter-circle connections · 0 semicircle connections · 1 diagonal shortcuts · 8 composite rooms · Map proportion 1.68:1"
+    },
+    {
+      "check": "preset wings",
+      "summary": "20 rooms connected · 3 shortcuts · 23 furnishings · 0 secret rooms",
+      "details": "5 passages · 0 quarter-circle connections · 0 semicircle connections · 2 diagonal shortcuts · 7 composite rooms · Map proportion 1.72:1"
+    },
+    {
+      "check": "preset program",
+      "summary": "20 rooms connected · 3 shortcuts · 25 furnishings · 0 secret rooms",
+      "details": "6 passages · 1 quarter-circle connections · 0 semicircle connections · 0 diagonal shortcuts · 6 composite rooms · Map proportion 1.08:1"
+    },
+    {
+      "check": "quarter-circle toggle preserves room contours",
+      "details": "4 passages · 0 quarter-circle connections · 0 semicircle connections · 1 diagonal shortcuts · 7 composite rooms · Map proportion 1.14:1"
+    },
+    {
+      "check": "45-degree shortcut toggle preserves room contours",
+      "enabled": "5 passages · 0 quarter-circle connections · 0 semicircle connections · 2 diagonal shortcuts · 7 composite rooms · Map proportion 1.72:1",
+      "disabled": "5 passages · 0 quarter-circle connections · 0 semicircle connections · 0 diagonal shortcuts · 7 composite rooms · Map proportion 1.72:1"
+    },
+    {
+      "check": "user-reported seed runs current algorithm",
+      "seed": "431373316",
+      "layout": "program",
+      "summary": "20 rooms connected · 2 shortcuts · 32 furnishings · 0 secret rooms"
+    },
+    {
+      "check": "user-reported seed runs current algorithm",
+      "seed": "1094090848",
+      "layout": "program",
+      "summary": "20 rooms connected · 1 shortcut · 25 furnishings · 0 secret rooms"
+    },
+    {
+      "check": "random seed stays in current algorithm",
+      "seed": "4026998756",
+      "notice": "Placed 1 of 2 desired return routes; no extra corridors were forced through occupied space. An alternative branching program was selected after earlier spatial placements failed.",
+      "summary": "20 rooms connected · 1 shortcut · 31 furnishings · 0 secret rooms"
+    },
+    {
+      "check": "pipeline geometry stages",
+      "distinctFloorContours": 3
+    },
+    {
+      "check": "grid visibility, half-grid and route overlay",
+      "passed": true
+    },
+    {
+      "check": "JSON import including tile geometry",
+      "summary": "20 rooms connected · 2 shortcuts · 2 furnishings · 0 secret rooms",
+      "seed": "2306",
+      "notice": "Complete map restored, including edited notes."
+    },
+    {
+      "check": "spatial roles and rectangle construction overlays",
+      "componentCount": 35
+    },
+    {
+      "check": "worker remains responsive; bounded failure preserves previous map",
+      "responsive": true,
+      "message": "No spatial embedding satisfies the program; change seed or reduce room count."
+    }
+  ],
+  "runtimeErrors": []
+}

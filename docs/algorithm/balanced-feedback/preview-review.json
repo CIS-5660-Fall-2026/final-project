@@ -1,0 +1,107 @@
+{
+  "distinctTrees": 3,
+  "metrics": [
+    {
+      "seed": "742926808",
+      "tree": "(((((()())()())())(((()()))()(()()))()))",
+      "quality": {
+        "maxBranchTravel": 32.47133370459198,
+        "largestEmptyFraction": 0.14756944444444445,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.5,
+        "score": 9.929933593214383
+      },
+      "composition": {
+        "aspectRatio": 1.6785714285714286,
+        "principalAspect": 2.3578329120803514,
+        "occupancy": 0.37440139817629176,
+        "issues": [],
+        "accepted": true
+      },
+      "forms": [
+        {
+          "shape": "hexagon",
+          "regular": {
+            "center": {
+              "x": 7,
+              "y": -6.5
+            },
+            "radius": 5.773502691896257,
+            "sides": 6
+          }
+        }
+      ],
+      "loops": 1,
+      "independentPassages": 2
+    },
+    {
+      "seed": "1378265405",
+      "tree": "(((((())())(()()())())()((()()())()())))",
+      "quality": {
+        "maxBranchTravel": 35.64530613457919,
+        "largestEmptyFraction": 0.109375,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.4444444444444444,
+        "score": 12.596158738649875
+      },
+      "composition": {
+        "aspectRatio": 1.8630136986301369,
+        "principalAspect": 2.177479126184511,
+        "occupancy": 0.49792212422868914,
+        "issues": [],
+        "accepted": true
+      },
+      "forms": [
+        {
+          "shape": "octagon",
+          "regular": {
+            "center": {
+              "x": 11,
+              "y": 19
+            },
+            "radius": 5.41196100146197,
+            "sides": 8
+          }
+        }
+      ],
+      "loops": 1,
+      "independentPassages": 2
+    },
+    {
+      "seed": "1682883558",
+      "tree": "(((((()())(()())())((())()()))()(()())))",
+      "quality": {
+        "maxBranchTravel": 23.936537999034805,
+        "largestEmptyFraction": 0.09895833333333333,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.5,
+        "score": 4
+      },
+      "composition": {
+        "aspectRatio": 1.3478260869565217,
+        "principalAspect": 1.4711024583210703,
+        "occupancy": 0.3944048780980387,
+        "issues": [],
+        "accepted": true
+      },
+      "forms": [
+        {
+          "shape": "octagon",
+          "regular": {
+            "center": {
+              "x": 6.5,
+              "y": -6.5
+            },
+            "radius": 5.41196100146197,
+            "sides": 8
+          }
+        }
+      ],
+      "loops": 1,
+      "independentPassages": 2
+    }
+  ]
+}

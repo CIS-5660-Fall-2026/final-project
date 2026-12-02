@@ -1,0 +1,18 @@
+{
+  "method": "Temporary source copy without node_modules, dist or .git; dependencies installed from lockfile.",
+  "commands": [
+    {
+      "command": "npm ci",
+      "exitCode": 0
+    },
+    {
+      "command": "node --test --test-reporter=tap tests/*.test.ts",
+      "exitCode": 0
+    },
+    {
+      "command": "npm run build",
+      "exitCode": 0
+    }
+  ],
+  "elapsedSeconds": 106.7772476
+}

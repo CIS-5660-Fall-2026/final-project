@@ -1,0 +1,96 @@
+{
+  "created": "2026-12-01T04:59:28.791Z",
+  "protocol": "Six known regressions, twelve new held-out seeds (six 20-room, six 24-room). Same parameters except seed/room count. First three held-out 20-room maps are preselected previews. Each before/after pair runs sequentially in fresh Node processes, with order alternated by case. Forty-five-second timeout failures retained. No held-out generation before source freeze.",
+  "cases": [
+    {
+      "seed": "154926808",
+      "rooms": 20,
+      "split": "regression"
+    },
+    {
+      "seed": "218919407",
+      "rooms": 20,
+      "split": "regression"
+    },
+    {
+      "seed": "1125744847",
+      "rooms": 20,
+      "split": "regression"
+    },
+    {
+      "seed": "function-6",
+      "rooms": 20,
+      "split": "regression"
+    },
+    {
+      "seed": "large-default",
+      "rooms": 24,
+      "split": "regression"
+    },
+    {
+      "seed": "284238087",
+      "rooms": 24,
+      "split": "regression"
+    },
+    {
+      "seed": "742926808",
+      "rooms": 20,
+      "split": "holdout"
+    },
+    {
+      "seed": "1378265405",
+      "rooms": 20,
+      "split": "holdout"
+    },
+    {
+      "seed": "1682883558",
+      "rooms": 20,
+      "split": "holdout"
+    },
+    {
+      "seed": "199707194",
+      "rooms": 20,
+      "split": "holdout"
+    },
+    {
+      "seed": "985223352",
+      "rooms": 20,
+      "split": "holdout"
+    },
+    {
+      "seed": "437311892",
+      "rooms": 20,
+      "split": "holdout"
+    },
+    {
+      "seed": "357172156",
+      "rooms": 24,
+      "split": "holdout"
+    },
+    {
+      "seed": "1017667156",
+      "rooms": 24,
+      "split": "holdout"
+    },
+    {
+      "seed": "1622731499",
+      "rooms": 24,
+      "split": "holdout"
+    },
+    {
+      "seed": "230489406",
+      "rooms": 24,
+      "split": "holdout"
+    },
+    {
+      "seed": "149631355",
+      "rooms": 24,
+      "split": "holdout"
+    },
+    {
+      "seed": "1407311921",
+      "rooms": 24,
+      "split": "holdout"
+    }
+  ]
+}

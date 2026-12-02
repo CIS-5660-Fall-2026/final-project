@@ -1,0 +1,820 @@
+{
+  "phase": "final",
+  "sourceHash": "866ddcd13369e969ccec7176af9713ee608301a79f7e6b072ced6f96df141ca6",
+  "cases": [
+    {
+      "split": "development",
+      "seed": "1842635719",
+      "rooms": 20,
+      "generationMs": 5715.143499999999,
+      "validationMs": 32.943600000000515,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 26,
+        "reachableCells": 1178,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 27.445417116823766,
+        "largestEmptyFraction": 0.125,
+        "repetition": 0.05555555555555555,
+        "serialRun": 3,
+        "cycleCoverage": 0.47058823529411764,
+        "score": 7.647086099423695
+      },
+      "composition": {
+        "aspectRatio": 1.1238938053097345,
+        "principalAspect": 1.4491941179346666,
+        "occupancy": 0.35192043481290497,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 3,
+      "loops": 2,
+      "passages": 6,
+      "families": [
+        "diagonal"
+      ]
+    },
+    {
+      "split": "development",
+      "seed": "567564247",
+      "rooms": 20,
+      "generationMs": 3482.8862000000004,
+      "validationMs": 24.387100000000373,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 24,
+        "reachableCells": 1176,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 20.087964787505527,
+        "largestEmptyFraction": 0.10416666666666667,
+        "repetition": 0.06666666666666667,
+        "serialRun": 3,
+        "cycleCoverage": 0.6428571428571429,
+        "score": 4.057142857142857
+      },
+      "composition": {
+        "aspectRatio": 1.7058823529411764,
+        "principalAspect": 2.089880500717838,
+        "occupancy": 0.3913485476139899,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 5,
+      "loops": 2,
+      "passages": 4,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1042887977",
+      "rooms": 20,
+      "generationMs": 7334.016600000001,
+      "validationMs": 28.540500000000065,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 26,
+        "reachableCells": 1193,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 25.48629389253527,
+        "largestEmptyFraction": 0.052083333333333336,
+        "repetition": 0.05263157894736842,
+        "serialRun": 5,
+        "cycleCoverage": 0.7058823529411765,
+        "score": 7.340715322297908
+      },
+      "composition": {
+        "aspectRatio": 2.4571428571428573,
+        "principalAspect": 2.662534726166193,
+        "occupancy": 0.4178081528239202,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 11,
+      "loops": 3,
+      "passages": 6,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "218919407",
+      "rooms": 20,
+      "generationMs": 15558.1153,
+      "validationMs": 31.896999999999025,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 23,
+        "reachableCells": 1117,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 32.7435217114936,
+        "largestEmptyFraction": 0.1111111111111111,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.4166666666666667,
+        "score": 10.787131864712185
+      },
+      "composition": {
+        "aspectRatio": 1.9090909090909092,
+        "principalAspect": 2.7700790568809963,
+        "occupancy": 0.4413261639139876,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 27,
+      "loops": 1,
+      "passages": 3,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1011062363",
+      "rooms": 20,
+      "generationMs": 4567.3171,
+      "validationMs": 56.31959999999981,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 24,
+        "reachableCells": 1260,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 23.552052857305398,
+        "largestEmptyFraction": 0.06944444444444445,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.7142857142857143,
+        "score": 2.2857142857142856
+      },
+      "composition": {
+        "aspectRatio": 1.1401869158878504,
+        "principalAspect": 1.1323894239725882,
+        "occupancy": 0.39724642641151187,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 3,
+      "loops": 3,
+      "passages": 4,
+      "families": [
+        "diagonal"
+      ]
+    },
+    {
+      "split": "development",
+      "seed": "1125744847",
+      "rooms": 20,
+      "generationMs": 4928.4406,
+      "validationMs": 34.517399999999725,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 25,
+        "reachableCells": 1317,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 17,
+        "largestEmptyFraction": 0.109375,
+        "repetition": 0.058823529411764705,
+        "serialRun": 4,
+        "cycleCoverage": 0.8,
+        "score": 2.658823529411764
+      },
+      "composition": {
+        "aspectRatio": 1.150943396226415,
+        "principalAspect": 1.138723193850214,
+        "occupancy": 0.41336644373460213,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 6,
+      "loops": 3,
+      "passages": 5,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1826756167",
+      "rooms": 24,
+      "generationMs": 13375.059,
+      "validationMs": 71.10430000000088,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 27,
+        "reachableCells": 1355,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 41.61191597967208,
+        "largestEmptyFraction": 0.0954861111111111,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.3333333333333333,
+        "score": 17.661674519103787
+      },
+      "composition": {
+        "aspectRatio": 1.2660550458715596,
+        "principalAspect": 1.2366320460832758,
+        "occupancy": 0.39585229091876084,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 16,
+      "loops": 1,
+      "passages": 3,
+      "families": [
+        "diagonal"
+      ]
+    },
+    {
+      "split": "development",
+      "seed": "1948849835",
+      "rooms": 24,
+      "generationMs": 10019.362500000001,
+      "validationMs": 49.72450000000026,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 26,
+        "reachableCells": 1342,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 29.531128874149275,
+        "largestEmptyFraction": 0.16666666666666666,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.36363636363636365,
+        "score": 8.962699302813583
+      },
+      "composition": {
+        "aspectRatio": 1.1061946902654867,
+        "principalAspect": 1.40310387607208,
+        "occupancy": 0.41737138756406555,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 1,
+      "passages": 2,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "970964862",
+      "rooms": 24,
+      "generationMs": 10179.5251,
+      "validationMs": 47.72429999999986,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 28,
+        "reachableCells": 1283,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 24.339664892138934,
+        "largestEmptyFraction": 0.11458333333333333,
+        "repetition": 0.07142857142857142,
+        "serialRun": 6,
+        "cycleCoverage": 0.2857142857142857,
+        "score": 13.237765424497255
+      },
+      "composition": {
+        "aspectRatio": 1.7849462365591398,
+        "principalAspect": 2.4793434146609004,
+        "occupancy": 0.3668461490699848,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 1,
+      "passages": 4,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1333962978",
+      "rooms": 24,
+      "generationMs": 7220.7124,
+      "validationMs": 67.4367000000002,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 30,
+        "reachableCells": 1291,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 18.15356789468263,
+        "largestEmptyFraction": 0.109375,
+        "repetition": 0.10526315789473684,
+        "serialRun": 8,
+        "cycleCoverage": 0.8888888888888888,
+        "score": 14.783625730994153
+      },
+      "composition": {
+        "aspectRatio": 1.1311475409836065,
+        "principalAspect": 1.7177329528993515,
+        "occupancy": 0.31761527971860454,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 3,
+      "loops": 2,
+      "passages": 6,
+      "families": [
+        "diagonal",
+        "diagonal"
+      ]
+    },
+    {
+      "split": "development",
+      "seed": "1355447318",
+      "rooms": 24,
+      "generationMs": 9659.7899,
+      "validationMs": 48.13669999999911,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 27,
+        "reachableCells": 1219,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 26.398426800537006,
+        "largestEmptyFraction": 0.078125,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.4166666666666667,
+        "score": 6.345565427042571
+      },
+      "composition": {
+        "aspectRatio": 1.4175824175824177,
+        "principalAspect": 1.621135058111169,
+        "occupancy": 0.4536719354609315,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 2,
+      "passages": 3,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "284238087",
+      "rooms": 24,
+      "generationMs": 24951.809500000003,
+      "error": "Error: No spatial embedding satisfies the program; change seed or reduce room count."
+    },
+    {
+      "split": "holdout",
+      "seed": "831485354",
+      "rooms": 20,
+      "generationMs": 9703.7069,
+      "validationMs": 37.7482,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 25,
+        "reachableCells": 1146,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 40.3851648071345,
+        "largestEmptyFraction": 0.09375,
+        "repetition": 0.13333333333333333,
+        "serialRun": 4,
+        "cycleCoverage": 0.3333333333333333,
+        "score": 19.202948698327482
+      },
+      "composition": {
+        "aspectRatio": 1.7261904761904763,
+        "principalAspect": 1.7126058071447172,
+        "occupancy": 0.4038892322941236,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 16,
+      "loops": 1,
+      "passages": 5,
+      "families": [
+        "diagonal"
+      ]
+    },
+    {
+      "split": "holdout",
+      "seed": "1328359038",
+      "rooms": 20,
+      "generationMs": 4604.4234,
+      "validationMs": 45.29160000000047,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 24,
+        "reachableCells": 1317,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 21.764982043070834,
+        "largestEmptyFraction": 0.125,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.5,
+        "score": 4
+      },
+      "composition": {
+        "aspectRatio": 1.425531914893617,
+        "principalAspect": 1.6102307669361444,
+        "occupancy": 0.4292927000113072,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 6,
+      "loops": 2,
+      "passages": 4,
+      "families": [
+        "diagonal"
+      ]
+    },
+    {
+      "split": "holdout",
+      "seed": "1695086892",
+      "rooms": 20,
+      "generationMs": 6525.3347,
+      "validationMs": 41.3729000000003,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 23,
+        "reachableCells": 1175,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 22.38682159160102,
+        "largestEmptyFraction": 0.0954861111111111,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.7272727272727273,
+        "score": 2.1818181818181817
+      },
+      "composition": {
+        "aspectRatio": 1.1521739130434783,
+        "principalAspect": 1.2873116782684406,
+        "occupancy": 0.5153460675118822,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 11,
+      "loops": 2,
+      "passages": 3,
+      "families": []
+    },
+    {
+      "split": "holdout",
+      "seed": "1049794540",
+      "rooms": 20,
+      "generationMs": 7386.3142,
+      "validationMs": 48.88379999999961,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 25,
+        "reachableCells": 1172,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 18.060471716493183,
+        "largestEmptyFraction": 0.041666666666666664,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.7333333333333333,
+        "score": 2.1333333333333337
+      },
+      "composition": {
+        "aspectRatio": 1.7922077922077921,
+        "principalAspect": 2.204620889030331,
+        "occupancy": 0.45978306515865563,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 2,
+      "passages": 5,
+      "families": []
+    },
+    {
+      "split": "holdout",
+      "seed": "154926808",
+      "rooms": 20,
+      "generationMs": 13100.942799999999,
+      "validationMs": 56.13559999999961,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 24,
+        "reachableCells": 1154,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 20.68956470143665,
+        "largestEmptyFraction": 0.1388888888888889,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.6153846153846154,
+        "score": 3.0769230769230766
+      },
+      "composition": {
+        "aspectRatio": 1,
+        "principalAspect": 1.0821203922421097,
+        "occupancy": 0.2806275740573849,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 10,
+      "loops": 2,
+      "passages": 4,
+      "families": [
+        "diagonal",
+        "diagonal"
+      ]
+    },
+    {
+      "split": "holdout",
+      "seed": "1057872437",
+      "rooms": 20,
+      "generationMs": 10079.953500000001,
+      "validationMs": 42.39149999999972,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 22,
+        "reachableCells": 1083,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 29.993229555013677,
+        "largestEmptyFraction": 0.171875,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.5,
+        "score": 8.195260688509574
+      },
+      "composition": {
+        "aspectRatio": 1.1122448979591837,
+        "principalAspect": 1.2396223015983088,
+        "occupancy": 0.4427686622707241,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 13,
+      "loops": 1,
+      "passages": 2,
+      "families": []
+    },
+    {
+      "split": "holdout",
+      "seed": "475277781",
+      "rooms": 24,
+      "generationMs": 28014.614100000003,
+      "validationMs": 70.22509999999966,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 28,
+        "reachableCells": 1405,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 51.34950161533812,
+        "largestEmptyFraction": 0.08333333333333333,
+        "repetition": 0.0625,
+        "serialRun": 3,
+        "cycleCoverage": 0.4,
+        "score": 25.069651130736684
+      },
+      "composition": {
+        "aspectRatio": 1.2636363636363637,
+        "principalAspect": 1.5749281679822429,
+        "occupancy": 0.38838522956180505,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 31,
+      "loops": 2,
+      "passages": 4,
+      "families": [
+        "diagonal",
+        "diagonal"
+      ]
+    },
+    {
+      "split": "holdout",
+      "seed": "1196187853",
+      "rooms": 24,
+      "generationMs": 11151.1458,
+      "validationMs": 88.11549999999988,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 31,
+        "reachableCells": 1620,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 28.40777420599415,
+        "largestEmptyFraction": 0.09375,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.6,
+        "score": 6.285441944195906
+      },
+      "composition": {
+        "aspectRatio": 1.1145038167938932,
+        "principalAspect": 1.0817190950110191,
+        "occupancy": 0.34725791333137485,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 7,
+      "loops": 3,
+      "passages": 7,
+      "families": [
+        "diagonal",
+        "diagonal"
+      ]
+    },
+    {
+      "split": "holdout",
+      "seed": "1387917849",
+      "rooms": 24,
+      "generationMs": 11114.4542,
+      "validationMs": 81.85690000000068,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 30,
+        "reachableCells": 1411,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 29.946575216431537,
+        "largestEmptyFraction": 0.1579861111111111,
+        "repetition": 0.05,
+        "serialRun": 5,
+        "cycleCoverage": 0.5555555555555556,
+        "score": 11.61815820705763
+      },
+      "composition": {
+        "aspectRatio": 1.1153846153846154,
+        "principalAspect": 1.2408852031825122,
+        "occupancy": 0.31520715386609416,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 5,
+      "loops": 3,
+      "passages": 6,
+      "families": [
+        "diagonal",
+        "diagonal"
+      ]
+    },
+    {
+      "split": "holdout",
+      "seed": "381665035",
+      "rooms": 24,
+      "generationMs": 27741.292100000002,
+      "validationMs": 82.15070000000196,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 31,
+        "reachableCells": 1542,
+        "components": 1,
+        "loops": 4
+      },
+      "quality": {
+        "maxBranchTravel": 20.532514013561723,
+        "largestEmptyFraction": 0.06597222222222222,
+        "repetition": 0.08695652173913043,
+        "serialRun": 4,
+        "cycleCoverage": 0.75,
+        "score": 3.5652173913043477
+      },
+      "composition": {
+        "aspectRatio": 1.696969696969697,
+        "principalAspect": 1.6548173637713703,
+        "occupancy": 0.36330027417027416,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 37,
+      "loops": 4,
+      "passages": 7,
+      "families": []
+    },
+    {
+      "split": "holdout",
+      "seed": "645774814",
+      "rooms": 24,
+      "generationMs": 8293.573,
+      "validationMs": 54.8075000000008,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 28,
+        "reachableCells": 1293,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 32.145726557818605,
+        "largestEmptyFraction": 0.1111111111111111,
+        "repetition": 0,
+        "serialRun": 6,
+        "cycleCoverage": 0.35714285714285715,
+        "score": 16.844865733330167
+      },
+      "composition": {
+        "aspectRatio": 1.8850574712643677,
+        "principalAspect": 2.4449893401256255,
+        "occupancy": 0.39512579551274707,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 2,
+      "loops": 1,
+      "passages": 4,
+      "families": []
+    },
+    {
+      "split": "holdout",
+      "seed": "651684747",
+      "rooms": 24,
+      "generationMs": 26655.3953,
+      "validationMs": 49.529099999999744,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 29,
+        "reachableCells": 1307,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 50.61274209325457,
+        "largestEmptyFraction": 0.078125,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.29411764705882354,
+        "score": 24.275978288807607
+      },
+      "composition": {
+        "aspectRatio": 1.9268292682926829,
+        "principalAspect": 2.077791663747564,
+        "occupancy": 0.4385346442093142,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 35,
+      "loops": 1,
+      "passages": 5,
+      "families": []
+    }
+  ]
+}

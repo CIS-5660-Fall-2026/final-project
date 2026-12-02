@@ -1,0 +1,53 @@
+{
+  "progressDate": "2026-11-24",
+  "browser": "Codex in-app browser",
+  "checks": [
+    "Three presets and views",
+    "Mouse dragging and keyboard panning at 200% zoom",
+    "Fit/reset and zoom controls",
+    "Hatch changes preserve the floor path",
+    "Draft seed survives appearance changes",
+    "Rapid room/hatch changes update the model consistently",
+    "Route, grid, view, and parameters restored after reload",
+    "Copy link success",
+    "SVG and JSON downloads while zoomed",
+    "390px responsive layout without horizontal overflow",
+    "No captured console warnings or errors"
+  ],
+  "downloadedFiles": {
+    "json": "dungeon-5660.json",
+    "svg": "dungeon-5660.svg"
+  },
+  "timings": [
+    {
+      "case": "balanced, default hatch",
+      "generationMs": 7,
+      "drawingMs": 67.7,
+      "validationMs": 6.7
+    },
+    {
+      "case": "24 rooms, hatch 100%",
+      "generationMs": 5.3,
+      "drawingMs": 79.6,
+      "validationMs": 5.4
+    },
+    {
+      "case": "compact, floor plan",
+      "generationMs": 2.7,
+      "drawingMs": 2,
+      "validationMs": 2.9
+    },
+    {
+      "case": "rapid room/hatch changes, 24 rooms",
+      "generationMs": 3.1,
+      "drawingMs": 60.2,
+      "validationMs": 3.5
+    }
+  ],
+  "timingNote": "One observation per case. Values are milliseconds; generation is the latest measured layout pass, drawing includes SVG serialization and DOM insertion, validation is separate. No browser paint or frame-rate measurement.",
+  "downloadVerification": {
+    "validLayout": true,
+    "svgMatchesExportedModel": true,
+    "svgRetainsFullViewBox": true
+  }
+}

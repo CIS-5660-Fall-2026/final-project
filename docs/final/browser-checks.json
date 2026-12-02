@@ -1,0 +1,28 @@
+{
+  "generatorVersion": "0.3.0",
+  "date": "2026-11-30",
+  "environment": "Windows; background in-app browser; Vite at 127.0.0.1:5173; normal 1280x720 viewport",
+  "method": "Manual browser-tool verification through visible controls, DOM observations, actual downloads and visual inspection. This file records observations, not an automated browser test suite.",
+  "checks": [
+    {"feature": "Composition presets", "result": "pass", "observed": "All six presets generated without validation warnings: sanctuary, rotundas, necropolis, citadel, ruins and pilgrimage."},
+    {"feature": "Drawing presets", "result": "pass", "observed": "All five styles and hatching, stone, bricks, dots and no shading exercised through controls."},
+    {"feature": "Pipeline stages", "result": "pass", "observed": "Default seed: Rooms has 0 doors; Tree has 38; Shortcuts has 52; Contents adds water; Ink adds hatching. Wall paths change between structural stages."},
+    {"feature": "Secret visibility and route", "result": "pass", "observed": "Default room hit regions changed from 20 to 19 and back when hiding/revealing secrets. Route toggle added one route overlay."},
+    {"feature": "Room editor and local save", "result": "pass", "observed": "Clicked room 0, edited its note, saved locally, changed composition and restored the edited note. Test text was cleared by regenerating and saving the default map."},
+    {"feature": "Annotation dragging and restoration", "result": "pass", "observed": "Dragged room 16 note from x=20,y=155 to approximately x=63.379,y=185.234. Rearrange returned x to 20. Restore saved returned x to 63.379."},
+    {"feature": "Typography and note bounds", "result": "pass", "observed": "Serif, sans and monospace controls exercised. Fixed monospace note overflow; inspected wrapped and clipped note boxes at normal text size."},
+    {"feature": "Entrance/exit visibility", "result": "pass", "observed": "Unchecking entrance/exit stairs removed stair symbols while other furnishings stayed visible."},
+    {"feature": "Style file round-trip", "result": "pass", "observed": "Saved a monospace/leader-line style, switched to sans, imported the style file and observed monospace restored."},
+    {"feature": "Zoom and rotation", "result": "pass", "observed": "Zoom in changed the SVG viewBox to 200 150 800 600; Fit restored the full map. Rotation applied opposite label rotations; Best fit restored automatic orientation."},
+    {"feature": "PNG/SVG/JSON/Markdown/VOX downloads", "result": "pass", "observed": "Triggered all five export buttons and received real local files. Inspected the 2400x1800 PNG. PNGs saved as sanctuary.png and necropolis.png."},
+    {"feature": "JSON import", "result": "pass", "observed": "Changed composition and imported the downloaded default JSON through the actual file chooser; the 20-room model was restored."},
+    {"feature": "Console", "result": "pass", "observed": "No browser error or warning logs at the end of the main verification pass."}
+  ],
+  "artifacts": ["interface.jpg", "sanctuary.png", "necropolis.png", "gallery.html", "validation-report.json"],
+  "limits": [
+    "Not every possible seed or parameter combination is covered.",
+    "No mobile viewport or other browser engine verification was performed in this pass.",
+    "The VOX file was structurally tested; it was not opened in the MagicaVoxel application.",
+    "The interface uses independent scrolling panels; the default map extends below the initial 720-pixel viewport. Exported maps contain the full sheet."
+  ]
+}

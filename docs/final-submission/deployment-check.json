@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-01",
+  "productionPrefix": "/final-project/",
+  "worker": true,
+  "pixelAtlas": true,
+  "playtest": true,
+  "galleryAssetsChecked": 17,
+  "errors": [],
+  "failedRequests": [],
+  "remotePublished": false,
+  "note": "Local simulation of a project-site prefix. Actual GitHub Pages publication remains with the repository owner."
+}

@@ -1,0 +1,22 @@
+{
+  "name": "mossfire-original-pixel-atlas",
+  "version": "1.0.0",
+  "source": "tools/paint_assets.py",
+  "author": "Original assets authored for this project",
+  "license": "Project-owned original art; no third-party game sprites",
+  "spec": {
+    "style": "Hand-shaped pixel fantasy forest ruins",
+    "tileSourcePixels": 16,
+    "frames": 146,
+    "textureSize": [
+      1024,
+      512
+    ],
+    "filter": "nearest",
+    "alpha": "straight"
+  },
+  "files": {
+    "atlas.png": "c242b7fc27b09b15b7a6c4a94d4e78d391a6fdf5d8b907bbd6e987ac58a5d876",
+    "atlas.json": "e6b4b5fe6e34cb2ab6675a7ab0aad8ce6ccfa91e8c5258a4cff8abdb42392e5b"
+  }
+}

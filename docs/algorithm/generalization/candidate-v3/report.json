@@ -1,0 +1,394 @@
+{
+  "phase": "candidate-v3",
+  "sourceHash": "3517cc0ad5829fc4f0882f145461450c980d6ec8ec3b908d2220e4e113b79ca0",
+  "cases": [
+    {
+      "split": "development",
+      "seed": "1842635719",
+      "rooms": 20,
+      "generationMs": 5599.5094,
+      "validationMs": 30.33759999999984,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 26,
+        "reachableCells": 1172,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 29.68822302499916,
+        "largestEmptyFraction": 0.15625,
+        "repetition": 0.05555555555555555,
+        "serialRun": 3,
+        "cycleCoverage": 0.6470588235294118,
+        "score": 7.8052855292641175
+      },
+      "composition": {
+        "aspectRatio": 1.2612612612612613,
+        "principalAspect": 1.1585749734221258,
+        "occupancy": 0.3273108211068211,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 2,
+      "passages": 6,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "567564247",
+      "rooms": 20,
+      "generationMs": 3459.8322,
+      "validationMs": 24.73169999999982,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 24,
+        "reachableCells": 1176,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 20.087964787505527,
+        "largestEmptyFraction": 0.10416666666666667,
+        "repetition": 0.06666666666666667,
+        "serialRun": 3,
+        "cycleCoverage": 0.6428571428571429,
+        "score": 4.057142857142857
+      },
+      "composition": {
+        "aspectRatio": 1.7058823529411764,
+        "principalAspect": 2.089880500717838,
+        "occupancy": 0.3913485476139899,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 5,
+      "loops": 2,
+      "passages": 4,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1042887977",
+      "rooms": 20,
+      "generationMs": 7668.4163,
+      "validationMs": 26.172499999999673,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 26,
+        "reachableCells": 1193,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 25.48629389253527,
+        "largestEmptyFraction": 0.052083333333333336,
+        "repetition": 0.05263157894736842,
+        "serialRun": 5,
+        "cycleCoverage": 0.7058823529411765,
+        "score": 7.340715322297908
+      },
+      "composition": {
+        "aspectRatio": 2.4571428571428573,
+        "principalAspect": 2.662534726166193,
+        "occupancy": 0.4178081528239202,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 11,
+      "loops": 3,
+      "passages": 6,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "218919407",
+      "rooms": 20,
+      "generationMs": 15055.447699999999,
+      "validationMs": 23.41699999999946,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 23,
+        "reachableCells": 1117,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 32.7435217114936,
+        "largestEmptyFraction": 0.1111111111111111,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.4166666666666667,
+        "score": 10.787131864712185
+      },
+      "composition": {
+        "aspectRatio": 1.9090909090909092,
+        "principalAspect": 2.7700790568809963,
+        "occupancy": 0.4413261639139876,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 27,
+      "loops": 1,
+      "passages": 3,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1011062363",
+      "rooms": 20,
+      "generationMs": 4232.2573,
+      "validationMs": 34.09690000000046,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 24,
+        "reachableCells": 1260,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 23.552052857305398,
+        "largestEmptyFraction": 0.06944444444444445,
+        "repetition": 0,
+        "serialRun": 4,
+        "cycleCoverage": 0.7142857142857143,
+        "score": 2.2857142857142856
+      },
+      "composition": {
+        "aspectRatio": 1.1401869158878504,
+        "principalAspect": 1.1323894239725882,
+        "occupancy": 0.39724642641151187,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 3,
+      "loops": 3,
+      "passages": 4,
+      "families": [
+        "diagonal"
+      ]
+    },
+    {
+      "split": "development",
+      "seed": "1125744847",
+      "rooms": 20,
+      "generationMs": 4686.3827,
+      "validationMs": 43.21129999999994,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 25,
+        "reachableCells": 1317,
+        "components": 1,
+        "loops": 3
+      },
+      "quality": {
+        "maxBranchTravel": 17,
+        "largestEmptyFraction": 0.109375,
+        "repetition": 0.058823529411764705,
+        "serialRun": 4,
+        "cycleCoverage": 0.8,
+        "score": 2.658823529411764
+      },
+      "composition": {
+        "aspectRatio": 1.150943396226415,
+        "principalAspect": 1.138723193850214,
+        "occupancy": 0.41336644373460213,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 6,
+      "loops": 3,
+      "passages": 5,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1826756167",
+      "rooms": 24,
+      "generationMs": 10719.5604,
+      "validationMs": 36.446600000001126,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 27,
+        "reachableCells": 1355,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 41.61191597967208,
+        "largestEmptyFraction": 0.0954861111111111,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.3333333333333333,
+        "score": 17.661674519103787
+      },
+      "composition": {
+        "aspectRatio": 1.2660550458715596,
+        "principalAspect": 1.2366320460832758,
+        "occupancy": 0.39585229091876084,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 16,
+      "loops": 1,
+      "passages": 3,
+      "families": [
+        "diagonal"
+      ]
+    },
+    {
+      "split": "development",
+      "seed": "1948849835",
+      "rooms": 24,
+      "generationMs": 7551.5785,
+      "validationMs": 31.719100000000253,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 26,
+        "reachableCells": 1342,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 29.531128874149275,
+        "largestEmptyFraction": 0.16666666666666666,
+        "repetition": 0,
+        "serialRun": 2,
+        "cycleCoverage": 0.36363636363636365,
+        "score": 8.962699302813583
+      },
+      "composition": {
+        "aspectRatio": 1.1061946902654867,
+        "principalAspect": 1.40310387607208,
+        "occupancy": 0.41737138756406555,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 1,
+      "passages": 2,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "970964862",
+      "rooms": 24,
+      "generationMs": 7048.5874,
+      "validationMs": 29.319800000000214,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 28,
+        "reachableCells": 1283,
+        "components": 1,
+        "loops": 1
+      },
+      "quality": {
+        "maxBranchTravel": 24.339664892138934,
+        "largestEmptyFraction": 0.11458333333333333,
+        "repetition": 0.07142857142857142,
+        "serialRun": 6,
+        "cycleCoverage": 0.2857142857142857,
+        "score": 13.237765424497255
+      },
+      "composition": {
+        "aspectRatio": 1.7849462365591398,
+        "principalAspect": 2.4793434146609004,
+        "occupancy": 0.3668461490699848,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 1,
+      "passages": 4,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "1333962978",
+      "rooms": 24,
+      "generationMs": 5676.0931,
+      "validationMs": 37.15239999999994,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 30,
+        "reachableCells": 1291,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 18.15356789468263,
+        "largestEmptyFraction": 0.109375,
+        "repetition": 0.10526315789473684,
+        "serialRun": 8,
+        "cycleCoverage": 0.8888888888888888,
+        "score": 14.783625730994153
+      },
+      "composition": {
+        "aspectRatio": 1.1311475409836065,
+        "principalAspect": 1.7177329528993515,
+        "occupancy": 0.31761527971860454,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 3,
+      "loops": 2,
+      "passages": 6,
+      "families": [
+        "diagonal",
+        "diagonal"
+      ]
+    },
+    {
+      "split": "development",
+      "seed": "1355447318",
+      "rooms": 24,
+      "generationMs": 7077.0297,
+      "validationMs": 33.430099999999584,
+      "validation": {
+        "valid": true,
+        "errors": [],
+        "reachableRooms": 27,
+        "reachableCells": 1219,
+        "components": 1,
+        "loops": 2
+      },
+      "quality": {
+        "maxBranchTravel": 26.398426800537006,
+        "largestEmptyFraction": 0.078125,
+        "repetition": 0,
+        "serialRun": 3,
+        "cycleCoverage": 0.4166666666666667,
+        "score": 6.345565427042571
+      },
+      "composition": {
+        "aspectRatio": 1.4175824175824177,
+        "principalAspect": 1.621135058111169,
+        "occupancy": 0.4536719354609315,
+        "issues": [],
+        "accepted": true
+      },
+      "revision": 1,
+      "loops": 2,
+      "passages": 3,
+      "families": []
+    },
+    {
+      "split": "development",
+      "seed": "284238087",
+      "rooms": 24,
+      "generationMs": 16186.407000000001,
+      "error": "Error: No spatial embedding satisfies the program; change seed or reduce room count."
+    }
+  ]
+}

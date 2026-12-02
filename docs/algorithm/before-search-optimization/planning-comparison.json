@@ -1,0 +1,128 @@
+[
+  {
+    "seed": "1473",
+    "before": {
+      "loops": 1,
+      "maxBranchTravel": 57.17506366634794,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 5,
+      "cycleCoverage": 0.25,
+      "score": 32.22254456644356
+    },
+    "after": {
+      "loops": 2,
+      "maxBranchTravel": 39.008675512896836,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.4117647058823529,
+      "score": 15.211955211968963
+    }
+  },
+  {
+    "seed": "5660",
+    "before": {
+      "loops": 2,
+      "maxBranchTravel": 20.145726557818605,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0.07142857142857142,
+      "serialRun": 3,
+      "cycleCoverage": 0.6153846153846154,
+      "score": 4.362637362637362
+    },
+    "after": {
+      "loops": 2,
+      "maxBranchTravel": 21.82581125540167,
+      "largestEmptyFraction": 0.109375,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.6153846153846154,
+      "score": 3.0769230769230766
+    }
+  },
+  {
+    "seed": "2306",
+    "before": {
+      "loops": 0,
+      "maxBranchTravel": 58.88091926012511,
+      "largestEmptyFraction": 0.3246527777777778,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0,
+      "score": 46.88192125986536
+    },
+    "after": {
+      "loops": 1,
+      "maxBranchTravel": 52.75821159808451,
+      "largestEmptyFraction": 0.09375,
+      "repetition": 0.0625,
+      "serialRun": 3,
+      "cycleCoverage": 0.375,
+      "score": 26.255748118659152
+    }
+  },
+  {
+    "seed": "function-6",
+    "before": {
+      "loops": 3,
+      "maxBranchTravel": 22.506540745418295,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0.058823529411764705,
+      "serialRun": 4,
+      "cycleCoverage": 0.7333333333333333,
+      "score": 3.1921568627450982
+    },
+    "after": {
+      "loops": 2,
+      "maxBranchTravel": 36.721156101164695,
+      "largestEmptyFraction": 0.11805555555555555,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.6666666666666666,
+      "score": 11.571475937481953
+    }
+  },
+  {
+    "seed": "1094090848",
+    "before": {
+      "loops": 0,
+      "maxBranchTravel": 57.11286872473031,
+      "largestEmptyFraction": 0.06597222222222222,
+      "repetition": 0,
+      "serialRun": 7,
+      "cycleCoverage": 0,
+      "score": 40.17900810731122
+    },
+    "after": {
+      "loops": 1,
+      "maxBranchTravel": 35.889872652919415,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.3076923076923077,
+      "score": 13.861372395505128
+    }
+  },
+  {
+    "seed": "431373316",
+    "before": {
+      "loops": 0,
+      "maxBranchTravel": 28.099019513592786,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 5,
+      "cycleCoverage": 0,
+      "score": 13.869313659514951
+    },
+    "after": {
+      "loops": 2,
+      "maxBranchTravel": 28.08276253029822,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5833333333333334,
+      "score": 6.191267104542086
+    }
+  }
+]

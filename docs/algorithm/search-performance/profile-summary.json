@@ -1,0 +1,177 @@
+[
+  {
+    "name": "fallback room-modules.ts:362",
+    "self": 19720284,
+    "total": 19861754,
+    "selfMs": 19720,
+    "totalMs": 19862
+  },
+  {
+    "name": "placementOptions program-generator.ts:430",
+    "self": 19340934,
+    "total": 109642987,
+    "selfMs": 19341,
+    "totalMs": 109643
+  },
+  {
+    "name": " passages.ts:64",
+    "self": 9211750,
+    "total": 18420430,
+    "selfMs": 9212,
+    "totalMs": 18420
+  },
+  {
+    "name": "MultiPolyIn polygon-clipping.cjs.js:1273",
+    "self": 8330584,
+    "total": 21125658,
+    "selfMs": 8331,
+    "totalMs": 21126
+  },
+  {
+    "name": "RingIn polygon-clipping.cjs.js:1182",
+    "self": 5590512,
+    "total": 12024354,
+    "selfMs": 5591,
+    "totalMs": 12024
+  },
+  {
+    "name": "footprint shapes.ts:140",
+    "self": 5473180,
+    "total": 6562737,
+    "selfMs": 5473,
+    "totalMs": 6563
+  },
+  {
+    "name": "flowPort program-generator.ts:126",
+    "self": 5422429,
+    "total": 5954107,
+    "selfMs": 5422,
+    "totalMs": 5954
+  },
+  {
+    "name": "(garbage collector) :0",
+    "self": 4784874,
+    "total": 4784874,
+    "selfMs": 4785,
+    "totalMs": 4785
+  },
+  {
+    "name": "round polygon-clipping.cjs.js:121",
+    "self": 3973692,
+    "total": 5376427,
+    "selfMs": 3974,
+    "totalMs": 5376
+  },
+  {
+    "name": "attachPorts program-generator.ts:86",
+    "self": 3727198,
+    "total": 3933197,
+    "selfMs": 3727,
+    "totalMs": 3933
+  },
+  {
+    "name": "spacesClear room-modules.ts:361",
+    "self": 2446207,
+    "total": 22334323,
+    "selfMs": 2446,
+    "totalMs": 22334
+  },
+  {
+    "name": "roomPorts room-modules.ts:281",
+    "self": 2364663,
+    "total": 4845413,
+    "selfMs": 2365,
+    "totalMs": 4845
+  },
+  {
+    "name": "passagePolygons passages.ts:31",
+    "self": 2148456,
+    "total": 11831512,
+    "selfMs": 2148,
+    "totalMs": 11832
+  },
+  {
+    "name": "inRing shapes.ts:108",
+    "self": 2126071,
+    "total": 2126071,
+    "selfMs": 2126,
+    "totalMs": 2126
+  },
+  {
+    "name": "round polygon-clipping.cjs.js:100",
+    "self": 1341491,
+    "total": 6371084,
+    "selfMs": 1341,
+    "totalMs": 6371
+  },
+  {
+    "name": "cleanRing shapes.ts:3",
+    "self": 1298234,
+    "total": 1298234,
+    "selfMs": 1298,
+    "totalMs": 1298
+  },
+  {
+    "name": "transformRoom room-modules.ts:182",
+    "self": 1282692,
+    "total": 2598986,
+    "selfMs": 1283,
+    "totalMs": 2599
+  },
+  {
+    "name": "touchesLink program-generator.ts:77",
+    "self": 1082818,
+    "total": 1119307,
+    "selfMs": 1083,
+    "totalMs": 1119
+  },
+  {
+    "name": "t splaytree.umd.cjs:10",
+    "self": 1055062,
+    "total": 1055062,
+    "selfMs": 1055,
+    "totalMs": 1055
+  },
+  {
+    "name": "compare polygon-clipping.cjs.js:656",
+    "self": 1035435,
+    "total": 1162307,
+    "selfMs": 1035,
+    "totalMs": 1162
+  },
+  {
+    "name": "dist program-generator.ts:67",
+    "self": 950077,
+    "total": 950077,
+    "selfMs": 950,
+    "totalMs": 950
+  },
+  {
+    "name": " room-modules.ts:332",
+    "self": 920995,
+    "total": 1996170,
+    "selfMs": 921,
+    "totalMs": 1996
+  },
+  {
+    "name": "run polygon-clipping.cjs.js:1680",
+    "self": 858494,
+    "total": 25962225,
+    "selfMs": 858,
+    "totalMs": 25962
+  },
+  {
+    "name": "doorAvailable program-generator.ts:123",
+    "self": 834579,
+    "total": 1773018,
+    "selfMs": 835,
+    "totalMs": 1773
+  },
+  {
+    "name": "visit program-generator.ts:708",
+    "self": 824374,
+    "total": 1108786770,
+    "selfMs": 824,
+    "totalMs": 1108787
+  }
+]

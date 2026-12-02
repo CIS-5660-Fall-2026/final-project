@@ -1,0 +1,7953 @@
+[
+  {
+    "seed": "1094090848",
+    "ms": 28184,
+    "composition": {
+      "aspectRatio": 1.434782608695652,
+      "principalAspect": 2.043929249060708,
+      "occupancy": 0.4021221055123868,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 1,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 3,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            11
+          ]
+        },
+        {
+          "id": 4,
+          "from": 10,
+          "to": 11,
+          "treePath": [
+            10,
+            6,
+            4,
+            7,
+            11
+          ]
+        },
+        {
+          "id": 5,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 7,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 8,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 11,
+          "from": 7,
+          "to": 12,
+          "treePath": [
+            7,
+            4,
+            6,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 12,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7,
+            11
+          ]
+        },
+        {
+          "id": 14,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 15,
+          "from": 2,
+          "to": 12,
+          "treePath": [
+            2,
+            4,
+            6,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 16,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 17,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 18,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            2,
+            4,
+            6,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 20,
+          "from": 4,
+          "to": 13,
+          "treePath": [
+            4,
+            7,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 21,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 22,
+          "from": 2,
+          "to": 13,
+          "treePath": [
+            2,
+            4,
+            7,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 23,
+          "from": 6,
+          "to": 13,
+          "treePath": [
+            6,
+            4,
+            7,
+            11,
+            13
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 35.889872652919415,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.3076923076923077,
+      "score": 13.861372395505128
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 9,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "431373316",
+    "ms": 10241,
+    "composition": {
+      "aspectRatio": 1.2755102040816326,
+      "principalAspect": 1.211753376084796,
+      "occupancy": 0.4174412122755816,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 2,
+    "wings": 0,
+    "turningPassages": 2,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": 1,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            4,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 2,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 3,
+          "from": 7,
+          "to": 10,
+          "treePath": [
+            7,
+            6,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 4,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 5,
+          "from": 8,
+          "to": 12,
+          "treePath": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 6,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            5,
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 7,
+          "from": 5,
+          "to": 10,
+          "treePath": [
+            5,
+            6,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 8,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 9,
+          "from": 6,
+          "to": 11,
+          "treePath": [
+            6,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 4,
+          "treePath": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            4,
+            5,
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 12,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": 14,
+          "from": 9,
+          "to": 12,
+          "treePath": [
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 15,
+          "from": 7,
+          "to": 11,
+          "treePath": [
+            7,
+            6,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 16,
+          "from": 7,
+          "to": 9,
+          "treePath": [
+            7,
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 17,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 18,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 19,
+          "from": 5,
+          "to": 9,
+          "treePath": [
+            5,
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 20,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 21,
+          "from": 4,
+          "to": 7,
+          "treePath": [
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 22,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 23,
+          "from": 5,
+          "to": 11,
+          "treePath": [
+            5,
+            6,
+            8,
+            9,
+            10,
+            11
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 28.08276253029822,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5833333333333334,
+      "score": 6.191267104542086
+    },
+    "regions": [
+      "branching",
+      "hub"
+    ],
+    "revision": 5,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "1473",
+    "ms": 10451,
+    "composition": {
+      "aspectRatio": 1.2741935483870968,
+      "principalAspect": 1.3249761918539282,
+      "occupancy": 0.2636999877501021,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 2,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            5,
+            7,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 3,
+          "from": 11,
+          "to": 16,
+          "treePath": [
+            11,
+            9,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "id": 4,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 5,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            3,
+            4,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 5,
+          "to": 8,
+          "treePath": [
+            5,
+            3,
+            4,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 7,
+          "from": 3,
+          "to": 12,
+          "treePath": [
+            3,
+            5,
+            7,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 8,
+          "from": 5,
+          "to": 14,
+          "treePath": [
+            5,
+            7,
+            9,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 9,
+          "from": 13,
+          "to": 14,
+          "treePath": [
+            13,
+            11,
+            9,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 10,
+          "from": 7,
+          "to": 16,
+          "treePath": [
+            7,
+            9,
+            12,
+            14,
+            16
+          ]
+        },
+        {
+          "id": 11,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 12,
+          "from": 7,
+          "to": 15,
+          "treePath": [
+            7,
+            9,
+            11,
+            13,
+            15
+          ]
+        },
+        {
+          "id": 13,
+          "from": 9,
+          "to": 17,
+          "treePath": [
+            9,
+            12,
+            14,
+            16,
+            17
+          ]
+        },
+        {
+          "id": 14,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 15,
+          "from": 6,
+          "to": 7,
+          "treePath": [
+            6,
+            4,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 16,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            4,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 17,
+          "from": 5,
+          "to": 13,
+          "treePath": [
+            5,
+            7,
+            9,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 18,
+          "from": 1,
+          "to": 4,
+          "treePath": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 19,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 20,
+          "from": 4,
+          "to": 12,
+          "treePath": [
+            4,
+            3,
+            5,
+            7,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 21,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 22,
+          "from": 12,
+          "to": 15,
+          "treePath": [
+            12,
+            9,
+            11,
+            13,
+            15
+          ]
+        },
+        {
+          "id": 23,
+          "from": 4,
+          "to": 7,
+          "treePath": [
+            4,
+            3,
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 39.008675512896836,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.4117647058823529,
+      "score": 15.211955211968963
+    },
+    "regions": [
+      "branching",
+      "hub"
+    ],
+    "revision": 0,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "5660",
+    "ms": 15030,
+    "composition": {
+      "aspectRatio": 1.1386138613861385,
+      "principalAspect": 1.4485017260514135,
+      "occupancy": 0.4299965699526474,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 3,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 4,
+          "to": 7,
+          "treePath": [
+            4,
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 3,
+          "from": 5,
+          "to": 10,
+          "treePath": [
+            5,
+            6,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 4,
+          "from": 9,
+          "to": 13,
+          "treePath": [
+            9,
+            10,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "id": 5,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            5,
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 6,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 7,
+          "from": 6,
+          "to": 11,
+          "treePath": [
+            6,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 8,
+          "from": 8,
+          "to": 12,
+          "treePath": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 9,
+          "from": 7,
+          "to": 10,
+          "treePath": [
+            7,
+            6,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 11,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 12,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 13,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 14,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 15,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 16,
+          "from": 7,
+          "to": 11,
+          "treePath": [
+            7,
+            6,
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 17,
+          "from": 3,
+          "to": 5,
+          "treePath": [
+            3,
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "id": 18,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            5,
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 19,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            5,
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 20,
+          "from": 8,
+          "to": 11,
+          "treePath": [
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 21,
+          "from": 6,
+          "to": 10,
+          "treePath": [
+            6,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 22,
+          "from": 6,
+          "to": 12,
+          "treePath": [
+            6,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 23,
+          "from": 9,
+          "to": 12,
+          "treePath": [
+            9,
+            10,
+            11,
+            12
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 21.82581125540167,
+      "largestEmptyFraction": 0.109375,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.6153846153846154,
+      "score": 3.0769230769230766
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 1,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "2306",
+    "ms": 38456,
+    "composition": {
+      "aspectRatio": 1.0277777777777777,
+      "principalAspect": 1.0743349357529097,
+      "occupancy": 0.3782457590924258,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 0,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 2,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 3,
+          "from": 3,
+          "to": 16,
+          "treePath": [
+            3,
+            5,
+            9,
+            12,
+            16
+          ]
+        },
+        {
+          "id": 4,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 5,
+          "from": 8,
+          "to": 16,
+          "treePath": [
+            8,
+            5,
+            9,
+            12,
+            16
+          ]
+        },
+        {
+          "id": 6,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 7,
+          "from": 9,
+          "to": 14,
+          "treePath": [
+            9,
+            5,
+            8,
+            11,
+            14
+          ]
+        },
+        {
+          "id": 8,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 9,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 15,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            12,
+            15
+          ]
+        },
+        {
+          "id": 11,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 12,
+          "from": 3,
+          "to": 14,
+          "treePath": [
+            3,
+            5,
+            8,
+            11,
+            14
+          ]
+        },
+        {
+          "id": 13,
+          "from": 6,
+          "to": 13,
+          "treePath": [
+            6,
+            4,
+            7,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 14,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 15,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 16,
+          "from": 8,
+          "to": 15,
+          "treePath": [
+            8,
+            5,
+            9,
+            12,
+            15
+          ]
+        },
+        {
+          "id": 17,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 18,
+          "from": 11,
+          "to": 12,
+          "treePath": [
+            11,
+            8,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 19,
+          "from": 2,
+          "to": 13,
+          "treePath": [
+            2,
+            4,
+            7,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 20,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 21,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 22,
+          "from": 5,
+          "to": 14,
+          "treePath": [
+            5,
+            8,
+            11,
+            14
+          ]
+        },
+        {
+          "id": 23,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            5,
+            8,
+            11
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 52.75821159808451,
+      "largestEmptyFraction": 0.09375,
+      "repetition": 0.0625,
+      "serialRun": 3,
+      "cycleCoverage": 0.375,
+      "score": 26.255748118659152
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 13,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "function-6",
+    "ms": 14659,
+    "composition": {
+      "aspectRatio": 1.089430894308943,
+      "principalAspect": 1.3861214858851787,
+      "occupancy": 0.3022059658254653,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 3,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 1,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 3,
+          "from": 11,
+          "to": 15,
+          "treePath": [
+            11,
+            10,
+            12,
+            14,
+            15
+          ]
+        },
+        {
+          "id": 4,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 5,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 6,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 7,
+          "from": 3,
+          "to": 12,
+          "treePath": [
+            3,
+            5,
+            8,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 8,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 9,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 10,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 11,
+          "from": 8,
+          "to": 15,
+          "treePath": [
+            8,
+            10,
+            12,
+            14,
+            15
+          ]
+        },
+        {
+          "id": 12,
+          "from": 5,
+          "to": 14,
+          "treePath": [
+            5,
+            8,
+            10,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 13,
+          "from": 13,
+          "to": 14,
+          "treePath": [
+            13,
+            11,
+            10,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 14,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 15,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            5,
+            8,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 16,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 17,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 18,
+          "from": 5,
+          "to": 13,
+          "treePath": [
+            5,
+            8,
+            10,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 20,
+          "from": 5,
+          "to": 11,
+          "treePath": [
+            5,
+            8,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 21,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 22,
+          "from": 11,
+          "to": 14,
+          "treePath": [
+            11,
+            10,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 23,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            10,
+            11
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 36.721156101164695,
+      "largestEmptyFraction": 0.11805555555555555,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.6666666666666666,
+      "score": 11.571475937481953
+    },
+    "regions": [
+      "branching",
+      "gallery",
+      "hub"
+    ],
+    "revision": 3,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "42",
+    "ms": 7051,
+    "composition": {
+      "aspectRatio": 1.4157303370786516,
+      "principalAspect": 1.7791879908354093,
+      "occupancy": 0.4445920144797463,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 1,
+    "wings": 0,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 1,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": 3,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            4,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 4,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 5,
+          "from": 6,
+          "to": 9,
+          "treePath": [
+            6,
+            5,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 6,
+          "from": 1,
+          "to": 4,
+          "treePath": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 7,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            5,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 8,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            4,
+            5,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 11,
+          "from": 6,
+          "to": 8,
+          "treePath": [
+            6,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 12,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": 14,
+          "from": 5,
+          "to": 9,
+          "treePath": [
+            5,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 15,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 16,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 17,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 18,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 19,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7,
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 26.31784770441125,
+      "largestEmptyFraction": 0.11458333333333333,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.4444444444444444,
+      "score": 6.066937837532319
+    },
+    "regions": [
+      "branching",
+      "hub"
+    ],
+    "revision": 3,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "2026",
+    "ms": 16962,
+    "composition": {
+      "aspectRatio": 1.4851485148514851,
+      "principalAspect": 1.4590627905463418,
+      "occupancy": 0.2926504851733251,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 2,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 1,
+          "from": 6,
+          "to": 12,
+          "treePath": [
+            6,
+            8,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 2,
+          "from": 6,
+          "to": 13,
+          "treePath": [
+            6,
+            8,
+            10,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 3,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 4,
+          "from": 13,
+          "to": 15,
+          "treePath": [
+            13,
+            11,
+            12,
+            14,
+            15
+          ]
+        },
+        {
+          "id": 5,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            3,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 5,
+          "to": 11,
+          "treePath": [
+            5,
+            6,
+            8,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 7,
+          "from": 4,
+          "to": 7,
+          "treePath": [
+            4,
+            3,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 8,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            3,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            5,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            5,
+            6,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 12,
+          "from": 10,
+          "to": 15,
+          "treePath": [
+            10,
+            11,
+            12,
+            14,
+            15
+          ]
+        },
+        {
+          "id": 13,
+          "from": 7,
+          "to": 11,
+          "treePath": [
+            7,
+            6,
+            8,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 14,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            3,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 15,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            3,
+            5,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 16,
+          "from": 5,
+          "to": 10,
+          "treePath": [
+            5,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 17,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            3,
+            5,
+            6,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 18,
+          "from": 7,
+          "to": 12,
+          "treePath": [
+            7,
+            6,
+            8,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            5,
+            6,
+            8,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 20,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 21,
+          "from": 9,
+          "to": 10,
+          "treePath": [
+            9,
+            7,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 22,
+          "from": 8,
+          "to": 14,
+          "treePath": [
+            8,
+            10,
+            11,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 23,
+          "from": 6,
+          "to": 14,
+          "treePath": [
+            6,
+            8,
+            10,
+            11,
+            12,
+            14
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 33.5031978034032,
+      "largestEmptyFraction": 0.16493055555555555,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.3333333333333333,
+      "score": 11.985571795715572
+    },
+    "regions": [
+      "branching",
+      "hub"
+    ],
+    "revision": 1,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "1037",
+    "ms": 43703,
+    "previousFailure": "Error: No spatial embedding satisfies the program; change seed or reduce room count.",
+    "loops": 1,
+    "errors": [],
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "reachableRooms": 22,
+      "reachableCells": 1148,
+      "components": 1,
+      "loops": 1
+    },
+    "composition": {
+      "aspectRatio": 1.0327868852459017,
+      "principalAspect": 2.1174564447551427,
+      "occupancy": 0.3192507395198356,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 1,
+          "from": 6,
+          "to": 8,
+          "treePath": [
+            6,
+            4,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 3,
+          "from": 7,
+          "to": 8,
+          "treePath": [
+            7,
+            4,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 4,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 5,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            3,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 6,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 7,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            3,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 8,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 9,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 4,
+          "treePath": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 11,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            3,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 12,
+          "from": 6,
+          "to": 9,
+          "treePath": [
+            6,
+            4,
+            3,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 13,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 14,
+          "from": 7,
+          "to": 9,
+          "treePath": [
+            7,
+            4,
+            3,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 15,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 16,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 17,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 18,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            3,
+            4,
+            6
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 25.645306134579183,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5555555555555556,
+      "score": 4.7072698497609835
+    },
+    "regions": [
+      "branching",
+      "hub"
+    ],
+    "revision": 31,
+    "regionalRelaxed": true
+  },
+  {
+    "seed": "82319",
+    "ms": 16125,
+    "composition": {
+      "aspectRatio": 1.0608695652173914,
+      "principalAspect": 1.3277880815226144,
+      "occupancy": 0.36658277248752674,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 3,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            12
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 13,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            13
+          ]
+        },
+        {
+          "id": 2,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 3,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 4,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 5,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 6,
+          "from": 6,
+          "to": 14,
+          "treePath": [
+            6,
+            4,
+            7,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 7,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 8,
+          "from": 10,
+          "to": 12,
+          "treePath": [
+            10,
+            6,
+            4,
+            7,
+            12
+          ]
+        },
+        {
+          "id": 9,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 10,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 11,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 12,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 13,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 14,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 15,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            2,
+            4,
+            6,
+            11
+          ]
+        },
+        {
+          "id": 16,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 17,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6,
+            11
+          ]
+        },
+        {
+          "id": 18,
+          "from": 3,
+          "to": 12,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7,
+            12
+          ]
+        },
+        {
+          "id": 19,
+          "from": 11,
+          "to": 12,
+          "treePath": [
+            11,
+            6,
+            4,
+            7,
+            12
+          ]
+        },
+        {
+          "id": 20,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 21,
+          "from": 10,
+          "to": 14,
+          "treePath": [
+            10,
+            6,
+            4,
+            7,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 22,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 23,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 26.670458326813826,
+      "largestEmptyFraction": 0.11284722222222222,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5714285714285714,
+      "score": 5.297892257341107
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 4,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "90371",
+    "ms": 10380,
+    "composition": {
+      "aspectRatio": 1.7435897435897436,
+      "principalAspect": 2.1244999810850627,
+      "occupancy": 0.4373464224493237,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 1,
+    "wings": 0,
+    "turningPassages": 2,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 1,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 3,
+          "from": 4,
+          "to": 6,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            6,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 5,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 6,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            3,
+            6,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 7,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 8,
+          "from": 6,
+          "to": 7,
+          "treePath": [
+            6,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 9,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            6,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 10,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 12,
+          "from": 6,
+          "to": 8,
+          "treePath": [
+            6,
+            3,
+            1,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 14,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 15,
+          "from": 3,
+          "to": 5,
+          "treePath": [
+            3,
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "id": 16,
+          "from": 7,
+          "to": 8,
+          "treePath": [
+            7,
+            4,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 17,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 18,
+          "from": 8,
+          "to": 9,
+          "treePath": [
+            8,
+            5,
+            2,
+            1,
+            3,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 19,
+          "from": 5,
+          "to": 9,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 20,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            1,
+            3,
+            6,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 21,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 22,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 23,
+          "from": 7,
+          "to": 9,
+          "treePath": [
+            7,
+            4,
+            2,
+            1,
+            3,
+            6,
+            9
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 31.15356789468263,
+      "largestEmptyFraction": 0.12152777777777778,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.45454545454545453,
+      "score": 9.371133889914205
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 2,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "827361",
+    "ms": 39929,
+    "composition": {
+      "aspectRatio": 2.1125,
+      "principalAspect": 3.0961139164582883,
+      "occupancy": 0.35722299189170675,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 2,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 3,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 5,
+          "from": 3,
+          "to": 13,
+          "treePath": [
+            3,
+            5,
+            9,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 6,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 7,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 8,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 9,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 10,
+          "from": 3,
+          "to": 12,
+          "treePath": [
+            3,
+            5,
+            8,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 11,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 12,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 13,
+          "from": 9,
+          "to": 12,
+          "treePath": [
+            9,
+            5,
+            8,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 14,
+          "from": 8,
+          "to": 13,
+          "treePath": [
+            8,
+            5,
+            9,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 15,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 16,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 17,
+          "from": 8,
+          "to": 11,
+          "treePath": [
+            8,
+            5,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 18,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 19,
+          "from": 10,
+          "to": 11,
+          "treePath": [
+            10,
+            8,
+            5,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 20,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 21,
+          "from": 10,
+          "to": 13,
+          "treePath": [
+            10,
+            8,
+            5,
+            9,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 22,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 23,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 42.098427478438104,
+      "largestEmptyFraction": 0.12152777777777778,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.3076923076923077,
+      "score": 18.207360773368208
+    },
+    "regions": [
+      "branching",
+      "gallery",
+      "hub"
+    ],
+    "revision": 25,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "function-1",
+    "ms": 28025,
+    "composition": {
+      "aspectRatio": 1.1826923076923077,
+      "principalAspect": 1.1668836573279822,
+      "occupancy": 0.37823719199499684,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 1,
+    "wings": 0,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            4,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 1,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 2,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 3,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 5,
+          "from": 2,
+          "to": 12,
+          "treePath": [
+            2,
+            4,
+            7,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 6,
+          "from": 4,
+          "to": 13,
+          "treePath": [
+            4,
+            7,
+            11,
+            12,
+            13
+          ]
+        },
+        {
+          "id": 7,
+          "from": 9,
+          "to": 11,
+          "treePath": [
+            9,
+            6,
+            4,
+            7,
+            11
+          ]
+        },
+        {
+          "id": 8,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            11
+          ]
+        },
+        {
+          "id": 9,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 10,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7,
+            11
+          ]
+        },
+        {
+          "id": 12,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 13,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 14,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 15,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 16,
+          "from": 10,
+          "to": 11,
+          "treePath": [
+            10,
+            6,
+            4,
+            7,
+            11
+          ]
+        },
+        {
+          "id": 17,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 18,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 20,
+          "from": 7,
+          "to": 10,
+          "treePath": [
+            7,
+            4,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 21,
+          "from": 10,
+          "to": 12,
+          "treePath": [
+            10,
+            6,
+            4,
+            7,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 22,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            4,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 23,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            11,
+            12
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 20.458934220696232,
+      "largestEmptyFraction": 0.078125,
+      "repetition": 0.07142857142857142,
+      "serialRun": 5,
+      "cycleCoverage": 0.7692307692307693,
+      "score": 6.131868131868131
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 9,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "9841",
+    "ms": 28543,
+    "composition": {
+      "aspectRatio": 1.0526315789473684,
+      "principalAspect": 1.2492705987491752,
+      "occupancy": 0.4765653525623606,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 1,
+    "wings": 0,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 1,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 3,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 4,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            1,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 5,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            3,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 7,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            5,
+            7,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 8,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 9,
+          "from": 6,
+          "to": 7,
+          "treePath": [
+            6,
+            4,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 10,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 11,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 12,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 13,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 14,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            3,
+            5,
+            7,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 15,
+          "from": 2,
+          "to": 4,
+          "treePath": [
+            2,
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 16,
+          "from": 8,
+          "to": 10,
+          "treePath": [
+            8,
+            7,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 17,
+          "from": 6,
+          "to": 9,
+          "treePath": [
+            6,
+            4,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 18,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            7,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 20,
+          "from": 6,
+          "to": 8,
+          "treePath": [
+            6,
+            4,
+            3,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 21,
+          "from": 5,
+          "to": 10,
+          "treePath": [
+            5,
+            7,
+            9,
+            10
+          ]
+        },
+        {
+          "id": 22,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 23,
+          "from": 4,
+          "to": 7,
+          "treePath": [
+            4,
+            3,
+            5,
+            7
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 28.060060250552542,
+      "largestEmptyFraction": 0.0625,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5,
+      "score": 6.84204217538678
+    },
+    "regions": [
+      "branching",
+      "gallery",
+      "hub"
+    ],
+    "revision": 5,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "8117",
+    "ms": 21683,
+    "composition": {
+      "aspectRatio": 1.016260162601626,
+      "principalAspect": 1.440286404054983,
+      "occupancy": 0.3362868396747968,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 3,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 2,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 3,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 4,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 5,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 6,
+          "from": 11,
+          "to": 12,
+          "treePath": [
+            11,
+            8,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 7,
+          "from": 6,
+          "to": 13,
+          "treePath": [
+            6,
+            4,
+            7,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 8,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 9,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 11,
+          "from": 2,
+          "to": 12,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 12,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 13,
+          "from": 1,
+          "to": 14,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            10,
+            14
+          ]
+        },
+        {
+          "id": 14,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 15,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 16,
+          "from": 6,
+          "to": 14,
+          "treePath": [
+            6,
+            4,
+            7,
+            10,
+            14
+          ]
+        },
+        {
+          "id": 17,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 18,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 19,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 20,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 21,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 22,
+          "from": 2,
+          "to": 14,
+          "treePath": [
+            2,
+            4,
+            7,
+            10,
+            14
+          ]
+        },
+        {
+          "id": 23,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            4,
+            6
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 33.939819429928846,
+      "largestEmptyFraction": 0.19791666666666666,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5,
+      "score": 12.749540267616858
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 3,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "70001",
+    "ms": 47625,
+    "composition": {
+      "aspectRatio": 1.2148760330578512,
+      "principalAspect": 1.5477855660919162,
+      "occupancy": 0.28804870792707676,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 1,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 3,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 4,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 5,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 2,
+          "to": 13,
+          "treePath": [
+            2,
+            4,
+            7,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 7,
+          "from": 11,
+          "to": 12,
+          "treePath": [
+            11,
+            8,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 8,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 9,
+          "from": 8,
+          "to": 14,
+          "treePath": [
+            8,
+            5,
+            9,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 10,
+          "from": 3,
+          "to": 14,
+          "treePath": [
+            3,
+            5,
+            9,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 11,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 12,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 13,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 14,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 15,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 16,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 17,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 18,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 19,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 20,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 21,
+          "from": 6,
+          "to": 15,
+          "treePath": [
+            6,
+            4,
+            7,
+            10,
+            13,
+            15
+          ]
+        },
+        {
+          "id": 22,
+          "from": 4,
+          "to": 15,
+          "treePath": [
+            4,
+            7,
+            10,
+            13,
+            15
+          ]
+        },
+        {
+          "id": 23,
+          "from": 2,
+          "to": 12,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9,
+            12
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 51.622131114228395,
+      "largestEmptyFraction": 0.11458333333333333,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.4666666666666667,
+      "score": 23.60215844662654
+    },
+    "regions": [
+      "branching",
+      "branching",
+      "hub"
+    ],
+    "revision": 28,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "70002",
+    "ms": 6684,
+    "composition": {
+      "aspectRatio": 1.5903614457831325,
+      "principalAspect": 1.809646289329063,
+      "occupancy": 0.403388313973979,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 0,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 1,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 3,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "from": 6,
+          "to": 8,
+          "treePath": [
+            6,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 5,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            4,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 7,
+          "from": 1,
+          "to": 4,
+          "treePath": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "id": 8,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 9,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 11,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 12,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": 13,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 24.65928198544284,
+      "largestEmptyFraction": 0.08506944444444445,
+      "repetition": 0,
+      "serialRun": 5,
+      "cycleCoverage": 0.75,
+      "score": 5.461497389809987
+    },
+    "regions": [
+      "sequence",
+      "hub"
+    ],
+    "revision": 2,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-0",
+    "ms": 10784,
+    "composition": {
+      "aspectRatio": 1.4047619047619047,
+      "principalAspect": 1.5474969581015845,
+      "occupancy": 0.487656865453579,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 1,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 2,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 3,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            12
+          ]
+        },
+        {
+          "id": 4,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 5,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 6,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 7,
+          "from": 4,
+          "to": 14,
+          "treePath": [
+            4,
+            7,
+            10,
+            13,
+            14
+          ]
+        },
+        {
+          "id": 8,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 10,
+          "from": 1,
+          "to": 13,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 12,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 14,
+          "from": 6,
+          "to": 13,
+          "treePath": [
+            6,
+            4,
+            7,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 15,
+          "from": 2,
+          "to": 13,
+          "treePath": [
+            2,
+            4,
+            7,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 16,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 17,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 18,
+          "from": 9,
+          "to": 11,
+          "treePath": [
+            9,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 19,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 20,
+          "from": 2,
+          "to": 14,
+          "treePath": [
+            2,
+            4,
+            7,
+            10,
+            13,
+            14
+          ]
+        },
+        {
+          "id": 21,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 22,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 23,
+          "from": 4,
+          "to": 12,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            8,
+            12
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 20.16607708697637,
+      "largestEmptyFraction": 0.052083333333333336,
+      "repetition": 0.06666666666666667,
+      "serialRun": 5,
+      "cycleCoverage": 0.6428571428571429,
+      "score": 7.057142857142857
+    },
+    "regions": [
+      "branching",
+      "branching",
+      "hub"
+    ],
+    "revision": 0,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-1",
+    "ms": 21773,
+    "composition": {
+      "aspectRatio": 2,
+      "principalAspect": 2.6494101968649924,
+      "occupancy": 0.3490650925731764,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 1,
+    "wings": 1,
+    "turningPassages": 0,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 3,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 4,
+          "from": 4,
+          "to": 5,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 5,
+          "from": 3,
+          "to": 14,
+          "treePath": [
+            3,
+            5,
+            9,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 6,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 7,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 8,
+          "from": 3,
+          "to": 13,
+          "treePath": [
+            3,
+            5,
+            8,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 9,
+          "from": 2,
+          "to": 12,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 10,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 12,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            5,
+            9
+          ]
+        },
+        {
+          "id": 13,
+          "from": 5,
+          "to": 7,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 14,
+          "from": 8,
+          "to": 14,
+          "treePath": [
+            8,
+            5,
+            9,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 15,
+          "from": 1,
+          "to": 13,
+          "treePath": [
+            1,
+            3,
+            5,
+            8,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 16,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            1,
+            3,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 17,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 18,
+          "from": 2,
+          "to": 5,
+          "treePath": [
+            2,
+            1,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 19,
+          "from": 11,
+          "to": 14,
+          "treePath": [
+            11,
+            8,
+            5,
+            9,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 20,
+          "from": 9,
+          "to": 13,
+          "treePath": [
+            9,
+            5,
+            8,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 21,
+          "from": 8,
+          "to": 12,
+          "treePath": [
+            8,
+            5,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 22,
+          "from": 9,
+          "to": 11,
+          "treePath": [
+            9,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 23,
+          "from": 1,
+          "to": 14,
+          "treePath": [
+            1,
+            3,
+            5,
+            9,
+            12,
+            14
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 19.162277660168378,
+      "largestEmptyFraction": 0.1388888888888889,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5,
+      "score": 4
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 9,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-2",
+    "ms": 8513,
+    "composition": {
+      "aspectRatio": 1.1477272727272727,
+      "principalAspect": 1.360312279579919,
+      "occupancy": 0.5201812386748904,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 1,
+          "from": 8,
+          "to": 9,
+          "treePath": [
+            8,
+            6,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 2,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 3,
+          "from": 5,
+          "to": 13,
+          "treePath": [
+            5,
+            6,
+            8,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 4,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "id": 5,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            5,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 6,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 7,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            4,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 8,
+          "from": 6,
+          "to": 11,
+          "treePath": [
+            6,
+            5,
+            7,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 9,
+          "from": 4,
+          "to": 12,
+          "treePath": [
+            4,
+            5,
+            7,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 10,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            4,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 11,
+          "from": 6,
+          "to": 12,
+          "treePath": [
+            6,
+            5,
+            7,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 12,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            5,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 6,
+          "to": 13,
+          "treePath": [
+            6,
+            8,
+            10,
+            13
+          ]
+        },
+        {
+          "id": 14,
+          "from": 4,
+          "to": 11,
+          "treePath": [
+            4,
+            5,
+            7,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 15,
+          "from": 6,
+          "to": 9,
+          "treePath": [
+            6,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 16,
+          "from": 3,
+          "to": 12,
+          "treePath": [
+            3,
+            4,
+            5,
+            7,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 17,
+          "from": 5,
+          "to": 12,
+          "treePath": [
+            5,
+            7,
+            9,
+            12
+          ]
+        },
+        {
+          "id": 18,
+          "from": 5,
+          "to": 11,
+          "treePath": [
+            5,
+            7,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 19,
+          "from": 7,
+          "to": 10,
+          "treePath": [
+            7,
+            5,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 20,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 21,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            4,
+            5,
+            6,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 22,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            4,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 23,
+          "from": 1,
+          "to": 4,
+          "treePath": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 38.32615270158986,
+      "largestEmptyFraction": 0.04861111111111111,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.6153846153846154,
+      "score": 13.10522996803598
+    },
+    "regions": [
+      "sequence",
+      "hub"
+    ],
+    "revision": 1,
+    "loops": 2,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-3",
+    "ms": 9666,
+    "composition": {
+      "aspectRatio": 1.1682242990654206,
+      "principalAspect": 1.5527045524481058,
+      "occupancy": 0.36588073647670094,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "circle"
+    ],
+    "arcs": 0,
+    "wings": 0,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 3,
+          "to": 6,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 1,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 4,
+          "to": 7,
+          "treePath": [
+            4,
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 3,
+          "from": 5,
+          "to": 9,
+          "treePath": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 4,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 5,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 3,
+          "to": 5,
+          "treePath": [
+            3,
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "id": 7,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 8,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 9,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 10,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "id": 11,
+          "from": 3,
+          "to": 4,
+          "treePath": [
+            3,
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "id": 12,
+          "from": 5,
+          "to": 8,
+          "treePath": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 14,
+          "from": 6,
+          "to": 9,
+          "treePath": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 15,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        {
+          "id": 16,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 17,
+          "from": 4,
+          "to": 6,
+          "treePath": [
+            4,
+            2,
+            5,
+            6
+          ]
+        },
+        {
+          "id": 18,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 24.819778935994496,
+      "largestEmptyFraction": 0.125,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.5555555555555556,
+      "score": 4.129400810751703
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "gallery"
+    ],
+    "revision": 2,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-4",
+    "ms": 13102,
+    "composition": {
+      "aspectRatio": 1.015748031496063,
+      "principalAspect": 1.5548385897488697,
+      "occupancy": 0.3158402099737532,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 4,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 1,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 3,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            5,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 4,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 5,
+          "from": 4,
+          "to": 6,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 6,
+          "from": 7,
+          "to": 8,
+          "treePath": [
+            7,
+            4,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 7,
+          "from": 10,
+          "to": 13,
+          "treePath": [
+            10,
+            8,
+            9,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 8,
+          "from": 8,
+          "to": 16,
+          "treePath": [
+            8,
+            9,
+            11,
+            13,
+            16
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 10,
+          "from": 5,
+          "to": 15,
+          "treePath": [
+            5,
+            8,
+            10,
+            12,
+            15
+          ]
+        },
+        {
+          "id": 11,
+          "from": 11,
+          "to": 12,
+          "treePath": [
+            11,
+            9,
+            8,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 12,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            2,
+            5,
+            8,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 13,
+          "from": 5,
+          "to": 13,
+          "treePath": [
+            5,
+            8,
+            9,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 14,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 15,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            2,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 16,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            8,
+            9
+          ]
+        },
+        {
+          "id": 17,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            2,
+            5,
+            8,
+            10
+          ]
+        },
+        {
+          "id": 18,
+          "from": 9,
+          "to": 14,
+          "treePath": [
+            9,
+            8,
+            10,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 19,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            2,
+            5,
+            8,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 20,
+          "from": 5,
+          "to": 14,
+          "treePath": [
+            5,
+            8,
+            10,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 21,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            5,
+            8,
+            9,
+            11
+          ]
+        },
+        {
+          "id": 22,
+          "from": 2,
+          "to": 12,
+          "treePath": [
+            2,
+            5,
+            8,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 23,
+          "from": 7,
+          "to": 10,
+          "treePath": [
+            7,
+            4,
+            2,
+            5,
+            8,
+            10
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 45.38775704149667,
+      "largestEmptyFraction": 0.265625,
+      "repetition": 0,
+      "serialRun": 4,
+      "cycleCoverage": 0.29411764705882354,
+      "score": 29.18098875257708
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "sequence"
+    ],
+    "revision": 1,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-5",
+    "ms": 12313,
+    "composition": {
+      "aspectRatio": 1.219298245614035,
+      "principalAspect": 1.1175728968675587,
+      "occupancy": 0.3210372521772056,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 2,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 4,
+          "to": 6,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 1,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 2,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            1,
+            3,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 3,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "from": 7,
+          "to": 14,
+          "treePath": [
+            7,
+            10,
+            11,
+            13,
+            14
+          ]
+        },
+        {
+          "id": 5,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            5,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 6,
+          "from": 5,
+          "to": 13,
+          "treePath": [
+            5,
+            7,
+            10,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 7,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            2,
+            5,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 8,
+          "from": 9,
+          "to": 13,
+          "treePath": [
+            9,
+            7,
+            10,
+            11,
+            13
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 10,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 10,
+          "from": 5,
+          "to": 8,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 11,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 12,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 13,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            2,
+            5,
+            7,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 14,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            5,
+            7,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 15,
+          "from": 9,
+          "to": 12,
+          "treePath": [
+            9,
+            7,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 16,
+          "from": 4,
+          "to": 8,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 17,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            3,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 18,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 20,
+          "from": 7,
+          "to": 12,
+          "treePath": [
+            7,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "id": 21,
+          "from": 5,
+          "to": 14,
+          "treePath": [
+            5,
+            7,
+            10,
+            11,
+            13,
+            14
+          ]
+        },
+        {
+          "id": 22,
+          "from": 4,
+          "to": 11,
+          "treePath": [
+            4,
+            2,
+            5,
+            7,
+            10,
+            11
+          ]
+        },
+        {
+          "id": 23,
+          "from": 5,
+          "to": 12,
+          "treePath": [
+            5,
+            7,
+            10,
+            11,
+            12
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 41.62266869472573,
+      "largestEmptyFraction": 0.10416666666666667,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.35714285714285715,
+      "score": 17.478725229165153
+    },
+    "regions": [
+      "branching",
+      "hub",
+      "sequence"
+    ],
+    "revision": 4,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-6",
+    "ms": 19013,
+    "composition": {
+      "aspectRatio": 1.9090909090909092,
+      "principalAspect": 2.4030695478847,
+      "occupancy": 0.4150905698383249,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "hexagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 1,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 3,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 1,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            3,
+            5,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 6,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 3,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 4,
+          "from": 1,
+          "to": 9,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 5,
+          "from": 2,
+          "to": 8,
+          "treePath": [
+            2,
+            3,
+            4,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 6,
+          "from": 4,
+          "to": 9,
+          "treePath": [
+            4,
+            3,
+            5,
+            7,
+            9
+          ]
+        },
+        {
+          "id": 7,
+          "from": 6,
+          "to": 7,
+          "treePath": [
+            6,
+            4,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 8,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            3,
+            5,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 12,
+          "treePath": [
+            3,
+            5,
+            7,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 10,
+          "from": 9,
+          "to": 13,
+          "treePath": [
+            9,
+            7,
+            10,
+            12,
+            13
+          ]
+        },
+        {
+          "id": 11,
+          "from": 1,
+          "to": 10,
+          "treePath": [
+            1,
+            2,
+            3,
+            5,
+            7,
+            10
+          ]
+        },
+        {
+          "id": 12,
+          "from": 1,
+          "to": 5,
+          "treePath": [
+            1,
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "id": 13,
+          "from": 5,
+          "to": 13,
+          "treePath": [
+            5,
+            7,
+            10,
+            12,
+            13
+          ]
+        },
+        {
+          "id": 14,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            3,
+            4,
+            6,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 15,
+          "from": 9,
+          "to": 14,
+          "treePath": [
+            9,
+            7,
+            10,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 16,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            4,
+            6,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 17,
+          "from": 5,
+          "to": 8,
+          "treePath": [
+            5,
+            3,
+            4,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 18,
+          "from": 5,
+          "to": 11,
+          "treePath": [
+            5,
+            3,
+            4,
+            6,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 19,
+          "from": 1,
+          "to": 8,
+          "treePath": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            8
+          ]
+        },
+        {
+          "id": 20,
+          "from": 5,
+          "to": 14,
+          "treePath": [
+            5,
+            7,
+            10,
+            12,
+            14
+          ]
+        },
+        {
+          "id": 21,
+          "from": 2,
+          "to": 7,
+          "treePath": [
+            2,
+            3,
+            5,
+            7
+          ]
+        },
+        {
+          "id": 22,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "id": 23,
+          "from": 3,
+          "to": 9,
+          "treePath": [
+            3,
+            5,
+            7,
+            9
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 24.078713088005845,
+      "largestEmptyFraction": 0.1111111111111111,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.35714285714285715,
+      "score": 5.197956304461234
+    },
+    "regions": [
+      "sequence",
+      "hub"
+    ],
+    "revision": 4,
+    "loops": 1,
+    "errors": []
+  },
+  {
+    "seed": "composition-audit-7",
+    "ms": 6447,
+    "composition": {
+      "aspectRatio": 1.4523809523809523,
+      "principalAspect": 1.6741963950133727,
+      "occupancy": 0.42616811566573237,
+      "issues": [],
+      "accepted": true
+    },
+    "shapes": [
+      "octagon"
+    ],
+    "arcs": 0,
+    "wings": 1,
+    "turningPassages": 3,
+    "planned": 1,
+    "returns": {
+      "minimum": 1,
+      "target": 2,
+      "alternatives": [
+        {
+          "id": 0,
+          "from": 1,
+          "to": 11,
+          "treePath": [
+            1,
+            2,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 1,
+          "from": 2,
+          "to": 9,
+          "treePath": [
+            2,
+            1,
+            3,
+            6,
+            9
+          ]
+        },
+        {
+          "id": 2,
+          "from": 1,
+          "to": 12,
+          "treePath": [
+            1,
+            3,
+            6,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 3,
+          "from": 4,
+          "to": 6,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 4,
+          "from": 3,
+          "to": 7,
+          "treePath": [
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 5,
+          "from": 6,
+          "to": 7,
+          "treePath": [
+            6,
+            3,
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 6,
+          "from": 5,
+          "to": 6,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 7,
+          "from": 2,
+          "to": 12,
+          "treePath": [
+            2,
+            1,
+            3,
+            6,
+            10,
+            12
+          ]
+        },
+        {
+          "id": 8,
+          "from": 4,
+          "to": 11,
+          "treePath": [
+            4,
+            2,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 9,
+          "from": 3,
+          "to": 8,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 10,
+          "from": 2,
+          "to": 6,
+          "treePath": [
+            2,
+            1,
+            3,
+            6
+          ]
+        },
+        {
+          "id": 11,
+          "from": 2,
+          "to": 10,
+          "treePath": [
+            2,
+            1,
+            3,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 12,
+          "from": 7,
+          "to": 8,
+          "treePath": [
+            7,
+            4,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 13,
+          "from": 3,
+          "to": 5,
+          "treePath": [
+            3,
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "id": 14,
+          "from": 9,
+          "to": 13,
+          "treePath": [
+            9,
+            6,
+            10,
+            12,
+            13
+          ]
+        },
+        {
+          "id": 15,
+          "from": 4,
+          "to": 10,
+          "treePath": [
+            4,
+            2,
+            1,
+            3,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 16,
+          "from": 5,
+          "to": 10,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6,
+            10
+          ]
+        },
+        {
+          "id": 17,
+          "from": 3,
+          "to": 13,
+          "treePath": [
+            3,
+            6,
+            10,
+            12,
+            13
+          ]
+        },
+        {
+          "id": 18,
+          "from": 2,
+          "to": 11,
+          "treePath": [
+            2,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 19,
+          "from": 3,
+          "to": 11,
+          "treePath": [
+            3,
+            1,
+            2,
+            5,
+            8,
+            11
+          ]
+        },
+        {
+          "id": 20,
+          "from": 6,
+          "to": 8,
+          "treePath": [
+            6,
+            3,
+            1,
+            2,
+            5,
+            8
+          ]
+        },
+        {
+          "id": 21,
+          "from": 6,
+          "to": 13,
+          "treePath": [
+            6,
+            10,
+            12,
+            13
+          ]
+        },
+        {
+          "id": 22,
+          "from": 1,
+          "to": 7,
+          "treePath": [
+            1,
+            2,
+            4,
+            7
+          ]
+        },
+        {
+          "id": 23,
+          "from": 5,
+          "to": 9,
+          "treePath": [
+            5,
+            2,
+            1,
+            3,
+            6,
+            9
+          ]
+        }
+      ]
+    },
+    "quality": {
+      "maxBranchTravel": 26.333667584963976,
+      "largestEmptyFraction": 0.10416666666666667,
+      "repetition": 0,
+      "serialRun": 3,
+      "cycleCoverage": 0.6923076923076923,
+      "score": 4.095105771013245
+    },
+    "regions": [
+      "branching",
+      "gallery",
+      "hub"
+    ],
+    "revision": 0,
+    "loops": 2,
+    "errors": []
+  }
+]

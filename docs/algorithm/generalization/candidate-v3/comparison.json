@@ -1,0 +1,177 @@
+{
+  "baselineHash": "1b90eec65d33f4a4200ab957ceb830d0249031850c6a402fdffb0bee394415b8",
+  "candidateHash": "3517cc0ad5829fc4f0882f145461450c980d6ec8ec3b908d2220e4e113b79ca0",
+  "comparisons": [
+    {
+      "split": "development",
+      "before": {
+        "count": 12,
+        "valid": 11,
+        "branchAtMost24": 3,
+        "branchMedian": 25.48629389253527,
+        "branchP95": 41.61191597967208,
+        "generationMedianMs": 5431.4801,
+        "generationP95Ms": 17499.2838,
+        "timeouts": 0
+      },
+      "after": {
+        "count": 12,
+        "valid": 11,
+        "branchAtMost24": 4,
+        "branchMedian": 25.48629389253527,
+        "branchP95": 41.61191597967208,
+        "generationMedianMs": 7048.5874,
+        "generationP95Ms": 16186.407000000001,
+        "timeouts": 0
+      },
+      "improved": 2,
+      "regressed": 0,
+      "rows": [
+        {
+          "seed": "1842635719",
+          "rooms": 20,
+          "before": 29.68822302499916,
+          "after": 29.68822302499916,
+          "seconds": 5.5995094,
+          "valid": true
+        },
+        {
+          "seed": "567564247",
+          "rooms": 20,
+          "before": 20.087964787505527,
+          "after": 20.087964787505527,
+          "seconds": 3.4598321999999997,
+          "valid": true
+        },
+        {
+          "seed": "1042887977",
+          "rooms": 20,
+          "before": 25.48629389253527,
+          "after": 25.48629389253527,
+          "seconds": 7.6684163,
+          "valid": true
+        },
+        {
+          "seed": "218919407",
+          "rooms": 20,
+          "before": 35.82610044408176,
+          "after": 32.7435217114936,
+          "seconds": 15.055447699999998,
+          "valid": true
+        },
+        {
+          "seed": "1011062363",
+          "rooms": 20,
+          "before": 23.552052857305398,
+          "after": 23.552052857305398,
+          "seconds": 4.2322573000000006,
+          "valid": true
+        },
+        {
+          "seed": "1125744847",
+          "rooms": 20,
+          "before": 24.107503850462578,
+          "after": 17,
+          "seconds": 4.6863827,
+          "valid": true
+        },
+        {
+          "seed": "1826756167",
+          "rooms": 24,
+          "before": 41.61191597967208,
+          "after": 41.61191597967208,
+          "seconds": 10.7195604,
+          "valid": true
+        },
+        {
+          "seed": "1948849835",
+          "rooms": 24,
+          "before": 29.531128874149275,
+          "after": 29.531128874149275,
+          "seconds": 7.5515785,
+          "valid": true
+        },
+        {
+          "seed": "970964862",
+          "rooms": 24,
+          "before": 24.339664892138934,
+          "after": 24.339664892138934,
+          "seconds": 7.048587400000001,
+          "valid": true
+        },
+        {
+          "seed": "1333962978",
+          "rooms": 24,
+          "before": 18.15356789468263,
+          "after": 18.15356789468263,
+          "seconds": 5.6760931,
+          "valid": true
+        },
+        {
+          "seed": "1355447318",
+          "rooms": 24,
+          "before": 26.398426800537006,
+          "after": 26.398426800537006,
+          "seconds": 7.0770297,
+          "valid": true
+        },
+        {
+          "seed": "284238087",
+          "rooms": 24,
+          "before": null,
+          "after": null,
+          "seconds": 16.186407000000003,
+          "error": "Error: No spatial embedding satisfies the program; change seed or reduce room count."
+        }
+      ],
+      "byRoomCount": [
+        {
+          "rooms": 20,
+          "before": {
+            "count": 6,
+            "valid": 6,
+            "branchAtMost24": 2,
+            "branchMedian": 24.107503850462578,
+            "branchP95": 35.82610044408176,
+            "generationMedianMs": 3720.455,
+            "generationP95Ms": 17499.2838,
+            "timeouts": 0
+          },
+          "after": {
+            "count": 6,
+            "valid": 6,
+            "branchAtMost24": 3,
+            "branchMedian": 23.552052857305398,
+            "branchP95": 32.7435217114936,
+            "generationMedianMs": 4686.3827,
+            "generationP95Ms": 15055.447699999999,
+            "timeouts": 0
+          }
+        },
+        {
+          "rooms": 24,
+          "before": {
+            "count": 6,
+            "valid": 5,
+            "branchAtMost24": 1,
+            "branchMedian": 26.398426800537006,
+            "branchP95": 41.61191597967208,
+            "generationMedianMs": 6139.7003,
+            "generationP95Ms": 15484.5388,
+            "timeouts": 0
+          },
+          "after": {
+            "count": 6,
+            "valid": 5,
+            "branchAtMost24": 1,
+            "branchMedian": 26.398426800537006,
+            "branchP95": 41.61191597967208,
+            "generationMedianMs": 7077.0297,
+            "generationP95Ms": 16186.407000000001,
+            "timeouts": 0
+          }
+        }
+      ]
+    }
+  ]
+}
