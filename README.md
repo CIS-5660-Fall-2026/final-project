@@ -1,117 +1,92 @@
-# Final Project!
+# Paperworld: A Procedural Origami Landscape
 
-This is it! The culmination of your procedural graphics experience this semester. For your final project, we'd like to give you the time and space to explore a topic of your choosing. You may choose any topic you please, so long as you vet the topic and scope with an instructor or TA. We've provided some suggestions below. The scope of your project should be roughly 1.5 homework assignments). To help structure your time, we're breaking down the project into 4 milestones:
+**CIS 5660 Final Project**  
+**Ximing Luo**
 
-## Project planning: Design Doc (due 11/4)
-Before submitting your first milestone, _you must get your project idea and scope approved by Rachel, Adam or a TA._
+Paperworld is an interactive origami pond built with Three.js and GLSL. The flowers unfold when the camera gets close to them. All of the geometry is made in code, so there are no imported models.
 
-### Design Doc
-Start off by forking this repository. In your README, write a design doc to outline your project goals and implementation plan. It must include the following sections:
+[Live demo](https://ximingluo.com/final-project/) | [Design doc](docs/design_doc.md) | [Milestones](docs/milestones.md)
 
-#### Introduction
-- What motivates your project?
+![A paper crane flying over the pond at golden hour](assets/final_crane.gif)
 
-#### Goal
-- What do you intend to achieve with this project?
+Run it with `npm install` and then `npm run dev`.
 
-#### Inspiration/reference:
-- You must have some form of reference material for your final project. Your reference may be a research paper, a blog post, some artwork, a video, another class at Penn, etc.  
-- Include in your design doc links to and images of your reference material.
+Drag to look around, scroll to zoom, and hold W A S D or the arrow keys to glide over the water. With the fly box on, A and D turn the crane and W and S climb and dive.
 
-#### Specification:
-- Outline the main features of your project.
+## Final Results
 
-#### Techniques:
-- What are the main technical/algorithmic tools you’ll be using? Give an overview, citing specific papers/articles.
+![The pond at golden hour with the controls panel](assets/final_app.jpg)
 
-#### Design:
-- How will your program fit together? Make a simple free-body diagram illustrating the pieces.
+Every model in the scene is a list of points joined into triangles. One helper function turns that list into a paper sheet and marks the fold edges and the cut edges so the shader can draw them.
 
-#### Timeline:
-- Create a week-by-week set of milestones for each person in your group. Make sure you explicitly outline what each group member's duties will be.
+### Flowers
 
-Submit your Design doc as usual via pull request against this repository.
-## Milestone 1: Implementation part 1 (due 11/11)
-Begin implementing your engine! Don't worry too much about polish or parameter tuning -- this week is about getting together the bulk of your generator implemented. By the end of the week, even if your visuals are crude, the majority of your generator's functionality should be done.
+Each flower starts flat as a Yoshimura bloom pattern, which is a center polygon with a wedge of split rhombi on each side. A bar and hinge solver folds the pattern in 24 steps and saves every pose. The fold slider blends between the saved poses. Flowers stay closed when the camera is far away and unfold as it gets close.
 
-Put all your code in your forked repository.
+![The camera moving toward a closed flower that unfolds as it gets near](assets/final_approach.gif)
 
-Submission: Add a new section to your README titled: Milestone #1, which should include
-- written description of progress on your project goals. If you haven't hit all your goals, what's giving you trouble?
-- Examples of your generators output so far
-We'll check your repository for updates. No need to create a new pull request.
-## Milestone 2: Implementation part 2 (due 11/23)
-We're over halfway there! This week should be about fixing bugs and extending the core of your generator. Make sure by the end of this week _your generator works and is feature complete._ Any core engine features that don't make it in this week should be cut! Don't worry if you haven't managed to exactly hit your goals. We're more interested in seeing proof of your development effort than knowing your planned everything perfectly. 
+Fold slider at 0, 0.5, and 1.
 
-Put all your code in your forked repository.
+![A flower as a flat sheet, half folded, and closed](assets/final_fold.jpg)
 
-Submission: Add a new section to your README titled: Milestone #3, which should include
-- written description of progress on your project goals. If you haven't hit all your goals, what did you have to cut and why? 
-- Detailed output from your generator, images, video, etc.
-We'll check your repository for updates. No need to create a new pull request.
+### Water
 
-Come to class on the due date with a WORKING COPY of your project. We'll be spending time in class critiquing and reviewing your work so far.
+An open flower has ripples around it. The ripples are 8 polygon rings with one side per petal, and every other ring is raised to make pleats. The koi leave the same kind of rings behind them.
 
-## Final submission (due 11/30)
-Time to polish! Spen this last week of your project using your generator to produce beautiful output. Add textures, tune parameters, play with colors, play with camera animation. Take the feedback from class critques and use it to take your project to the next level.
+![The camera gliding across the pond while flowers open](assets/final_glide.gif)
 
-Submission:
-- Push all your code / files to your repository
-- Come to class ready to present your finished project
-- Update your README with two sections 
-  - final results with images and a live demo if possible
-  - post mortem: how did your project go overall? Did you accomplish your goals? Did you have to pivot?
+### Lily pads, koi, and the shore
 
-## Topic Suggestions
+A lily pad is a fan of 10 segments with a gap for the notch. A koi is only 12 points. It has a body folded along the spine, two fins, and a tail that swings. Rocks are domes with 6 sides, and the seed shifts every point. Trees are stacks of pleated cones and reeds are blades folded down the middle.
 
-### Create a generator in Houdini
+![Folded trees on the hills and reeds at the edge of the water](assets/final_shore.jpg)
 
-### A CLASSIC 4K DEMO
-- In the spirit of the demo scene, create an animation that fits into a 4k executable that runs in real-time. Feel free to take inspiration from the many existing demos. Focus on efficiency and elegance in your implementation.
-- Example: 
-  - [cdak by Quite & orange](https://www.youtube.com/watch?v=RCh3Q08HMfs&list=PLA5E2FF8E143DA58C)
+### Crane
 
-### A RE-IMPLEMENTATION
-- Take an academic paper or other pre-existing project and implement it, or a portion of it.
-- Examples:
-  - [2D Wavefunction Collapse Pokémon Town](https://gurtd.github.io/566-final-project/)
-  - [3D Wavefunction Collapse Dungeon Generator](https://github.com/whaoran0718/3dDungeonGeneration)
-  - [Reaction Diffusion](https://github.com/charlesliwang/Reaction-Diffusion)
-  - [WebGL Erosion](https://github.com/LanLou123/Webgl-Erosion)
-  - [Particle Waterfall](https://github.com/chloele33/particle-waterfall)
-  - [Voxelized Bread](https://github.com/ChiantiYZY/566-final)
+The crane is based on the traditional crane crease pattern. Its 17 points are measured from that pattern, using the side of the paper as 1. The middle of the sheet becomes the peak on its back. Each wing is a kite that hinges on one side of the peak, and the neck and tail are folded blades that meet underneath. Turning on the fly box lets you fly it.
 
-### A FORGERY
-Taking inspiration from a particular natural phenomenon or distinctive set of visuals, implement a detailed, procedural recreation of that aesthetic. This includes modeling, texturing and object placement within your scene. Does not need to be real-time. Focus on detail and visual accuracy in your implementation.
-- Examples:
-  - [The Shrines](https://github.com/byumjin/The-Shrines)
-  - [Watercolor Shader](https://github.com/gracelgilbert/watercolor-stylization)
-  - [Sunset Beach](https://github.com/HanmingZhang/homework-final)
-  - [Sky Whales](https://github.com/WanruZhao/CIS566FinalProject)
-  - [Snail](https://www.shadertoy.com/view/ld3Gz2)
-  - [Journey](https://www.shadertoy.com/view/ldlcRf)
-  - [Big Hero 6 Wormhole](https://2.bp.blogspot.com/-R-6AN2cWjwg/VTyIzIQSQfI/AAAAAAAABLA/GC0yzzz4wHw/s1600/big-hero-6-disneyscreencaps.com-10092.jpg)
+![The paper crane from the side, front, and top](assets/final_crane.jpg)
 
-### A GAME LEVEL
-- Like generations of game makers before us, create a game which generates an navigable environment (eg. a roguelike dungeon, platforms) and some sort of goal or conflict (eg. enemy agents to avoid or items to collect). Aim to create an experience that will challenge players and vary noticeably in different playthroughs, whether that means procedural dungeon generation, careful resource management or an interesting AI model. Focus on designing a system that is capable of generating complex challenges and goals.
-- Examples:
-  - [Rhythm-based Mario Platformer](https://github.com/sgalban/platformer-gen-2D)
-  - [Pokémon Ice Puzzle Generator](https://github.com/jwang5675/Ice-Puzzle-Generator)
-  - [Abstract Exploratory Game](https://github.com/MauKMu/procedural-final-project)
-  - [Tiny Wings](https://github.com/irovira/TinyWings)
-  - Spore
-  - Dwarf Fortress
-  - Minecraft
-  - Rogue
+### Sky
 
-### AN ANIMATED ENVIRONMENT / MUSIC VISUALIZER
-- Create an environment full of interactive procedural animation. The goal of this project is to create an environment that feels responsive and alive. Whether or not animations are musically-driven, sound should be an important component. Focus on user interactions, motion design and experimental interfaces.
-- Examples:
-  - [The Darkside](https://github.com/morganherrmann/thedarkside)
-  - [Music Visualizer](https://yuruwang.github.io/MusicVisualizer/)
-  - [Abstract Mesh Animation](https://github.com/mgriley/cis566_finalproj)
-  - [Panoramical](https://www.youtube.com/watch?v=gBTTMNFXHTk)
-  - [Bound](https://www.youtube.com/watch?v=aE37l6RvF-c)
+The sun is a pleated disc with 16 rays and the moon is a crescent with a ridge down the middle. The clouds are rows of the same domes as the rocks. Each of them has a dark copy behind it as a shadow. The sun and moon cross the sky on their own, and the flowers close at night.
 
-### YOUR OWN PROPOSAL
-- You are of course welcome to propose your own topic . Regardless of what you choose, you and your team must research your topic and relevant techniques and come up with a detailed plan of execution. You will meet with some subset of the procedural staff before starting implementation for approval.
+![The sun setting, the flowers closing under the moon, and the sun rising again](assets/final_day.gif)
+
+Dawn, noon, golden hour, dusk, and night.
+
+![The same view at five times of day](assets/final_time.jpg)
+
+A cloud passing in front of the sun and the moon.
+
+![A cloud passing in front of the folded sun and the folded moon](assets/final_sky.jpg)
+
+### Paper shader
+
+The shader lights each flat face and lets some light through from the back, so petals glow when the sun is behind them. It also adds grain, dark fold lines, and light cut edges. Paper weight at 0 and 1.
+
+![The same flower as thin glowing paper and as thick dark paper](assets/final_paper.jpg)
+
+Tilt shift at 0 and 1.
+
+![The same view sharp and with the top and bottom blurred](assets/final_tilt.jpg)
+
+### Seeds
+
+The seed places everything in the pond.
+
+![Three ponds from three seeds](assets/final_seeds.jpg)
+
+## Post Mortem
+
+Overall the project went well and I met the main goals from my proposal. I wanted a fully procedural paper world where origami flowers unfold as the camera gets close. The flowers are built from a crease pattern and open when the camera or the crane comes near, seeds and sliders give different ponds, and the paper shader shows fold lines, grain, and light through thin sheets. I also got to most of my stretch goals, which were the day and night cycle, the paper sky, the trees, and the tilt shift.
+
+Initially the plan was to fold each flower by turning its faces around the fold lines, but the bloom pattern does not fold like that, so the flowers use a small folding solver based on Origami Simulator. I was trying to avoid a solver, but it ended up being my favorite part because the flowers fold the way real paper does. The second pivot was the ground. My first version had mountains made of paper ridges, and after feedback on Milestone 1 I turned the ground into a pond. The pond gave me a reason to add ripples, koi, and lily pads, so I think the scene is better for it.
+
+The hardest model was the crane. It looked wrong until I went back to the traditional crease pattern and measured the points from it. It is still modeled by hand, and folding it with the same solver as the flowers would be the next step.
+
+## References
+
+* [Bloom Patterns](https://doi.org/10.1098/rspa.2025.0299) (Wang, Lang, Howell 2025): flower crease patterns
+* [Origami Simulator](https://erikdemaine.org/papers/OrigamiSimulator_Origami7/) (Ghassaei, Demaine, Gershenfeld 2018): the folding solver and the [traditional crane crease pattern](https://github.com/amandaghassaei/OrigamiSimulator/blob/main/assets/Origami/traditionalCrane.svg)
+* [Real Time Approximations to Subsurface Scattering](https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-16-real-time-approximations-subsurface-scattering) (GPU Gems 2004): light through thin paper
