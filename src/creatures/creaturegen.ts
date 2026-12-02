@@ -30,44 +30,117 @@ import {
 } from './traits';
 
 const FACING_WIDTH_RATIO = 1.78;
+const TILT_RADIANS = (40 * Math.PI) / 180;
+const RANDOM_LEG_STEP_RAD = (10 * Math.PI) / 180;
+
 export class CreatureGenerator {
   constructor(private engine: Engine) {}
 
-  create(startPos: Vec2) {
+  create(
+    startPos: Vec2,
+    bodyTraits: Partial<BodyTraits> = {},
+    legTraits: Partial<LegTraits> = {},
+  ) {
     const creature = this.engine.addCreature(new Creature(this.engine));
-    const segs = this.createChain(creature, { x: -1, y: 0 }, 1, null, startPos);
-    this.createChain(creature, { x: 0, y: -1 }, 0.4, segs[2]);
-    this.createChain(creature, { x: 0, y: -1 }, 0.4, segs[5]);
+    const resolvedBody = resolveBodyTraits(bodyTraits);
+    const resolvedLeg = resolveLegTraits(legTraits);
+
+    const bodySegs = this.createBody(creature, startPos, resolvedBody);
+    const attachments = legAttachments(bodySegs, resolvedBody.legDown);
+    const lowestBodyY = Math.min(...bodySegs.map((s) => s.rigidBody.translation().y));
+    const baseGroundDist = samplePositive(resolvedLeg.groundDistance, 0.5);
+
+    for (const { seg, dir } of attachments) {
+      const extraDrop = Math.max(0, seg.rigidBody.translation().y - lowestBodyY);
+      this.createLeg(creature, seg, dir, resolvedLeg, baseGroundDist + extraDrop, baseGroundDist);
+    }
 
     return creature;
+  }
+
+  createBody(
+    creature: Creature,
+    startPos: Vec2,
+    traits: Partial<BodyTraits> = {},
+  ): Segment[] {
+    const resolved = resolveBodyTraits(traits);
+    const tiltAngle =
+      resolved.angle === 'flat'
+        ? 0
+        : resolved.angle === 'tilted'
+          ? TILT_RADIANS
+          : sampleVariable(resolved.angle);
+    const direction = { x: -Math.cos(tiltAngle), y: -Math.sin(tiltAngle) };
+
+    const chainTraits = bodyToChainTraits(resolved, tiltAngle);
+    return this.createChain(creature, direction, chainTraits, null, startPos);
+  }
+
+  createLeg(
+    creature: Creature,
+    prev: Segment,
+    direction: Vec2 = { x: 0, y: -1 },
+    traits: Partial<LegTraits> = {},
+    groundDistanceOverride?: number,
+    baseDistanceForSize?: number,
+  ): Segment[] {
+    const resolved = resolveLegTraits(traits);
+    const chainTraits = legToChainTraits(resolved, groundDistanceOverride, baseDistanceForSize);
+    return this.createChain(creature, direction, chainTraits, prev);
+  }
+
+  createNeck(
+    creature: Creature,
+    prev: Segment,
+    direction: Vec2 = { x: 0.5, y: 0.866 },
+    traits: Partial<NeckTraits> = {},
+  ): Segment[] {
+    const chainTraits = neckToChainTraits(traits);
+    return this.createChain(creature, direction, chainTraits, prev);
   }
 
   createChain(
     creature: Creature,
     direction: Vec2,
-    scale: number = 1,
+    traits: Partial<ChainTraits> = {},
     prev: Segment | null = null,
     startPos = { x: 0, y: 0 },
   ): Segment[] {
     const segmentsCreated: Segment[] = [];
-    const N = 8 * scale;
-    const spacing = 0.8;
-    const paletteStart = 0x4ecdc4;
-    const paletteEnd = 0x10330e;
+    const spacing = traits.spacing ?? 0.8;
+    const bodypart = traits.bodypart ?? 'body';
+    const paletteStart = traits.paletteStart ?? 0x4ecdc4;
+    const paletteEnd = traits.paletteEnd ?? 0x10330e;
+    const baseAngle = Math.atan2(direction.y, direction.x);
 
-    const shapeFuncs = [genRock, genElipse, genRectangle, genCircle];
-    const chfunc = shapeFuncs[Math.floor(Math.random() * shapeFuncs.length)];
-    for (let i = 0; i < N; i++) {
-      const shape: ColliderShape = scaleShape(chfunc(), 0.5 + 0.5 * scale);
-      const pos = prev ? nextPosition(prev, shape, spacing, direction) : startPos;
+    const isDistanceDriven = traits.groundDistance !== undefined;
+    const targetDist = isDistanceDriven ? samplePositive(traits.groundDistance!, 0.2) : 0;
+    const N = isDistanceDriven
+      ? 20
+      : Math.max(1, Math.round(samplePositive(traits.segAmount ?? 8, 1)));
+    let remaining = targetDist;
+    let traveled = 0;
+
+    for (let i = 0; i < N && (!isDistanceDriven || i === 0 || remaining > 0); i++) {
+      const u = isDistanceDriven ? clamp(traveled / targetDist, 0, 1) : N > 1 ? i / (N - 1) : 0;
+      const shape = buildChainShape(traits, u);
+      const uAngle = isDistanceDriven
+        ? clamp((traveled + boundingRadius(shape) * spacing) / targetDist, 0, 1)
+        : u;
+      const stepAngle =
+        baseAngle + (traits.angleCurve ? sampleVariable(traits.angleCurve(uAngle)) : 0);
+      const stepDir = { x: Math.cos(stepAngle), y: Math.sin(stepAngle) };
+      const pos = prev ? nextPosition(prev, shape, spacing, stepDir) : startPos;
 
       const seg = this.engine.add(
         new Segment(this.engine, {
           x: pos.x,
           y: pos.y,
-          shape: shape,
-          color: gradientRGB(i / (N - 1), paletteStart, paletteEnd),
+          shape,
+          rotation: !prev && traits.initialRotation !== undefined ? traits.initialRotation : 0,
+          color: gradientRGB(u, paletteStart, paletteEnd),
           density: 1,
+          bodypart,
         }),
       );
 
@@ -78,11 +151,80 @@ export class CreatureGenerator {
       }
       creature.addSegment(seg);
       segmentsCreated.push(seg);
+
+      if (isDistanceDriven) {
+        const stepDist =
+          i === 0
+            ? supportExtent(seg, stepDir) * 2 * spacing
+            : Math.hypot(
+                seg.rigidBody.translation().x - prev!.rigidBody.translation().x,
+                seg.rigidBody.translation().y - prev!.rigidBody.translation().y,
+              );
+        traveled += stepDist;
+        remaining -= stepDist;
+      }
+
       prev = seg;
     }
+
     return segmentsCreated;
   }
 }
+
+function pickOne<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function toCurve(v: number | curve | undefined, fallback: curve): curve {
+  if (v === undefined) return fallback;
+  return typeof v === 'function' ? v : () => v;
+}
+
+function resolveBodyTraits(traits: Partial<BodyTraits> = {}): BodyTraits {
+  const size = traits.size ?? pickOne(['small', 'big', 'long'] as const);
+  const defaultThickness = size === 'long' ? uniform(0.4, 0.75) : uniform(0.45, 0.95);
+  return {
+    angle: traits.angle ?? pickOne(['flat', 'tilted'] as const),
+    legCount: traits.legCount ?? 2,
+    legDown: traits.legDown ?? pickOne(['even', 'wide', 'out', 'close', 'random'] as const),
+    size,
+    segSize: traits.segSize,
+    segAmount: traits.segAmount,
+    segments: {
+      roundness: uniform(0.25, 0.95),
+      grunge: uniform(0.05, 0.3),
+      symmetry: uniform(0.55, 0.95),
+      warp: uniform(0, 0.25),
+      thickness: defaultThickness,
+      ...traits.segments,
+    },
+  };
+}
+
+function bodyToChainTraits(traits: BodyTraits, tiltAngle: number): ChainTraits {
+  let segAmount = traits.segAmount;
+  let segSize: curve;
+
+  if (traits.size === 'small') {
+    segAmount ??= 1;
+    segSize = toCurve(traits.segSize, () => uniform(0.95, 1.35));
+  } else if (traits.size === 'big') {
+    segAmount ??= pick(1, 2);
+    segSize = toCurve(traits.segSize, () => uniform(1.75, 2.45));
+  } else {
+    segAmount ??= uniform(5, 9);
+    segSize = toCurve(traits.segSize, (u) => 0.65 + 0.25 * Math.sin(u * Math.PI));
+  }
+
+  return {
+    segments: traits.segments,
+    segSize,
+    segAmount,
+    bodypart: 'body',
+    initialRotation: tiltAngle,
+  };
+}
+
 function resolveLegTraits(traits: Partial<LegTraits> = {}): LegTraits {
   return {
     thickness: traits.thickness ?? pickOne(['random', 'regular', 'skinny', 'tapered'] as const),
@@ -173,6 +315,60 @@ function buildLegAngleCurve(placementCurve: LegTraits['placementCurve']): curve 
   }
 }
 
+function neckToChainTraits(traits: Partial<NeckTraits> = {}): ChainTraits {
+  const thicknessMode = traits.thickness ?? 'tapered';
+  const placement = traits.placementCurve ?? 'straight';
+
+  let thicknessCurve: curve;
+  switch (thicknessMode) {
+    case 'skinny':
+      thicknessCurve = () => uniform(0.15, 0.3);
+      break;
+    case 'tapered':
+      thicknessCurve = (u) => 0.55 - 0.3 * u;
+      break;
+    case 'random':
+      thicknessCurve = () => uniform(0.2, 0.8);
+      break;
+    case 'regular':
+    default:
+      thicknessCurve = () => traits.segments?.thickness ?? uniform(0.35, 0.55);
+      break;
+  }
+
+  let angleCurve: curve;
+  if (placement === 'round') {
+    const span = sampleVariable(uniform(0.4, 0.8));
+    angleCurve = (u) => (u - 0.5) * span;
+  } else if (placement === 's') {
+    angleCurve = (u) => Math.sin(u * Math.PI * 2) * 0.4;
+  } else if (placement === 'random') {
+    let acc = 0;
+    angleCurve = () => {
+      acc += (Math.random() * 2 - 1) * RANDOM_LEG_STEP_RAD;
+      return acc;
+    };
+  } else {
+    angleCurve = () => traits.angle ?? 0;
+  }
+
+  return {
+    segments: {
+      roundness: uniform(0.25, 0.85),
+      grunge: uniform(0.05, 0.25),
+      symmetry: uniform(0.6, 0.95),
+      warp: uniform(0, 0.2),
+      ...traits.segments,
+    },
+    segSize: traits.segSize ?? ((u) => 0.7 - 0.2 * u),
+    segAmount: traits.segAmount ?? pick(2, 3, 4),
+    thicknessCurve,
+    angleCurve,
+    groundDistance: traits.length,
+    bodypart: 'neck',
+  };
+}
+
 function legAttachments(
   bodySegs: Segment[],
   legDown: BodyTraits['legDown'],
@@ -238,6 +434,21 @@ function legAttachments(
     }
   }
 }
+
+function buildChainShape(traits: Partial<ChainTraits>, u: number): ColliderShape {
+  const base = traits.segments ?? {};
+  const sizeMult = traits.segSize ? samplePositive(traits.segSize(u), 0.05) : 1;
+  const baseSize = base.size !== undefined ? samplePositive(base.size, 0.05) : 1;
+  const segTraits: Partial<SegmentTraits> = {
+    ...base,
+    size: baseSize * sizeMult,
+  };
+  if (traits.thicknessCurve) {
+    segTraits.thickness = sampleUnit(traits.thicknessCurve(u));
+  }
+  return genSegment(segTraits);
+}
+
 function supportExtent(seg: Segment, dir: Vec2): number {
   const d = normalize(dir);
   const pos = seg.rigidBody.translation();
@@ -314,7 +525,6 @@ function connectAdjacent(engine: Engine, a: Segment, b: Segment, spacing = 1) {
   const pA = worldSupportPoint(a, dir);
   const pB = worldSupportPoint(b, { x: -dir.x, y: -dir.y });
 
-  // Optionally inset the anchors toward their respective centers.
   const worldA = {
     x: posA.x + (pA.x - posA.x) * spacing,
     y: posA.y + (pA.y - posA.y) * spacing,
@@ -326,72 +536,6 @@ function connectAdjacent(engine: Engine, a: Segment, b: Segment, spacing = 1) {
   };
 
   linkSegments(engine, a, b, worldA, worldB);
-}
-
-// COLOR
-function gradient(u: number, start: number, end: number): number {
-  const toHSL = (color: number): [number, number, number] => {
-    const r = ((color >> 16) & 0xff) / 255;
-    const g = ((color >> 8) & 0xff) / 255;
-    const b = (color & 0xff) / 255;
-
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const delta = max - min;
-
-    let h = 0;
-    const l = (max + min) / 2;
-    let s = 0;
-
-    if (delta !== 0) {
-      s = delta / (1 - Math.abs(2 * l - 1));
-
-      switch (max) {
-        case r:
-          h = 60 * (((g - b) / delta) % 6);
-          break;
-        case g:
-          h = 60 * ((b - r) / delta + 2);
-          break;
-        case b:
-          h = 60 * ((r - g) / delta + 4);
-          break;
-      }
-    }
-
-    return [(h + 360) % 360, s, l];
-  };
-
-  const a = toHSL(start);
-  const b = toHSL(end);
-
-  // Shortest path around the hue circle
-  let dh = ((b[0] - a[0] + 540) % 360) - 180;
-
-  const h = (a[0] + dh * u + 360) % 360;
-  const s = a[1] + (b[1] - a[1]) * u;
-  const l = a[2] + (b[2] - a[2]) * u;
-
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-
-  let r = 0,
-    g = 0,
-    bl = 0;
-
-  if (h < 60) [r, g, bl] = [c, x, 0];
-  else if (h < 120) [r, g, bl] = [x, c, 0];
-  else if (h < 180) [r, g, bl] = [0, c, x];
-  else if (h < 240) [r, g, bl] = [0, x, c];
-  else if (h < 300) [r, g, bl] = [x, 0, c];
-  else [r, g, bl] = [c, 0, x];
-
-  return (
-    (Math.round((r + m) * 255) << 16) |
-    (Math.round((g + m) * 255) << 8) |
-    Math.round((bl + m) * 255)
-  );
 }
 
 function gradientRGB(t: number, start: number, end: number): number {
