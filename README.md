@@ -85,8 +85,24 @@ so the user can alter the volume properties in real-time.
 
 ## Final Results
 
-todo
+Adding a per-froxel ray march towards the sun in the in-scattering lighting pass added significant detail to the volumes via self-shadowing.
+I also refined the GUI to give users better control over how light sources interact with the volumes in the scene.
 
- ## Retrospective
+<img width="2557" height="1390" alt="PEAK_CLOUDS" src="https://github.com/user-attachments/assets/0438a854-d861-4aed-919f-9c3bb6c63607" />
 
- todo
+<img width="1997" height="1352" alt="cloudyFog" src="https://github.com/user-attachments/assets/9b07979c-c83a-4ba5-9a92-d3bcf4afddc2" />
+
+<img width="1842" height="1300" alt="smokey" src="https://github.com/user-attachments/assets/e695f493-1f2a-4c89-a551-7087ec48aad1" />
+
+<img width="315" height="1031" alt="froxelGUI" src="https://github.com/user-attachments/assets/a86f5018-dc2e-455f-9461-7ecced252109" />
+
+
+## Retrospective
+
+### Challenges
+- Parameter tuning to get good results was tricky due to certain parameters interacting with each other (for example, every time you change the starting noise frequency the density min/max values used for a smooth step must be re-tuned to fit the noise values at that frequency)
+- Handling edge cases in the sun ray march was particularly tricky. I initially forgot to handle the case where the ray march exited the frustum/screen, which ended up causing inaccurate calculations and artifacts.
+
+### Future Improvements
+- I would love to add a shadow map for the sun directional light, which would improve the visuals of both the scene geometry and the volumetric lighting (shadows would enable god rays)
+- The point lights in the scene leave noticeable trails as they move due to the temporal integration used to hide visual artifacts along Z-slice boundaries. It would be nice to tune the temporal integration approach to limit those streaks.
