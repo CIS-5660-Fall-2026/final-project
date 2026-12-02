@@ -59,7 +59,9 @@ export function weighted(
 ): Variable {
   return {
     kind: 'weighted',
-    choices: choices.map((c) => (Array.isArray(c) ? { weight: c[0], value: c[1] } : (c as { weight: number; value: Variable }))),
+    choices: choices.map((c) =>
+      Array.isArray(c) ? { weight: c[0], value: c[1] } : (c as { weight: number; value: Variable }),
+    ),
   };
 }
 

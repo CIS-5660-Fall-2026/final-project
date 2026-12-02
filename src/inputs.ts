@@ -156,46 +156,75 @@ export class CameraControl implements UiTicks {
   private origin: Vector3;
   position: Vector3 = new Vector3();
   readonly VIEW_HEIGHT = 10;
-  constructor(private engine: Engine) {}
+
+  // Zoom: >1 zooms in, <1 zooms out
+  zoom = 1;
+  private targetZoom = 1;
+  readonly MIN_ZOOM = 0.25;
+  readonly MAX_ZOOM = 6;
+  readonly ZOOM_SENSITIVITY = 0.001;
+  readonly ZOOM_SMOOTHING = 12;
+
+  constructor(private engine: Engine) {
+    this.engine.canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault(); // stop page scroll
+        this.targetZoom *= Math.exp(-e.deltaY * this.ZOOM_SENSITIVITY);
+        this.targetZoom = Math.min(this.MAX_ZOOM, Math.max(this.MIN_ZOOM, this.targetZoom));
+      },
+      { passive: false },
+    );
+  }
 
   projectCamera() {
     const aspect = window.innerWidth / window.innerHeight;
-    this.engine.camera.left = (-this.VIEW_HEIGHT * aspect) / 2 + this.position.x;
-    this.engine.camera.right = (this.VIEW_HEIGHT * aspect) / 2 + this.position.x;
-    this.engine.camera.top = this.VIEW_HEIGHT / 2 + this.position.y;
-    this.engine.camera.bottom = -this.VIEW_HEIGHT / 2 + this.position.y;
+    const viewHeight = this.VIEW_HEIGHT / this.zoom;
+    this.engine.camera.left = (-viewHeight * aspect) / 2 + this.position.x;
+    this.engine.camera.right = (viewHeight * aspect) / 2 + this.position.x;
+    this.engine.camera.top = viewHeight / 2 + this.position.y;
+    this.engine.camera.bottom = -viewHeight / 2 + this.position.y;
     this.engine.camera.updateProjectionMatrix();
+
+    // Keep the world-space mouse correct while zooming/panning without mouse movement
+    this.engine.inputs
+      .mouseWorld()
+      .copy(this.engine.inputs.mouseScreen())
+      .unproject(this.engine.camera);
   }
 
-  update(dt: number) {
-    const mscrn = this.engine.inputs.mouseScreen();
+  // 0 = pan reach stays constant in world units (recommended)
+  // 1 = reach shrinks with zoom (the old, broken behavior)
+  readonly PAN_ZOOM_INFLUENCE = 0;
 
+  update(dt: number) {
+    // Smooth zoom (exponential, frame-rate independent)
+    this.zoom += (this.targetZoom - this.zoom) * (1 - Math.exp(-this.ZOOM_SMOOTHING * dt));
+
+    // Pan reach: independent of zoom by default
+    const panHeight = this.VIEW_HEIGHT / Math.pow(this.zoom, this.PAN_ZOOM_INFLUENCE);
+
+    const mscrn = this.engine.inputs.mouseScreen();
     const aspect = window.innerWidth / window.innerHeight;
 
     const mx = mscrn.x;
     const my = mscrn.y;
 
-    // Dead zone + nonlinear response
     const influence = (v: number) => {
       const a = Math.max(0, (Math.abs(v) - 0.55) / 0.75);
       return Math.sign(v) * a * a;
     };
 
     let target = new Vector3(
-      influence(mx) * this.VIEW_HEIGHT * aspect * 0.5,
-      influence(my) * this.VIEW_HEIGHT * 0.5,
+      influence(mx) * panHeight * aspect * 0.5,
+      influence(my) * panHeight * 0.5,
       0,
     );
 
-    // Stronger movement near origin
     let originFactor = 1 / (1 + this.position.length() * 0.05);
-    if(this.engine.inputs.down('v')){
-      originFactor = 1
-      target = new Vector3(
-      mx * this.VIEW_HEIGHT * aspect * 0.5,
-      my * this.VIEW_HEIGHT * 0.5,
-      0,
-    );
+    if (this.engine.inputs.down('v')) {
+      originFactor = 1;
+      target = new Vector3(mx * panHeight * aspect * 0.5, my * panHeight * 0.5, 0);
     }
 
     const speed = 1.5 * originFactor;

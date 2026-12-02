@@ -58,7 +58,7 @@ export class DragSystem implements Ticks {
       const body = collider.parent();
       if (body && body.bodyType() === RAPIER.RigidBodyType.Dynamic) {
         this.dragged = body;
-        this.dragLocalPos = worldToLocal(body, {x: x, y: y});
+        this.dragLocalPos = worldToLocal(body, { x: x, y: y });
         return false; // stop enumeration
       }
       return true; // keep searching
@@ -92,7 +92,11 @@ export class DragSystem implements Ticks {
     const fx = this.stiffness * (mx - pos.x) - this.damping * vel.x;
     const fy = this.stiffness * (my - pos.y) - this.damping * vel.y;
 
-    this.dragged.applyImpulseAtPoint({ x: fx * mass * dt, y: fy * mass * dt }, localToWorld(this.dragged, this.dragLocalPos), true);
+    this.dragged.applyImpulseAtPoint(
+      { x: fx * mass * dt, y: fy * mass * dt },
+      localToWorld(this.dragged, this.dragLocalPos),
+      true,
+    );
     if (this.engine.inputs.down('q')) {
       this.dragged.applyTorqueImpulse(this.torque * mass * dt, true);
     }

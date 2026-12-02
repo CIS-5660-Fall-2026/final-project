@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { Entity, flat } from './entity';
 import type { Engine } from './engine';
 import { Layer, groups } from './physics';
-import terrainfrag from './shaders/terrain-frag.glsl?raw'
+import terrainfrag from './shaders/terrain-frag.glsl?raw';
 
 export class Terrain extends Entity {
   constructor(

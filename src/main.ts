@@ -34,9 +34,7 @@ class ExampleLevel implements UiTicks, Ticks {
     bg.frustumCulled = false;
     engine.scene.add(bg);
 
-    engine.add(
-      new Terrain(engine, 0, -4, 40, (x) => 0 + 0.3*(Math.abs(x-6)+x-6)),
-    );
+    engine.add(new Terrain(engine, 0, -4, 40, (x) => 0 + 0.3 * (Math.abs(x - 6) + x - 6)));
 
     engine.add(new Ground(engine, { shape: genRock(), x: -12, y: 1 }));
 

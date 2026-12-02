@@ -4,7 +4,14 @@ import { ColliderShape } from '../entity';
 import { linkSegments } from '../link';
 import { length, normalize, Vec2 } from '../physics';
 import { Segment } from '../segment';
-import { genCircle, genElipse, genRectangle, genRock, genWeird, scaleShape } from '../systems/limbgen';
+import {
+  genCircle,
+  genElipse,
+  genRectangle,
+  genRock,
+  genWeird,
+  scaleShape,
+} from '../systems/limbgen';
 import { boundingRadius, worldSupportPoint, worldThinnest, worldWidest } from './placement';
 
 const FACING_WIDTH_RATIO = 1.78;
@@ -36,7 +43,7 @@ export class CreatureGenerator {
     const shapeFuncs = [genRock, genElipse, genRectangle, genCircle];
     const chfunc = shapeFuncs[Math.floor(Math.random() * shapeFuncs.length)];
     for (let i = 0; i < N; i++) {
-      const shape: ColliderShape = scaleShape(chfunc(),0.5 + 0.5*scale);
+      const shape: ColliderShape = scaleShape(chfunc(), 0.5 + 0.5 * scale);
       const pos = prev ? nextPosition(prev, shape, spacing, direction) : startPos;
 
       const seg = this.engine.add(

@@ -1,9 +1,4 @@
-import {
-  Rng,
-  Variable,
-  samplePositive,
-  sampleUnit,
-} from './variable';
+import { Rng, Variable, samplePositive, sampleUnit } from './variable';
 
 export * from './variable';
 export type variable = Variable;

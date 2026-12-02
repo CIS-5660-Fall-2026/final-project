@@ -45,9 +45,9 @@ export const SEGMENT_PRESETS = {
     size: uniform(0.75, 1.35),
     thickness: normal(0.68, 0.16, 0.35, 1),
     roundness: uniform(0.2, 0.65),
-    grunge: uniform(0.45, 0.85),
-    symmetry: uniform(0.15, 0.6),
-    warp: odds(0.45, uniform(0.15, 0.55), 0),
+    grunge: uniform(0.0, 0.1),
+    symmetry: 0,
+    warp: uniform(0.0, 0.8),
   },
   pebble: {
     size: uniform(0.5, 1.0),
@@ -176,12 +176,7 @@ export function buildBaseContour(
 
   if (roundness < 0.45) {
     const cornerAlpha = Math.atan2(halfH, halfW);
-    const corners = [
-      cornerAlpha,
-      Math.PI - cornerAlpha,
-      Math.PI + cornerAlpha,
-      TAU - cornerAlpha,
-    ];
+    const corners = [cornerAlpha, Math.PI - cornerAlpha, Math.PI + cornerAlpha, TAU - cornerAlpha];
     const minSep = Math.min(0.05, (TAU / n) * 0.45);
     const filtered = angles.filter((a) =>
       corners.every((c) => Math.abs(wrapAngle(a - c)) > minSep),
@@ -261,7 +256,7 @@ export function applyWarp(
 
   const p1 = rng() * TAU;
   const p2 = rng() * TAU;
-  const amp = lerp(0.1, 0.28, Math.pow(w, 0.7));
+  const amp = lerp(0.08, 0.22, Math.pow(w, 0.75));
 
   const mLow = Math.max(1, Math.round(freqFloat * 0.5));
   const mHigh = mLow + 1;
@@ -365,6 +360,71 @@ export function applyGrunge(
   }
 
   return next;
+}
+
+/**
+ * Projects concave inward vertices toward the convex hull boundary.
+ * `maxConcavity = 0` produces a strictly convex contour; `1` leaves concavities untouched.
+ */
+export function enforceConvexity(profile: PolarPoint[], maxConcavity: number): PolarPoint[] {
+  const c = clamp(maxConcavity, 0, 1);
+  if (c >= 0.999 || profile.length < 3) return profile;
+
+  const pts: [number, number][] = profile.map(({ theta, r }) => [
+    r * Math.cos(theta),
+    r * Math.sin(theta),
+  ]);
+  const hull = convexHull2D(pts);
+  if (hull.length < 3) return profile;
+
+  return profile.map(({ theta, r }) => {
+    const dx = Math.cos(theta);
+    const dy = Math.sin(theta);
+    const rHull = rayConvexHullRadius(dx, dy, hull);
+    if (rHull <= r) return { theta, r };
+    return { theta, r: lerp(rHull, r, c) };
+  });
+}
+
+function convexHull2D(pts: [number, number][]): [number, number][] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) =>
+    (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
+  const lower: [number, number][] = [];
+  for (const pt of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pt) <= 0)
+      lower.pop();
+    lower.push(pt);
+  }
+  const upper: [number, number][] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const pt = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pt) <= 0)
+      upper.pop();
+    upper.push(pt);
+  }
+  lower.pop();
+  upper.pop();
+  return lower.concat(upper);
+}
+
+function rayConvexHullRadius(dx: number, dy: number, hull: [number, number][]): number {
+  let bestT = Infinity;
+  for (let i = 0; i < hull.length; i++) {
+    const [ax, ay] = hull[i];
+    const [bx, by] = hull[(i + 1) % hull.length];
+    const ex = bx - ax;
+    const ey = by - ay;
+    const denom = dx * ey - dy * ex;
+    if (Math.abs(denom) < 1e-9) continue;
+    const t = (ax * ey - ay * ex) / denom;
+    const u = (ax * dy - ay * dx) / denom;
+    if (t > 0 && u >= -1e-5 && u <= 1 + 1e-5 && t < bestT) {
+      bestT = t;
+    }
+  }
+  return Number.isFinite(bestT) ? bestT : 0;
 }
 
 /**
@@ -479,6 +539,11 @@ export function genSegmentWithTraits(
   profile = applySymmetryWarp(profile, resolved.symmetry, resolved.roundness, rng);
   profile = applyWarp(profile, resolved.warp, resolved.symmetry, rng);
   profile = applyGrunge(profile, resolved.grunge, resolved.symmetry, resolved.roundness, rng);
+
+  const extremeWarp = clamp((resolved.warp - 0.75) / 0.25, 0, 1);
+  const extremeGrunge = clamp((resolved.grunge - 0.75) / 0.25, 0, 1);
+  const maxConcavity = Math.pow(Math.max(extremeWarp, extremeGrunge), 1.5);
+  profile = enforceConvexity(profile, maxConcavity);
 
   const vertices = finalizePolygon(profile, resolved.size);
   return {
