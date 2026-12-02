@@ -41,7 +41,7 @@ export class Engine {
 
   // engine stuff
   private TP_RESET = { x: 0, y: 8 };
-  private KILL_FLOOR = -10;
+  private KILL_FLOOR = -17;
   private readonly clock = new THREE.Clock();
   private readonly entities = new Set<Entity>();
   readonly creatures = new Set<Creature>();
