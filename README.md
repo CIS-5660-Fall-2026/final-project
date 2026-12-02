@@ -1,5 +1,16 @@
 # Final Project!
 
+<p style="text-align: center;">
+    <img width=800" src="img/cover.png" />
+    <img width=800" src="img/cloud.png" />
+</p>
+
+<img width="250" src="img/blue.png" />
+<img width="250" src="img/orange.png" />
+<img width="250" src="img/green.png" />
+
+### Live Demo: https://anya0402.github.io/final-project/
+
 ## Design Doc
 ### Introduction / Goal
 I've been looking more into screen-space shaders and effects to make a scene look more stylized. I started research dithering as I really enjoyed the pixelated look that it gave an image. But instead of making a screen-space dithering shader, I thought it might be interesting to make the dithering effect in object space, similar to what the game Return of the Obra Dinn does. In addition, I wanted to learn more about volumetric raymarching, so I'd like to combine the two techniques into one project. The goal of this project is to create a 3D scene consisting of volumetric raymarched clouds that are dithered in object space.
@@ -42,3 +53,11 @@ I successfully implemented the object-space dithering shader on a 3D object. I o
 <img width="600" src="img/clouds2-m2.png" />
 
 I have implemented the object-space dithering shader on clouds, which are defined by noise-based functions. I used a simple fBM function to define the clouds, and I use volumetric raymarching to get information about the clouds within the shader. I use some more noise to define the density of the clouds, as well as the Beer-Lambert law for transmission through the cloud with tunable parameters such as extinction. The dithering logic itself is very similar to what I wrote for dithering a 3D mesh object. However, getting the surface point on the cloud required a little more work. I define a threshold for the surface, essentially making a smooth isosurface around the cloud shapes. Then, when I raymarch and hit the cloud, I refine the search to see if I hit this isosurface, and return that point as the object-space surface point. This ensures that the dithering effect stays stable even as the camera moves, since the same point is being used regardless of camera movement. The appearance of the clouds including the lighting is still calculated using volumetric methods and variables.
+
+## Milestone #3
+<img width="600" src="img/og-color.png" />
+
+The last milestone consisted of combining the mesh pass and the clouds pass into one, to create the final scene with the clouds and ship. This included also allowing for any glTF mesh loading into the WebGPU project. In addition to this, I added a GUI and controls exposed to the user to change various paramteres in the scene. This includes color of the clouds and mesh, dot sizes for the dither shader, and cloud paramteres such as extinction, coverage, and thickness.
+
+## Post Mortem
+Overall, this project went quite well. I was able to accomplish my goals of both creating the mesh dither shader itself, and then applying the shader to volumetric ray-marched clouds. I really enjoyed playing around with the colors and creating interesting shadings between different color palettes. In the future, I'd like to add edge detection to the scene to make it resemble Return of the Obra Dinn even closer. I'd also like to potentially make a more advanced cloud raymarcher, while still trying to keep in mind performance.
