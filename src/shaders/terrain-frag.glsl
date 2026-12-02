@@ -61,8 +61,13 @@ void main() {
     float surface = texture2D(uHeights, vec2(u, 0.5)).r;
     float depth = surface - vUv.y;
 
-    vec3 col = mix(uDirt, uDeep, smoothstep(0.0, 7.0, depth));
-    col = mix(uGrass, col, smoothstep(0.25, 0.25, depth));
+    vec3 voronoi = nearest_rng_point(vec3(vUv, 0.));
+
+    vec3 col = mix(uDirt, uDeep, smoothstep(0.0, 7.0, surface - voronoi.y));
+
+    voronoi = nearest_rng_point(vec3(3.2*vUv, 2.))/3.2;
+
+    col = mix(uGrass, col, step(0.45, surface - voronoi.y));
 
     gl_FragColor = vec4(col, 1.0);
 }
