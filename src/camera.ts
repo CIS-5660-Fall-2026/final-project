@@ -120,7 +120,8 @@ export class FlyCamera {
   }
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
+/** True for text fields, where key presses are typing, not camera controls. */
+export function isEditableTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLInputElement ||
     target instanceof HTMLTextAreaElement ||

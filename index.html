@@ -18,6 +18,11 @@
         color: #fff; background: #000c; font: 13px monospace; white-space: pre;
       }
       .benchmark-results:empty { display: none; }
+      /* Outside the canvas, so it never appears in the recorded video. */
+      .record-status {
+        position: fixed; left: 8px; top: 8px; padding: 6px 10px; border-radius: 4px;
+        color: #fff; background: #000c; font: 13px monospace;
+      }
       /* ?ui=0: clean frames for screenshots and recordings. */
       .hide-ui .frame-stats, .hide-ui .lil-gui { display: none; }
       .fatal-error {

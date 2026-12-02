@@ -40,13 +40,18 @@ const SHADOW_FAR_DISTANCE: f32 = 150.0;
 const SHADOW_SHARPNESS: f32 = 8.0;
 
 const SNOW_COLOR: vec3f = vec3f(0.85, 0.88, 0.92);
-const MOUNTAIN_ROCK_COLOR: vec3f = vec3f(0.09, 0.085, 0.08);
+// Gray granite, as in photos of snowy ranges; a near-black rock made the
+// exposed patches read as dark blotches on the snow.
+// 灰色花岗岩，和雪山照片里一样；接近黑色的岩石会让裸露处看起来像雪上的黑斑。
+const MOUNTAIN_ROCK_COLOR: vec3f = vec3f(0.2, 0.19, 0.18);
 const FOOTHILL_COLOR: vec3f = vec3f(0.2, 0.16, 0.11);
 // Snow stays on slopes whose normal is at least this close to vertical.
 const SNOW_MIN_NORMAL_Y: f32 = 0.35;
 const SNOW_FULL_NORMAL_Y: f32 = 0.55;
-const SNOW_BREAKUP_FREQUENCY: f32 = 0.12;
-const SNOW_BREAKUP_AMOUNT: f32 = 0.35;
+// Small, light breakup: rock shows mostly on the steep faces, not in round blobs.
+// 细小、轻微的破碎：岩石主要露在陡坡上，而不是一个个圆斑。
+const SNOW_BREAKUP_FREQUENCY: f32 = 0.35;
+const SNOW_BREAKUP_AMOUNT: f32 = 0.2;
 const SNOW_FOOTHILL_START: f32 = 3.0;
 const SNOW_FOOTHILL_FULL: f32 = 14.0;
 // sunLightColor() is zero below this sun height (see sky.wgsl).
@@ -238,9 +243,8 @@ fn mountainAlbedo(p: vec3f, n: vec3f) -> vec3f {
 
 fn terrainAlbedo(p: vec3f, n: vec3f) -> vec3f {
   // Close to the blades' mid color, so ground between blades blends in.
-  let grass = vec3f(0.07, 0.17, 0.04);
-  // Same slope range as GRASS_MIN/FULL_NORMAL_Y in grass.wgsl.
-  let ground = mix(mountainAlbedo(p, n), grass, smoothstep(0.6, 0.75, n.y));
+  let grass = vec3f(0.06, 0.16, 0.045);
+  let ground = mix(mountainAlbedo(p, n), grass, grassCover(p.y, n.y));
   return mix(ground, SNOW_COLOR,
              smoothstep(SNOW_LINE_START, SNOW_LINE_FULL, p.y) * smoothstep(0.6, 0.8, n.y));
 }
@@ -271,10 +275,13 @@ fn renderScene(@builtin(global_invocation_id) id: vec3u,
       (uv.x * frame.cameraRight + uv.y * frame.cameraUp) * frame.tanHalfFovY);
 
   let sun = frame.sunDirection;
-  let sky = skyColor(direction, sun);
-  var color = sky;
-
   let hit = trace(origin, direction);
+  // The sky (with its clouds) is only evaluated where no surface was hit.
+  // 只在没有打到表面的像素上计算天空（包括云）。
+  var color = vec3f(0.0);
+  if (hit.material == MATERIAL_NONE) {
+    color = skyColor(direction, sun, frame.time);
+  }
   var info = vec2f(SKY_DISTANCE, 1.0);
   if (hit.material != MATERIAL_NONE) {
     let p = origin + direction * hit.distance;
@@ -297,7 +304,7 @@ fn renderScene(@builtin(global_invocation_id) id: vec3u,
     }
     info = vec2f(hit.distance, visibility);
     color = albedo * (sunLightColor(sun) * diffuse * 2.2 + ambientLight(sun, n) * 0.5);
-    color = mix(color, fogColor(direction, sun) * 0.95, heightFog(origin, direction, hit.distance));
+    color = mix(color, fogColor(direction, sun) * 0.95, heightFog(origin, direction, hit.distance, sun));
   }
   textureStore(outputTexture, id.xy, vec4f(color, 1.0));
   textureStore(sceneInfo, id.xy, vec4f(info, 0.0, 0.0));

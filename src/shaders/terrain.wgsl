@@ -15,6 +15,24 @@ const TERRAIN_HEIGHT_OFFSET: f32 = -4.0;
 const SNOW_LINE_START: f32 = 24.0;
 const SNOW_LINE_FULL: f32 = 30.0;
 
+// Grass grows on gentle slopes in the valleys and low foothills only. Higher up
+// the mountains are snow and rock, even where they are flat: without this
+// limit, every flatter spot on a mountain turned into a green patch on the snow.
+// 草只长在山谷和低矮山脚的缓坡上。更高处的山体是雪和岩石，即使是平缓的地方也一样；
+// 没有这个高度限制时，山上每一块较平的地方都会变成雪里的一块绿斑。
+const GRASS_MIN_NORMAL_Y: f32 = 0.6;
+const GRASS_FULL_NORMAL_Y: f32 = 0.75;
+const GRASS_LINE_FULL: f32 = 8.0;
+const GRASS_LINE_END: f32 = 13.0;
+
+// 1 where the ground is grass, 0 where it is mountain; shared by the ground
+// color and the grass blades so the two always agree.
+// 地面是草的地方为 1，是山体的地方为 0；地面颜色和草叶共用，保证两者一致。
+fn grassCover(height: f32, normalY: f32) -> f32 {
+  return smoothstep(GRASS_MIN_NORMAL_Y, GRASS_FULL_NORMAL_Y, normalY) *
+      (1.0 - smoothstep(GRASS_LINE_FULL, GRASS_LINE_END, height));
+}
+
 // Running state of the terrain FBM, so a caller can evaluate a few octaves,
 // decide whether it needs the rest, and continue without starting over.
 // 地形 FBM 的中间状态：调用者可以先算几层，判断是否需要剩下的层，再接着算。

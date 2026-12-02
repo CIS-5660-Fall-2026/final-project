@@ -6,6 +6,11 @@ override USE_NEURAL_ROCKS: bool = false;
 // 调用者没有更近的表面可比较时，作为 rockSdf() 的 limit 传入。
 const ROCK_NO_LIMIT: f32 = 1e5;
 
+// Rocks rest only on the valley floor and the low foothills. Higher up, on the
+// snowy mountain slopes, mossy boulders look out of place.
+// 石头只放在谷底和低矮的山脚；更高的雪坡上放长苔藓的大石头会显得很突兀。
+const ROCK_MAX_GROUND_HEIGHT: f32 = 12.0;
+
 fn rockShapeSdf(x: vec3f, species: u32) -> f32 {
   if (!USE_NEURAL_ROCKS) {
     return rockLocalSdf(x, species);
@@ -43,6 +48,9 @@ fn rockSdfInCell(p: vec3f, cell: vec2f, best: f32) -> f32 {
     return best;
   }
   let pose = rockPose(cell, placement);
+  if (pose.center.y > ROCK_MAX_GROUND_HEIGHT) {
+    return best;
+  }
   let w = (p - pose.center) / placement.scale;
   let local = vec3f(pose.cosYaw * w.x - pose.sinYaw * w.z, w.y,
                     pose.sinYaw * w.x + pose.cosYaw * w.z);

@@ -5,7 +5,7 @@ import {
   DEFAULT_BENCHMARK_OPTIONS,
   type KernelBenchmarkResult,
 } from './bench/kernelBenchmark';
-import {FlyCamera, type CameraPose} from './camera';
+import {FlyCamera, isEditableTarget, type CameraPose} from './camera';
 import {BENCHMARK_TIME_OF_DAY, sunDirection, wrapTimeOfDay} from './dayCycle';
 import {flyThroughPose} from './flyThrough';
 import {observeCanvasSize} from './gpu/canvasSize';
@@ -17,9 +17,16 @@ import {
   type KernelName,
 } from './neural/rockNetwork';
 import {loadRockModels, type RockModels} from './neural/rockModels';
+import {RecordingSession} from './recorder';
 import {Renderer, type NetworkKind, type RockMode} from './renderer';
 import {FrameStats} from './stats';
 import {parseUrlOptions} from './urlOptions';
+import {
+  BENCHMARK_POSE,
+  labeledPresets,
+  presetForKey,
+  type ViewPreset,
+} from './viewPresets';
 
 const VERTICAL_FOV_RADIANS = (50 * Math.PI) / 180;
 const MAX_CAMERA_STEP_SECONDS = 0.1;
@@ -42,13 +49,6 @@ const ROCK_MODE_LABELS: Readonly<Record<RockMode, string>> = {
   procedural: 'procedural',
   mlp: 'neural MLP',
   hashGrid: 'neural hash grid',
-};
-// All performance numbers are measured from this view so they stay comparable.
-// 所有性能数据都在这个固定视角下测量，保证可以互相比较。
-const BENCHMARK_POSE: CameraPose = {
-  position: [10, 9, -30],
-  yaw: 0.15,
-  pitch: -0.2,
 };
 
 async function main(): Promise<void> {
@@ -81,7 +81,7 @@ async function main(): Promise<void> {
     renderScale: options.renderScale ?? 0.5,
     flyThrough: options.flyThrough ?? false,
     timeOfDay: options.timeOfDay ?? BENCHMARK_TIME_OF_DAY,
-    animateDay: options.timeOfDay === undefined,
+    animateDay: options.animateDay ?? true,
     grass: options.grass ?? true,
     rocks: networks.has('hashGrid') ? 'hashGrid' : 'procedural',
     kernel: 'naive',
@@ -155,8 +155,26 @@ async function main(): Promise<void> {
       'benchmarkView',
     )
     .name('benchmark view');
-  gui.add(settings, 'flyThrough').name('fly-through');
-  let flyThroughSeconds = 0;
+  gui.add(settings, 'flyThrough').name('fly-through').listen();
+  let flyThroughSeconds = options.flyStartSeconds ?? 0;
+
+  // Keeps 'animate day' as it is: the day goes on from the preset's time.
+  // 不改变 animate day 的状态：昼夜从预设的时间继续走。
+  const showPreset = (preset: ViewPreset) => {
+    settings.flyThrough = false;
+    settings.timeOfDay = preset.timeOfDay;
+    camera.setPose(preset.pose);
+  };
+  const views = gui.addFolder('views (keys 1-5)');
+  for (const {label, preset} of labeledPresets()) {
+    views.add({show: () => showPreset(preset)}, 'show').name(label);
+  }
+  window.addEventListener('keydown', event => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isEditableTarget(event.target)) return;
+    const preset = presetForKey(event.code);
+    if (preset) showPreset(preset);
+  });
   const benchmarkController = gui
     .add(
       {
@@ -182,19 +200,30 @@ async function main(): Promise<void> {
   if (networks.size === 0) benchmarkController.disable();
 
   const tanHalfFovY = Math.tan(VERTICAL_FOV_RADIANS / 2);
+  const dayLengthSeconds = options.daySeconds ?? DAY_LENGTH_SECONDS;
+  const recording =
+    options.recordSeconds === undefined
+      ? null
+      : new RecordingSession(options.recordSeconds, canvas);
+  // Scene clock for wind and clouds: it advances with the camera, so a
+  // recording with a fixed time step is smooth too.
+  // 风和云使用的场景时钟：和相机一起前进，所以固定步长的录制也是平滑的。
+  let sceneSeconds = 0;
   let previousMs: number | null = null;
   const frame = (nowMs: number) => {
-    if (benchmarking) {
-      previousMs = null;
+    const deltaMs = previousMs === null ? 0 : nowMs - previousMs;
+    previousMs = nowMs;
+    if (benchmarking || recording?.mustWait) {
       requestAnimationFrame(frame);
       return;
     }
-    const deltaMs = previousMs === null ? 0 : nowMs - previousMs;
-    previousMs = nowMs;
     stats.record(deltaMs, renderer.renderSize);
     // Clamped so a long pause (e.g. a hidden tab) does not teleport the camera.
     // 限制步长，避免切回标签页时相机一下子飞出去很远。
-    const stepSeconds = Math.min(deltaMs / 1000, MAX_CAMERA_STEP_SECONDS);
+    const stepSeconds =
+      recording?.stepSeconds() ??
+      Math.min(deltaMs / 1000, MAX_CAMERA_STEP_SECONDS);
+    sceneSeconds += stepSeconds;
     if (settings.flyThrough) {
       flyThroughSeconds += stepSeconds;
       camera.setPose(flyThroughPose(flyThroughSeconds));
@@ -202,15 +231,16 @@ async function main(): Promise<void> {
     const cameraState = camera.update(stepSeconds);
     if (settings.animateDay) {
       settings.timeOfDay = wrapTimeOfDay(
-        settings.timeOfDay + stepSeconds / DAY_LENGTH_SECONDS,
+        settings.timeOfDay + stepSeconds / dayLengthSeconds,
       );
     }
     renderer.render({
-      timeSeconds: nowMs / 1000,
+      timeSeconds: sceneSeconds,
       tanHalfFovY,
       camera: cameraState,
       sunDirection: sunDirection(settings.timeOfDay),
     });
+    recording?.afterRender();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

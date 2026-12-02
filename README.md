@@ -7,7 +7,7 @@ CIS 5660 Fall 2026 Final Project — Xuan Zhu
 A real-time WebGPU world of snowy mountains, grass and a day-night sky, ray-marched in a compute shader. The rocks are **neural SDFs**: procedural rock shapes distilled in PyTorch into small hash-grid networks, then evaluated by my own WGSL kernels inside the ray marcher, optimized and measured with GPU timestamps.
 
 - **Live demo:** https://ronan83.github.io/final-project/ (needs a browser with WebGPU, e.g. Chrome 113+). Turn on **fly-through** for a hands-free tour, or fly with WASD/QE and drag to look.
-- **Fly-through video:** [images/final_flythrough.mp4](images/final_flythrough.mp4) (40 s, from day through sunset and night to the next morning, recorded in real time on an RTX 5070 Laptop GPU).
+- **Fly-through video:** [images/final_flythrough.mp4](images/final_flythrough.mp4) (34 s, from afternoon over the valley through sunset into a starry night, rendered on an RTX 5070 Laptop GPU and recorded frame by frame, so it plays perfectly smoothly).
 
 <img src="images/final_flythrough.webp" width="100%" alt="Fly-through from afternoon into sunset">
 
@@ -42,13 +42,13 @@ One day in the same place: the sun rises, crosses the sky and sets, and the star
     <td width="50%"><img src="images/final_benchmark_view.jpg" alt="Neural rocks in the benchmark view"></td>
   </tr>
   <tr>
-    <td align="center">Noon: snow on the slopes, dark rock where it is too steep</td>
+    <td align="center">Noon: a green valley below snowy mountains under drifting clouds</td>
     <td align="center">Neural hash-grid rocks (benchmark view)</td>
   </tr>
 </table>
 
 Every shot can be reproduced from the URL, for example the sunset above:
-`?view=-160,35,230,1.212,-0.06&time=0.742`. The options are `view=x,y,z,yaw,pitch` (camera), `time=` (fixed time of day in [0, 1)), `scale=` (render scale), `fly=1` (start the fly-through), `grass=0` and `ui=0` (hide the panel).
+`?view=-160,35,230,1.212,-0.06&time=0.742&animate=0`. The options are `view=x,y,z,yaw,pitch` (camera), `time=` (time of day in [0, 1)), `animate=0` (stop the day cycle), `scale=` (render scale), `fly=1` (start the fly-through), `grass=0`, `ui=0` (hide the panel), `daySeconds=` (length of a day) and `record=` (record a video of that many seconds). In the app, keys 1-5 jump to saved views.
 
 ### Inspiration
 The look comes from two places I photographed: the snowy peaks and dark pine forests around Copper Mountain, Colorado, on a road trip in May 2026, and the green hills above the lake at Del Valle Regional Park in the San Francisco Bay Area in spring 2025. Left: my photos. Right: the renderer.
@@ -60,11 +60,11 @@ The look comes from two places I photographed: the snowy peaks and dark pine for
 - **Normal-aware training.** The loss adds an L1 term on the SDF gradient near the surface, against the analytic gradient of the procedural teacher. Computing the network gradient by finite differences instead of autograd double backward made training 13× faster (the double backward through the hash-table gather is very slow on the GPU).
 - **Kernel variants and an isolated benchmark.** The GUI switches the network evaluator between naive, shared-memory weights, fp16 weights, and unrolled (generated straight-line WGSL) kernels. A "benchmark network kernels" button times each variant on 2^18 points outside the ray marcher, and reports its largest output difference from the naive kernel.
 - **Optimization 2: one call site for rock normals.** Shader compilers inline every call, and the normal used to call the rock SDF six times. Writing it as a loop with one call made the procedural scene pass 1.69× faster (31.6 → 18.7 ms, measured on the Milestone 2 world) with pixel-identical output.
-- **World look** (sky and terrain inspired by Bruno Simon's *Infinite World*): a mountain terrain (the FBM is raised to the power 2.5, which flattens valleys into plains and sharpens peaks, and the highest peaks are rounded off smoothly instead of clipped) with snow on the mountain slopes, dark rock where they are too steep for snow, and bare brown foothills, a day-night cycle (sky gradient, sunrise and sunset glow, warm low sun, stars of varied size and color, moonlight), exponential height fog, and about 160k instanced 3D grass blades around the camera that sway in the wind. The grass is drawn after the ray marcher with 4× MSAA and hidden behind scene surfaces using a distance buffer the scene pass writes; it costs about 0.25 ms. Its varyings use centroid interpolation: with MSAA, blades thinner than a pixel otherwise extrapolate their attributes and flicker as bright dots.
+- **World look** (sky and terrain inspired by Bruno Simon's *Infinite World*): a mountain terrain (the FBM is raised to the power 2.5, which flattens valleys into plains and sharpens peaks, and the highest peaks are rounded off smoothly instead of clipped) with green valleys below and snowy mountains above, gray rock where the slopes are too steep for snow, and bare brown foothills, a day-night cycle (deep blue daytime sky, drifting clouds lit white at noon and orange at sunset, sunrise and sunset glow, stars of varied size and color, moonlight), height fog that is clearer at midday and golden when the sun is low, and about 160k instanced 3D grass blades around the camera that sway in the wind, with gusts rolling across the meadow as bright waves. The grass is drawn after the ray marcher with 4× MSAA and hidden behind scene surfaces using a distance buffer the scene pass writes; it costs about 0.25 ms. Its varyings use centroid interpolation: with MSAA, blades thinner than a pixel otherwise extrapolate their attributes and flicker as bright dots.
 - **Soft-shadow banding fix.** Shadow rays sample the scene only at their march steps, which showed up as contour-like rings on slopes. Offsetting each pixel's first step with interleaved gradient noise (Jimenez 2014) turns the rings into fine noise that the upscale removes. Terrain hits are also refined onto the surface with a few secant steps, and a camera ray that runs out of steps while grazing a slope now counts as a hit instead of showing the sky (or stars) through the ground.
 - **Optimization 3: cheaper shadow rays** (details below): 2.1× faster scene pass for procedural rocks, 1.5× for the hash grid.
-- **Fly-through camera** that follows the terrain (a float32-exact CPU port of the terrain height, checked against the GPU to 5e-6), and **GitHub Pages deployment** through GitHub Actions.
-- **Tests:** PyTorch teacher vs. WGSL golden data, export round trips for both encodings (pytest); float16 conversion (Vitest); WGSL vs. PyTorch parity for every kernel variant, checked during development with a headless WebGPU harness; in the app, "benchmark network kernels" reports each variant's largest difference from the naive kernel.
+- **Fly-through camera** that follows the terrain (a float32-exact CPU port of the terrain height, checked against the GPU to 5e-6). Its height is a smoothed safe height over the path ahead and behind, so it never clips a hill and moves without jolts. **Frame-by-frame recording** with WebCodecs advances the clock by exactly one video frame per rendered frame, so videos are smooth however long a frame takes. **GitHub Pages deployment** through GitHub Actions.
+- **Tests:** PyTorch teacher vs. WGSL golden data, export round trips for both encodings (pytest); float16 conversion, URL options, view presets and fly-through smoothness (Vitest); WGSL vs. PyTorch parity for every kernel variant, checked during development with a headless WebGPU harness; in the app, "benchmark network kernels" reports each variant's largest difference from the naive kernel.
 
 ### Quality
 | Procedural teacher vs. Milestone 2 MLP vs. final hash grid (same close-up) |
