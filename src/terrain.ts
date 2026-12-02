@@ -4,6 +4,7 @@ import { Entity, flat } from './entity';
 import type { Engine } from './engine';
 import { Layer, groups } from './physics';
 import terrainfrag from './shaders/terrain-frag.glsl?raw';
+import { SimplexNoise } from 'three/examples/jsm/Addons.js';
 
 export class Terrain extends Entity {
   constructor(
@@ -82,4 +83,20 @@ export class Terrain extends Entity {
       ),
     );
   }
+}
+
+const noise = new SimplexNoise();
+
+function terrainHeight(x: number): number {
+  const right = 6 + Math.random()
+  return (
+    -Math.max(0.3,noise.noise(x * 0.05, 0) * 4) +
+    Math.max(0.,noise.noise(x * 0.4, 0) * 0.3) +
+    0.1*(Math.abs(x-right)+x-right)
+  );
+}
+
+export function genTerrain(engine : Engine) : Terrain{
+
+  return new Terrain(engine, 0, -4, 70, terrainHeight, 40);
 }

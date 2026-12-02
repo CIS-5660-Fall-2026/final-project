@@ -5,7 +5,7 @@ import { Segment } from './segment';
 import { Creature } from './creature';
 import { genElipse, genRectangle, genRock, genSegment, spawnSegment } from './systems/limbgen';
 import { CreatureGenerator } from './creatures/creaturegen';
-import { Terrain } from './terrain';
+import { genTerrain, Terrain } from './terrain';
 import bgVert from './shaders/bg-vert.glsl?raw';
 import bgFrag from './shaders/bg-frag.glsl?raw';
 
@@ -34,7 +34,7 @@ class ExampleLevel implements UiTicks, Ticks {
     bg.frustumCulled = false;
     engine.scene.add(bg);
 
-    engine.add(new Terrain(engine, 0, -4, 40, (x) => 0 + 0.3 * (Math.abs(x - 6) + x - 6)));
+    engine.add(genTerrain(engine));
 
     engine.add(new Ground(engine, { shape: genRock(), x: -12, y: 1 }));
 
