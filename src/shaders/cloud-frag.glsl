@@ -295,9 +295,6 @@ void main(){
     ivec2 size = textureSize(u_BlueNoise, 0); //64 x 64
     float blueNoise = texelFetch(u_BlueNoise, ivec2(gl_FragCoord.xy) % size, 0).r; //one texel per pixel
     float offset = fract(blueNoise);
-    if(u_CloudDebug == 7){
-        offset = 0.0;
-    }
 
     out_Col = raymarch(rayOrig, rayDir, offset);
 

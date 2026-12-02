@@ -99,7 +99,7 @@ const TONEMAPS: Record<string, number> = {'None': 0, 'ACES': 2, 'Reinhard': 3};
 const DEBUG_VIEWS: Record<string, number> = {'Final': 0, 'Noise texture': 2, 'Noise 3D': 3, 'Blue noise': 4};
 const CLOUD_DEBUG: Record<string, number> = {
   'Final': 0, 'SDF BB': 2, 'Density': 3,
-  'Beer': 4, 'Lightmarch': 5, 'Phase (no ambient)': 6, 'No blue noise': 7,
+  'Beer': 4, 'Lightmarch': 5, 'Phase - no ambient': 6,
 };
 
 //Elevation/azimuth sliders to unit direction vector (spherical to cartesian)
@@ -167,7 +167,6 @@ function main() {
 
   //Post processing and debug
   const renderFolder = gui.addFolder('Render');
-  renderFolder.add(controls, 'Exposure', 0, 5);
   renderFolder.add(controls, 'Tonemap', Object.keys(TONEMAPS)); //dropdown
   //renderFolder.add(controls, 'DebugView', Object.keys(DEBUG_VIEWS));
 
