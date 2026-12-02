@@ -1,7 +1,9 @@
 import * as T from './vendor/three.module.js';
 import { createTerrainNoise } from './noise.js';
 import { createLandscape } from './landscape.js';
+import { composeLayout } from './layout.js';
 
+// Seeded randomness
 export function random(seed) {
   let a = 2166136261;
   for (const c of String(seed)) {
@@ -19,7 +21,10 @@ export function random(seed) {
 export function pointDistance(p, a, b) {
   const x = b.x - a.x;
   const z = b.z - a.z;
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1)));
+  const t = Math.max(
+    0,
+    Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1))
+  );
   return Math.hypot(p.x - a.x - t * x, p.z - a.z - t * z);
 }
 
@@ -39,6 +44,7 @@ function segmentDistance(a, b, c, d) {
   );
 }
 
+// Geometry checks
 export function validate(points, width) {
   const N = points.length;
   const lengths = [0];
@@ -54,10 +60,15 @@ export function validate(points, width) {
     const c = points[(i + 1) % N];
     const area = Math.abs(cross(a, b, c));
     const r =
-      area < 1e-7 ? Infinity : (a.distanceTo(b) * b.distanceTo(c) * c.distanceTo(a)) / (2 * area);
+      area < 1e-7
+        ? Infinity
+        : (a.distanceTo(b) * b.distanceTo(c) * c.distanceTo(a)) / (2 * area);
     minRadius = Math.min(minRadius, r);
     if (r < (width / 2 + 1.1) * 1.6) {
-      return { valid: false, reason: 'tight turn' };
+      return {
+        valid: false,
+        reason: 'tight turn',
+      };
     }
     for (let j = i + 2; j < N; j++) {
       if (i === 0 && j === N - 1) {
@@ -65,23 +76,32 @@ export function validate(points, width) {
       }
       const sep = lengths[j] - lengths[i];
       if (segmentDistance(b, c, points[j], points[(j + 1) % N]) < 1e-6) {
-        return { valid: false, reason: 'intersection' };
+        return {
+          valid: false,
+          reason: 'intersection',
+        };
       }
       if (Math.min(sep, length - sep) < corridor * 2.2) {
         continue;
       }
       if (segmentDistance(b, c, points[j], points[(j + 1) % N]) < corridor) {
-        return { valid: false, reason: 'clearance' };
+        return {
+          valid: false,
+          reason: 'clearance',
+        };
       }
     }
   }
-  return { valid: true, length, minRadius };
+  return {
+    valid: true,
+    length,
+    minRadius,
+  };
 }
-// Macro layouts encode corner sequences, not traced real-circuit coordinates.
-// Each is deformed by seed, infield depth, straight stretch, and technical esses.
+
 export const PRESETS = {
   shanghai: {
-    label: 'Shanghai-inspired',
+    label: 'sic',
     complexity: 8,
     infield: 85,
     straight: 85,
@@ -89,7 +109,7 @@ export const PRESETS = {
     terrain: 12,
   },
   spa: {
-    label: 'Spa-inspired',
+    label: 'spa',
     complexity: 7,
     infield: 65,
     straight: 80,
@@ -97,7 +117,7 @@ export const PRESETS = {
     terrain: 32,
   },
   silverstone: {
-    label: 'Silverstone-inspired',
+    label: 'silverstone',
     complexity: 9,
     infield: 75,
     straight: 60,
@@ -195,11 +215,12 @@ export function terrainField(x, z, seed = '2401', settings = {}) {
   return createTerrainNoise(seed, settings)(x, z);
 }
 
+// Track generation
 export function generate({
   seed = '2401',
   complexity = 8,
   scale = 1,
-  width = 7,
+  width = 14,
   style = 'shanghai',
   infield = 80,
   straight = 75,
@@ -210,10 +231,13 @@ export function generate({
   octaves = 4,
   persistence = 0.5,
 } = {}) {
-  const noise = createTerrainNoise(seed, { frequency, octaves, persistence });
+  const noise = createTerrainNoise(seed, {
+    frequency,
+    octaves,
+    persistence,
+  });
   const rng = random(seed);
-  // Coherent warps change whole corner sequences rather than adding point noise.
-  // Keeping these values fixed across retries preserves each seed's character.
+
   const deformation = {
     stretchX: 0.82 + rng() * 0.36,
     stretchZ: 0.82 + rng() * 0.36,
@@ -223,21 +247,34 @@ export function generate({
     phaseX: rng() * Math.PI * 2,
     phaseZ: rng() * Math.PI * 2,
   };
+  let composed = composeLayout(
+    layouts[style] || layouts.shanghai,
+    style,
+    random(seed + ':sectors'),
+    complexity
+  );
   const N = 640;
   const rejectedAttempts = [];
   let track;
   for (let attempt = 0; attempt <= 35; attempt++) {
     const fallback = attempt === 35;
-    const base = layouts[style] || layouts.shanghai;
+    if (attempt > 0 && attempt % (width > 10 ? 2 : 4) === 0 && attempt < 32) {
+      composed = composeLayout(
+        layouts[style] || layouts.shanghai,
+        style,
+        random(seed + ':sectors:' + attempt),
+        complexity
+      );
+    }
+    const base = attempt < 32 ? composed.points : layouts[style] || layouts.shanghai;
     const warpStrength = Math.max(0.3, 1 - attempt * 0.035);
     const layoutControls = [];
-    const controls = base.map(([x, z], i) => {
+    let controls = base.map(([x, z], i) => {
       const angle = (i / base.length) * Math.PI * 2 - Math.PI;
       const mix = Math.max(0.15, infield / 100);
       const ox = Math.cos(angle) * 125;
       const oz = Math.sin(angle) * 110;
-      // Preserve macro ordering; blend towards the macro layout to open infield folds.
-      // Oval fallback is explicit and is never silently substituted as an accepted layout.
+
       if (fallback) {
         const p = new T.Vector3(ox * scale * 1.8, 0, oz * scale * 1.8);
         layoutControls.push(p.clone());
@@ -251,7 +288,9 @@ export function generate({
       const bx = x * k;
       const bz = z * k;
       const sizing = scale * 2.3 * (1 + Math.floor(attempt / 7) * 0.12);
-      layoutControls.push(new T.Vector3(bx * (1 + straight / 160) * sizing, 0, bz * sizing));
+      layoutControls.push(
+        new T.Vector3(bx * (1 + straight / 160) * sizing, 0, bz * sizing)
+      );
       const dx =
         bx * (deformation.stretchX - 1) +
         bz * deformation.shear +
@@ -266,20 +305,38 @@ export function generate({
           2.3 *
           (1 + Math.floor(attempt / 7) * 0.12),
         0,
-        (bz + dz * warpStrength + jitter) * scale * 2.3 * (1 + Math.floor(attempt / 7) * 0.12)
+        (bz + dz * warpStrength + jitter) *
+          scale *
+          2.3 *
+          (1 + Math.floor(attempt / 7) * 0.12)
       );
     });
+    if (width > 10 && !fallback) {
+      const round = (points) =>
+        points.flatMap((p, i) => {
+          const prev = points[(i + points.length - 1) % points.length];
+          const next = points[(i + 1) % points.length];
+          const before = Math.min(0.3, (width * 2) / Math.max(1, p.distanceTo(prev)));
+          const after = Math.min(0.3, (width * 2) / Math.max(1, p.distanceTo(next)));
+          return [p.clone().lerp(prev, before), p.clone().lerp(next, after)];
+        });
+      controls = round(controls);
+      layoutControls.splice(0, layoutControls.length, ...round(layoutControls));
+    }
     const curve = new T.CatmullRomCurve3(controls, true, 'centripetal');
     curve.arcLengthDivisions = 4000;
     curve.updateArcLengths();
     const flat = curve.getSpacedPoints(N).slice(0, N);
     const report = validate(flat, width);
     if (!report.valid) {
-      rejectedAttempts.push({ attempt: attempt + 1, reason: report.reason });
+      rejectedAttempts.push({
+        attempt: attempt + 1,
+        reason: report.reason,
+      });
       continue;
     }
     let heights = controls.map((p) => noise(p.x, p.z) * elevation * 2);
-    // Rebuild the spline in 3D, then measure its dense-sampled grades.
+
     controls.forEach((p, i) => (p.y = heights[i]));
     curve.updateArcLengths();
     let points = curve.getSpacedPoints(N).slice(0, N);
@@ -289,7 +346,10 @@ export function generate({
       maxGrade = 0;
       points.forEach((p, i) => {
         const q = points[(i + 1) % N];
-        maxGrade = Math.max(maxGrade, Math.abs(q.y - p.y) / Math.hypot(q.x - p.x, q.z - p.z));
+        maxGrade = Math.max(
+          maxGrade,
+          Math.abs(q.y - p.y) / Math.hypot(q.x - p.x, q.z - p.z)
+        );
       });
       if (maxGrade <= 0.14) {
         break;
@@ -304,11 +364,14 @@ export function generate({
     controls.forEach((p) => (p.y += floor));
     curve.updateArcLengths();
     points = curve.getSpacedPoints(N).slice(0, N);
-    // Arc-length sampling changes with elevation: recheck the actual horizontal projection.
+
     const projected = points.map((p) => new T.Vector3(p.x, 0, p.z));
     const check = validate(projected, width);
     if (!check.valid) {
-      rejectedAttempts.push({ attempt: attempt + 1, reason: check.reason });
+      rejectedAttempts.push({
+        attempt: attempt + 1,
+        reason: check.reason,
+      });
       continue;
     }
     const frames = points.map((p, i) => {
@@ -316,7 +379,11 @@ export function generate({
         .clone()
         .sub(points[(i + N - 1) % N])
         .normalize();
-      return { p, t: tangent, n: new T.Vector3(tangent.z, 0, -tangent.x).normalize() };
+      return {
+        p,
+        t: tangent,
+        n: new T.Vector3(tangent.z, 0, -tangent.x).normalize(),
+      };
     });
     let start = 0;
     let best = -Infinity;
@@ -339,8 +406,16 @@ export function generate({
       frames,
       controls,
       layoutControls,
+      layoutFeatures: {
+        shortcuts: composed.shortcuts,
+        chicanes: composed.chicanes,
+        composed: attempt < 32,
+      },
       rejectedAttempts,
-      deformation: { ...deformation, strength: fallback ? 0 : warpStrength },
+      deformation: {
+        ...deformation,
+        strength: fallback ? 0 : warpStrength,
+      },
       start,
       length: curve.getLength(),
       minRadius: check.minRadius,
@@ -395,19 +470,29 @@ export function nearestTrack(p, track) {
       height = a.y + (b.y - a.y) * t;
     }
   }
-  return { distance: Math.sqrt(best), height };
+  return {
+    distance: Math.sqrt(best),
+    height,
+  };
 }
 
 export function distanceToTrack(p, track) {
   return nearestTrack(p, track).distance;
 }
 
+// Road blending
 export function groundHeight(x, z, track) {
-  const near = nearestTrack({ x, z }, track);
+  const near = nearestTrack(
+    {
+      x,
+      z,
+    },
+    track
+  );
   const roadbed = near.height - 0.3;
   const natural = track.landscape.heightAt(x, z);
   const shoulder = track.width / 2 + 7;
-  // Keep a safe road corridor without flattening the whole infield at high relief.
+
   const transition = T.MathUtils.clamp(18 + Math.abs(natural - roadbed) * 0.25, 28, 48);
   const blend = T.MathUtils.smoothstep(near.distance, shoulder, shoulder + transition);
   return T.MathUtils.lerp(roadbed, natural, blend);

@@ -3,11 +3,19 @@ import { generate, random, distanceToTrack, PRESETS } from './track.js';
 import { buildTerrainSurface } from './terrain.js';
 import { buildPipeline, STAGES } from './pipeline.js';
 import { EXAMPLES, exampleSettings } from './examples.js';
+import { createSurfaceMaterials } from './materials.js';
+import { clearCameraView } from './camera.js';
+import { createRaceCar } from './racecar.js';
+import { buildCity, CITY_SPACING } from './city.js';
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
 let renderer;
 try {
-  renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+  renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
 } catch (e) {
   $('error').hidden = false;
   $('error').textContent = 'This demo needs a browser with WebGL enabled. ' + e.message;
@@ -18,11 +26,14 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.setClearColor(0xbadbd5);
+const surfaces = createSurfaceMaterials(renderer);
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 const scene = new T.Scene();
 scene.fog = new T.Fog(0xbadbd5, 2200, 5000);
-const camera = new T.PerspectiveCamera(39, 1, 0.3, 6000);
-scene.add(new T.HemisphereLight(0xe8f4ff, 0x607c51, 2.5));
-const sun = new T.DirectionalLight(0xffedce, 3.1);
+const camera = new T.PerspectiveCamera(39, 1, 1.5, 6000);
+scene.add(new T.HemisphereLight(0xe8f4ff, 0x607c51, 2.1));
+const sun = new T.DirectionalLight(0xffedce, 2.7);
 sun.position.set(-400, 850, 300);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
@@ -39,7 +50,13 @@ sun.shadow.bias = -0.00015;
 scene.add(sun);
 const water = new T.Mesh(
   new T.PlaneGeometry(16000, 16000),
-  new T.MeshStandardMaterial({ color: 0x91c6bd, roughness: 0.8 })
+  new T.MeshStandardMaterial({
+    color: 0x91c6bd,
+    roughness: 0.8,
+    polygonOffset: true,
+    polygonOffsetFactor: 2,
+    polygonOffsetUnits: 4,
+  })
 );
 water.rotation.x = -Math.PI / 2;
 water.position.y = -2.7;
@@ -56,12 +73,21 @@ let car;
 let mode = 'overview';
 let progress = 0;
 let paused = false;
-let orbit = { angle: 0.67, elevation: 0.83, distance: 220 };
+let orbit = {
+  angle: 0.67,
+  elevation: 0.83,
+  distance: 220,
+};
 let drag = null;
 let buildTime = 0;
 scene.add(world);
 const up = new T.Vector3(0, 1, 0);
-const mat = (color, extra = {}) => new T.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
+const mat = (color, extra = {}) =>
+  new T.MeshStandardMaterial({
+    color,
+    roughness: 0.9,
+    ...extra,
+  });
 
 function mesh(geo, material, x = 0, y = 0, z = 0, parent = world) {
   const m = new T.Mesh(geo, material);
@@ -78,6 +104,7 @@ function box(w, h, d, material, p, rotation = 0) {
   return m;
 }
 
+// Road ribbons
 function ribbon(a, b, height, material) {
   const v = [];
   const uv = [];
@@ -114,7 +141,9 @@ function curb(side) {
     const color = Math.floor((i * track.length) / N / 2.2) % 2 ? white : red;
     for (const j of [i, i + 1]) {
       for (const off of [track.width / 2, track.width / 2 + 1]) {
-        let p = track.frames[j % N].p.clone().addScaledVector(track.frames[j % N].n, side * off);
+        let p = track.frames[j % N].p
+          .clone()
+          .addScaledVector(track.frames[j % N].n, side * off);
         v.push(p.x, p.y + 0.17, p.z);
         colors.push(color.r, color.g, color.b);
       }
@@ -127,17 +156,19 @@ function curb(side) {
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  mesh(g, mat(0xffffff, { vertexColors: true, side: T.DoubleSide }));
+  mesh(
+    g,
+    mat(0xffffff, {
+      vertexColors: true,
+      side: T.DoubleSide,
+    })
+  );
 }
 
 function buildIsland() {
   terrainSurface = buildTerrainSurface(track);
-  const island = mesh(
-    terrainSurface.geometry,
-    mat(0xffffff, { vertexColors: true, side: T.DoubleSide })
-  );
-  // Dense, shallow terrain faces otherwise produce striped self-shadow artifacts.
-  // Props still cast shadows onto the terrain, which keeps its normal lighting.
+  const island = mesh(terrainSurface.geometry, surfaces.terrain(track.terrainStyle));
+
   island.castShadow = false;
   return terrainSurface.radius;
 }
@@ -151,7 +182,9 @@ function buildVerge(side) {
     const frame = track.frames[i % count];
     for (let j = 0; j <= bands; j++) {
       const t = j / bands;
-      const p = frame.p.clone().addScaledVector(frame.n, side * (track.width / 2 + 2 + t * 5));
+      const p = frame.p
+        .clone()
+        .addScaledVector(frame.n, side * (track.width / 2 + 2 + t * 5));
       const ground = terrainSurface.heightAt(p.x, p.z);
       const y = T.MathUtils.lerp(frame.p.y - 0.08, ground + 0.06, t);
       vertices.push(p.x, y, p.z);
@@ -167,18 +200,54 @@ function buildVerge(side) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  const verge = mesh(geometry, mat(track.landscape.palette.low, { side: T.DoubleSide }));
-  // This thin cover should not cast a second shadow onto the terrain below it.
+  const uv = [];
+  for (let i = 0; i < vertices.length; i += 3) {
+    uv.push(vertices[i], vertices[i + 2]);
+  }
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  const vergeMaterial = surfaces.terrain(track.terrainStyle);
+  vergeMaterial.vertexColors = false;
+  vergeMaterial.color.set(track.landscape.palette.low);
+  const verge = mesh(geometry, vergeMaterial);
+
   verge.castShadow = false;
 }
 
+// Scenery placement
 function buildProps(rng, radius) {
+  if (track.terrainStyle === 'city') {
+    world.add(buildCity(track, terrainSurface));
+  }
   const locations = [];
-  const targetTrees = { hills: 520, ridges: 320, mesas: 110, caldera: 170 }[track.terrainStyle];
+  const targetTrees = {
+    hills: 520,
+    ridges: 320,
+    mesas: 110,
+    caldera: 170,
+    dunes: 12,
+    canyon: 100,
+    city: 65,
+    beach: 190,
+    snow: 180,
+  }[track.terrainStyle];
   let trials = 0;
   while (locations.length < targetTrees && trials++ < 12000) {
-    const p = { x: (rng() * 2 - 1) * radius * 0.84, z: (rng() * 2 - 1) * radius * 0.84 };
-    if (Math.hypot(p.x, p.z) > radius * 0.84 || distanceToTrack(p, track) < track.width / 2 + 13) {
+    const p = {
+      x: (rng() * 2 - 1) * radius * 0.84,
+      z: (rng() * 2 - 1) * radius * 0.84,
+    };
+    if (track.terrainStyle === 'city') {
+      if (
+        Math.abs(p.x / CITY_SPACING - Math.round(p.x / CITY_SPACING)) < 0.43 &&
+        Math.abs(p.z / CITY_SPACING - Math.round(p.z / CITY_SPACING)) < 0.43
+      ) {
+        continue;
+      }
+    }
+    if (
+      Math.hypot(p.x, p.z) > radius * 0.84 ||
+      distanceToTrack(p, track) < track.width / 2 + 13
+    ) {
       continue;
     }
     if (terrainSurface.normalAt(p.x, p.z).y < 0.88) {
@@ -195,7 +264,7 @@ function buildProps(rng, radius) {
     }
     locations.push(p);
   }
-  // Minimum-distance rejection sampling prototype; full Bridson active-list sampling is future work.
+
   const trunks = new T.InstancedMesh(
     new T.CylinderGeometry(0.28, 0.4, 2, 6),
     mat(0x846443),
@@ -229,26 +298,44 @@ function buildProps(rng, radius) {
     leaves.setMatrixAt(i, dummy.matrix);
     leaves.setColorAt(
       i,
-      treeColor.clone().offsetHSL((rng() - 0.5) * 0.035, (rng() - 0.5) * 0.08, (rng() - 0.5) * 0.12)
+      treeColor
+        .clone()
+        .offsetHSL((rng() - 0.5) * 0.035, (rng() - 0.5) * 0.08, (rng() - 0.5) * 0.12)
     );
     if (i % 4 === 0 && rockIndex < rocks.count) {
       const x = p.x + 5;
       const z = p.z + 3;
-      if (distanceToTrack({ x, z }, track) < track.width / 2 + s * 1.5 + 3) return;
+      if (
+        distanceToTrack(
+          {
+            x,
+            z,
+          },
+          track
+        ) <
+        track.width / 2 + s * 1.5 + 3
+      ) {
+        return;
+      }
       const normal = terrainSurface.normalAt(x, z);
-      if (normal.y < 0.88) return;
+      if (normal.y < 0.88) {
+        return;
+      }
       dummy.position.set(0, 0, 0);
       dummy.scale.set(s, s * 0.7, s);
       dummy.quaternion.setFromUnitVectors(up, normal);
       dummy.rotateY(rng() * Math.PI * 2);
       dummy.updateMatrix();
-      // Rest the lower rock vertices against the rendered surface, with a small embed.
+
       const positions = rocks.geometry.getAttribute('position');
       const vertex = new T.Vector3();
       let support = -Infinity;
       for (let j = 0; j < positions.count; j++) {
         vertex.fromBufferAttribute(positions, j).applyMatrix4(dummy.matrix);
-        support = Math.max(support, terrainSurface.heightAt(x + vertex.x, z + vertex.z) - vertex.y);
+        support = Math.max(
+          support,
+          terrainSurface.heightAt(x + vertex.x, z + vertex.z) - vertex.y
+        );
       }
       dummy.position.set(x, support - 0.25, z);
       dummy.updateMatrix();
@@ -256,7 +343,62 @@ function buildProps(rng, radius) {
     }
   });
   rocks.count = rockIndex;
-  for (const m of [trunks, leaves, rocks]) {
+  const additions = [];
+  if (track.terrainStyle === 'beach') {
+    const fronds = new T.InstancedMesh(
+      new T.SphereGeometry(1, 6, 4),
+      mat(track.landscape.palette.tree, { flatShading: true }),
+      locations.length * 6
+    );
+    locations.forEach((p, i) => {
+      leaves.getMatrixAt(i, dummy.matrix);
+      dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+      const size = dummy.scale.x;
+      for (let j = 0; j < 6; j++) {
+        const angle = (j * Math.PI) / 3;
+        dummy.position.set(
+          p.x + Math.sin(angle) * size * 1.1,
+          terrainSurface.heightAt(p.x, p.z) + size * 2.2,
+          p.z + Math.cos(angle) * size * 1.1
+        );
+        dummy.rotation.set(0, angle, 0);
+        dummy.scale.set(size * 0.48, size * 0.14, size * 1.7);
+        dummy.updateMatrix();
+        fronds.setMatrixAt(i * 6 + j, dummy.matrix);
+      }
+
+      dummy.position.set(p.x, terrainSurface.heightAt(p.x, p.z) + size * 1.1, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(0.7, size * 1.1, 0.7);
+      dummy.updateMatrix();
+      trunks.setMatrixAt(i, dummy.matrix);
+    });
+    leaves.geometry.dispose();
+    leaves.material.dispose();
+    additions.push(fronds);
+  } else if (track.terrainStyle === 'snow') {
+    const caps = new T.InstancedMesh(
+      new T.ConeGeometry(2, 5, 7),
+      mat(0xeef5fa, { flatShading: true }),
+      locations.length
+    );
+    locations.forEach((p, i) => {
+      leaves.getMatrixAt(i, dummy.matrix);
+      dummy.matrix.decompose(dummy.position, dummy.quaternion, dummy.scale);
+      const size = dummy.scale.x;
+      dummy.position.y = terrainSurface.heightAt(p.x, p.z) + size * 4 - 0.1;
+      dummy.scale.set(size * 0.84, size * 0.8, size * 0.84);
+      dummy.updateMatrix();
+      caps.setMatrixAt(i, dummy.matrix);
+    });
+    additions.push(caps);
+  }
+  for (const m of [
+    trunks,
+    ...(track.terrainStyle === 'beach' ? [] : [leaves]),
+    rocks,
+    ...additions,
+  ]) {
     m.castShadow = true;
     m.receiveShadow = true;
     world.add(m);
@@ -282,7 +424,13 @@ function buildBarriers() {
     );
     pts.push(pts[0].clone());
     mesh(
-      new T.TubeGeometry(new T.CatmullRomCurve3(pts.slice(0, -1), true), N, 0.16, 4, true),
+      new T.TubeGeometry(
+        new T.CatmullRomCurve3(pts.slice(0, -1), true),
+        N,
+        0.16,
+        4,
+        true
+      ),
       material
     );
     for (let i = 0; i < N; i += 7) {
@@ -309,7 +457,7 @@ function buildStart() {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#234d3b';
   ctx.fillRect(0, 0, 512, 96);
-  ctx.font = 'bold 36px Arial';
+  ctx.font = '700 40px "Rajdhani", sans-serif';
   ctx.fillStyle = '#f6f0db';
   ctx.textAlign = 'center';
   ctx.fillText('ISLAND CIRCUIT', 256, 61);
@@ -317,7 +465,10 @@ function buildStart() {
   tex.colorSpace = T.SRGBColorSpace;
   const face = mesh(
     new T.PlaneGeometry(w + 3.4, 0.8),
-    new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide })
+    new T.MeshBasicMaterial({
+      map: tex,
+      side: T.DoubleSide,
+    })
   );
   face.position.copy(sign.position).addScaledVector(f.t, 0.32);
   face.rotation.y = heading;
@@ -328,50 +479,42 @@ function buildStart() {
         .clone()
         .addScaledVector(f.n, ((i + 0.5) / tiles) * w - w / 2)
         .addScaledVector(f.t, (j - 0.5) * 0.55);
-      const tile = box(
-        w / tiles, 0.025, 0.55, (i + j) % 2 ? dark : cream,
-        [p.x, p.y + 0.13, p.z]
-      );
+      const tile = box(w / tiles, 0.025, 0.55, (i + j) % 2 ? dark : cream, [
+        p.x,
+        p.y + 0.13,
+        p.z,
+      ]);
       const vertical = f.t.clone().cross(f.n).normalize();
-      tile.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(f.n, vertical, f.t));
+      tile.quaternion.setFromRotationMatrix(
+        new T.Matrix4().makeBasis(f.n, vertical, f.t)
+      );
     }
   }
 }
 
 function buildCar() {
-  car = new T.Group();
+  car = createRaceCar();
   world.add(car);
-  const body = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 3), mat(0xf18c4e));
-  body.position.y = 0.65;
-  body.castShadow = true;
-  car.add(body);
-  const cab = new T.Mesh(new T.BoxGeometry(1.3, 0.55, 1.2), mat(0x304f4a));
-  cab.position.set(0, 1.15, -0.15);
-  car.add(cab);
-  const wheelG = new T.BoxGeometry(0.35, 0.55, 0.7);
-  const wheelM = mat(0x263d38);
-  for (const x of [-0.85, 0.85]) {
-    for (const z of [-0.9, 0.9]) {
-      const m = new T.Mesh(wheelG, wheelM);
-      m.position.set(x, 0.4, z);
-      car.add(m);
-    }
-  }
 }
 
+// Resource cleanup
 function disposeWorld() {
   const gs = new Set();
   const ms = new Set();
   const textures = new Set();
   world.traverse((o) => {
-    if (o.isInstancedMesh) o.dispose();
+    if (o.isInstancedMesh) {
+      o.dispose();
+    }
     if (o.geometry) {
       gs.add(o.geometry);
     }
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
       if (m) {
-        ms.add(m);
-        if (m.map) {
+        if (!m.userData.shared) {
+          ms.add(m);
+        }
+        if (m.map && !surfaces.textures.has(m.map)) {
           textures.add(m.map);
         }
       }
@@ -385,6 +528,7 @@ function disposeWorld() {
   scene.add(world);
 }
 
+// Scene rebuild
 function rebuild() {
   const begin = performance.now();
   try {
@@ -404,6 +548,15 @@ function rebuild() {
       persistence: +$('persistence').value,
     };
     track = generate(params);
+    const atmosphere = {
+      city: [0xb6ced4, 0x729fae, 0xffedce],
+      beach: [0xbde8e1, 0x65c7c5, 0xfff0ce],
+      snow: [0xcadce9, 0x7eacc6, 0xe9f3ff],
+    }[track.terrainStyle] || [0xbadbd5, 0x91c6bd, 0xffedce];
+    renderer.setClearColor(atmosphere[0]);
+    scene.fog.color.set(atmosphere[0]);
+    water.material.color.set(atmosphere[1]);
+    sun.color.set(atmosphere[2]);
     disposeWorld();
     const rng = random(params.seed + '-environment');
     layers = {};
@@ -415,9 +568,19 @@ function rebuild() {
     }
     const r = capture('terrain', () => buildIsland());
     capture('road', () => {
-      ribbon(-track.width / 2 - 2, -track.width / 2, -0.08, mat(0xe6d6ad, { side: T.DoubleSide }));
-      ribbon(track.width / 2, track.width / 2 + 2, -0.08, mat(0xe6d6ad, { side: T.DoubleSide }));
-      ribbon(-track.width / 2, track.width / 2, 0.08, mat(0x465954, { side: T.DoubleSide }));
+      ribbon(
+        -track.width / 2 - 2,
+        -track.width / 2,
+        -0.08,
+        mat(0xe6d6ad, { side: T.DoubleSide })
+      );
+      ribbon(
+        track.width / 2,
+        track.width / 2 + 2,
+        -0.08,
+        mat(0xe6d6ad, { side: T.DoubleSide })
+      );
+      ribbon(-track.width / 2, track.width / 2, 0.08, surfaces.road);
       curb(-1);
       curb(1);
       buildBarriers();
@@ -460,6 +623,7 @@ function rebuild() {
     $('time').innerHTML = `${Math.round(buildTime)}<em>ms</em>`;
     $('seed-label').textContent = track.seed;
     $('world-name').textContent = PRESETS[track.style].label;
+    surfaces.setEnabled(world, $('textures').checked);
     setStage($('stage').value);
     $('error').hidden = true;
     window.demoState = {
@@ -473,6 +637,8 @@ function rebuild() {
       style: track.style,
       maxGrade: track.maxGrade,
       terrainStyle: track.terrainStyle,
+      buildingCount: world.getObjectByName('city-buildings')?.count || 0,
+      roadWidth: track.width,
       rejectedAttempts: track.rejectedAttempts,
       stage,
     };
@@ -483,13 +649,18 @@ function rebuild() {
   }
 }
 const target = new T.Vector3();
+const desiredCamera = new T.Vector3();
+const desiredTarget = new T.Vector3();
+let cameraReady = false;
 
 function setStage(value) {
   stage = value;
   pipeline.setStage(stage);
   const complete = stage === 'complete';
   for (const [name, objects] of Object.entries(layers)) {
-    for (const object of objects) object.visible = complete || (stage === 'mesh' && name === 'road');
+    for (const object of objects) {
+      object.visible = complete || (stage === 'mesh' && name === 'road');
+    }
   }
   guides.visible = complete && $('debug').checked;
   $('stage-info').hidden = complete;
@@ -499,20 +670,30 @@ function setStage(value) {
       counts[item.reason] = (counts[item.reason] || 0) + 1;
       return counts;
     }, {});
-    const rejected = Object.entries(reasons).map(([reason, count]) => `${count} ${reason}`).join(', ');
+    const rejected = Object.entries(reasons)
+      .map(([reason, count]) => `${count} ${reason}`)
+      .join(', ');
     description += ` Accepted candidate ${track.attempts}${track.fallback ? ' (fallback oval)' : ''}.`;
     description += ` Minimum radius ${track.minRadius.toFixed(1)} m; maximum grade ${(track.maxGrade * 100).toFixed(1)}%.`;
-    if (rejected) description += ` Rejected: ${rejected}.`;
+    if (rejected) {
+      description += ` Rejected: ${rejected}.`;
+    }
   }
   $('stage-info').textContent = description;
-  if (!complete) setMode('plan');
-  if (window.demoState) window.demoState.stage = stage;
+  if (!complete) {
+    setMode('plan');
+  }
+  if (window.demoState) {
+    window.demoState.stage = stage;
+  }
 }
 
 let examplesReady = false;
 $('show-examples').onclick = async () => {
   $('examples-dialog').showModal();
-  if (examplesReady) return;
+  if (examplesReady) {
+    return;
+  }
   const grid = $('examples-grid');
   grid.textContent = 'Generating examples…';
   await new Promise(requestAnimationFrame);
@@ -551,13 +732,17 @@ $('show-examples').onclick = async () => {
       const title = document.createElement('strong');
       title.textContent = `${PRESETS[example.style].label} · ${example.seed}`;
       const stats = document.createElement('span');
-      stats.textContent = `${Math.round(output.length)} m · ${output.attempts} ${output.attempts === 1 ? 'candidate' : 'candidates'}${output.fallback ? ' · fallback' : ''}`;
+      stats.textContent = `${output.landscape.label} · ${Math.round(output.length)} m · ${output.attempts} ${output.attempts === 1 ? 'candidate' : 'candidates'}${output.fallback ? ' · fallback' : ''}`;
       button.append(preview, title, stats);
       button.onclick = () => {
         for (const [id, value] of Object.entries(settings)) {
-          if (!$(id)) continue;
+          if (!$(id)) {
+            continue;
+          }
           $(id).value = value;
-          if ($(id + '-out')) $(id).dispatchEvent(new Event('input'));
+          if ($(id + '-out')) {
+            $(id).dispatchEvent(new Event('input'));
+          }
         }
         $('stage').value = 'complete';
         setMode('overview');
@@ -584,7 +769,9 @@ function updateMap() {
   const W = c.width;
   const H = c.height;
   ctx.clearRect(0, 0, W, H);
-  const max = Math.max(...track.points.map((p) => Math.max(Math.abs(p.x), Math.abs(p.z))));
+  const max = Math.max(
+    ...track.points.map((p) => Math.max(Math.abs(p.x), Math.abs(p.z)))
+  );
   const scale = (H - 35) / max / 2;
   const xy = (p) => [W / 2 + p.x * scale, H / 2 + p.z * scale];
   ctx.beginPath();
@@ -604,11 +791,13 @@ function updateMap() {
   ctx.fillStyle = '#e48a48';
   ctx.fill();
   $('lap').textContent =
-    Math.floor(((((progress - track.start / track.points.length) % 1) + 1) % 1) * 100) + '%';
+    Math.floor(((((progress - track.start / track.points.length) % 1) + 1) % 1) * 100) +
+    '%';
 }
 let last = performance.now();
 let mapTick = 0;
 
+// Lap animation
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, 0.05);
@@ -622,23 +811,48 @@ function animate(now) {
   const pos = sample(progress);
   const ahead = sample(progress + 2 / track.length);
   car.position.copy(pos);
+  car.position.y += 0.1;
+  if (!paused && stage === 'complete') {
+    for (const wheel of car.userData.wheels) {
+      wheel.rotation.x += (dt * 55) / 0.34;
+    }
+  }
   car.rotation.y = Math.atan2(ahead.x - pos.x, ahead.z - pos.z);
-  car.rotation.x = -Math.atan2(ahead.y - pos.y, Math.hypot(ahead.x - pos.x, ahead.z - pos.z));
+  car.rotation.x = -Math.atan2(
+    ahead.y - pos.y,
+    Math.hypot(ahead.x - pos.x, ahead.z - pos.z)
+  );
   if (mode === 'follow') {
-    const behind = sample(progress - 14 / track.length).add(new T.Vector3(0, 7, 0));
-    camera.position.lerp(behind, 1 - Math.exp(-dt * 6));
-    target.lerp(
-      sample(progress + 13 / track.length).add(new T.Vector3(0, 1.3, 0)),
-      1 - Math.exp(-dt * 7)
-    );
+    desiredCamera.copy(sample(progress - 14 / track.length)).add(new T.Vector3(0, 7, 0));
+    desiredTarget
+      .copy(sample(progress + 13 / track.length))
+      .add(new T.Vector3(0, 1.3, 0));
+    clearCameraView(desiredCamera, desiredTarget, terrainSurface.heightAt);
   } else {
     const el = mode === 'plan' ? 1.565 : orbit.elevation;
-    camera.position.set(
+    desiredCamera.set(
       Math.sin(orbit.angle) * Math.cos(el) * orbit.distance,
       Math.sin(el) * orbit.distance,
       Math.cos(orbit.angle) * Math.cos(el) * orbit.distance
     );
-    target.set(0, stage === 'complete' ? 8 : 0, 0);
+    desiredTarget.set(0, stage === 'complete' ? 8 : 0, 0);
+  }
+  if (!cameraReady) {
+    camera.position.copy(desiredCamera);
+    target.copy(desiredTarget);
+    cameraReady = true;
+  } else {
+    camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 4.5));
+    target.lerp(desiredTarget, 1 - Math.exp(-dt * 6));
+  }
+  if (stage === 'complete') {
+    camera.position.y = Math.max(
+      camera.position.y,
+      terrainSurface.heightAt(camera.position.x, camera.position.z) + 3
+    );
+    if (mode === 'follow') {
+      clearCameraView(camera.position, desiredTarget, terrainSurface.heightAt);
+    }
   }
   camera.lookAt(target);
   renderer.render(scene, camera);
@@ -668,7 +882,11 @@ function setMode(v) {
   $('map-mode').textContent =
     v === 'overview' ? 'OVERVIEW' : v === 'plan' ? 'LAYOUT' : 'FOLLOW LAP';
   $('hint').textContent =
-    v === 'overview' ? 'Drag to orbit · Scroll to zoom' : v === 'plan' ? 'Top-down circuit layout' : 'Following the circuit · 55 m/s';
+    v === 'overview'
+      ? 'Drag to orbit · Scroll to zoom'
+      : v === 'plan'
+        ? 'Top-down circuit layout'
+        : 'Following the circuit · 55 m/s';
 }
 $('overview').onclick = () => setMode('overview');
 $('follow').onclick = () => setMode('follow');
@@ -706,6 +924,15 @@ for (const id of [
               : $(id).value;
   };
 }
+for (const input of document.querySelectorAll('input[type="range"]')) {
+  const updateFill = () => {
+    const fraction =
+      (Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min));
+    input.style.setProperty('--fill', `${Math.max(0, Math.min(1, fraction)) * 100}%`);
+  };
+  input.addEventListener('input', updateFill);
+  updateFill();
+}
 $('style').onchange = () => {
   const preset = PRESETS[$('style').value];
   for (const [id, value] of Object.entries(preset)) {
@@ -718,6 +945,7 @@ $('style').onchange = () => {
   rebuild();
 };
 $('terrainStyle').onchange = rebuild;
+$('textures').onchange = () => surfaces.setEnabled(world, $('textures').checked);
 $('debug').onchange = () => {
   guides.visible = stage === 'complete' && $('debug').checked;
 };
@@ -729,7 +957,10 @@ canvas.onpointerdown = (e) => {
   if (mode !== 'overview') {
     return;
   }
-  drag = { x: e.clientX, y: e.clientY };
+  drag = {
+    x: e.clientX,
+    y: e.clientY,
+  };
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
@@ -737,8 +968,15 @@ canvas.onpointermove = (e) => {
     return;
   }
   orbit.angle -= (e.clientX - drag.x) * 0.006;
-  orbit.elevation = T.MathUtils.clamp(orbit.elevation + (e.clientY - drag.y) * 0.004, 0.25, 1.5);
-  drag = { x: e.clientX, y: e.clientY };
+  orbit.elevation = T.MathUtils.clamp(
+    orbit.elevation + (e.clientY - drag.y) * 0.004,
+    0.25,
+    1.5
+  );
+  drag = {
+    x: e.clientX,
+    y: e.clientY,
+  };
 };
 canvas.onpointerup = canvas.onpointercancel = () => {
   drag = null;
@@ -750,7 +988,11 @@ canvas.addEventListener(
       return;
     }
     e.preventDefault();
-    orbit.distance = T.MathUtils.clamp(orbit.distance * Math.exp(e.deltaY * 0.001), 200, 3200);
+    orbit.distance = T.MathUtils.clamp(
+      orbit.distance * Math.exp(e.deltaY * 0.001),
+      200,
+      3200
+    );
   },
   { passive: false }
 );
@@ -762,11 +1004,16 @@ $('save').onclick = () => {
   a.click();
 };
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'Space' && !['INPUT', 'BUTTON'].includes(document.activeElement.tagName)) {
+  if (
+    e.code === 'Space' &&
+    !['INPUT', 'BUTTON'].includes(document.activeElement.tagName)
+  ) {
     e.preventDefault();
     $('pause').click();
   }
 });
+
+await document.fonts.load('700 40px "Rajdhani"').catch(() => []);
 rebuild();
 resize();
 requestAnimationFrame(animate);

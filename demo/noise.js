@@ -1,5 +1,3 @@
-// Seeded 2D gradient noise with quintic interpolation, composed as normalized fBm.
-// Integer-coordinate hashing avoids a small repeating permutation-table period.
 function seedHash(seed) {
   let h = 2166136261;
   for (const c of String(seed)) {
@@ -20,6 +18,7 @@ const gradients = [
   [-Math.SQRT1_2, -Math.SQRT1_2],
 ];
 
+// Gradient noise
 export function createGradientNoise(seed) {
   const key = seedHash(seed);
   function gradient(x, y, dx, dy) {
@@ -43,7 +42,11 @@ export function createGradientNoise(seed) {
         Math.SQRT2 *
           mix(
             mix(gradient(ix, iy, fx, fy), gradient(ix + 1, iy, fx - 1, fy), u),
-            mix(gradient(ix, iy + 1, fx, fy - 1), gradient(ix + 1, iy + 1, fx - 1, fy - 1), u),
+            mix(
+              gradient(ix, iy + 1, fx, fy - 1),
+              gradient(ix + 1, iy + 1, fx - 1, fy - 1),
+              u
+            ),
             v
           )
       )
@@ -51,6 +54,7 @@ export function createGradientNoise(seed) {
   };
 }
 
+// Layered noise
 export function createTerrainNoise(
   seed,
   { frequency = 0.004, octaves = 4, persistence = 0.5 } = {}
@@ -78,7 +82,6 @@ export function createTerrainNoise(
     let amplitude = 1;
     let f = frequency;
     for (let i = 0; i < layers.length; i++) {
-      // Rotate successive octaves to reduce alignment of features with the grid.
       const { sample, c, s } = layers[i];
       sum += amplitude * sample((x * c - z * s) * f + 19.37, (x * s + z * c) * f - 8.19);
       weight += amplitude;

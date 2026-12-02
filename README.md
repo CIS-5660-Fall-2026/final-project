@@ -53,3 +53,61 @@ The first two images use the same Shanghai-inspired layout, seed **2401**, and r
 **Spa-inspired, seed 2026 — Follow lap.** Mountain ridges, track elevation 24, terrain relief 32, complexity 7, infield 65, straight stretch 80; other noise, width, and scale settings match above. The camera shows the elevated road, curbs, barriers, and terrain transition at track level. Camera position changes with lap progress.
 
 ![MS2 mountain-road follow camera](docs/ms2/ridges-follow.jpg)
+
+## Final
+
+The generator produces a closed circuit, elevated road mesh, terrain and scenery from a seed and parameters. Results are reproducible with the same settings and code version.
+
+It includes three circuit presets—sic, spa and silverstone—and nine environments: Hills, Ridges, Mesas, Caldera, Dunes, Canyon, City, Beach and Snow. The presets use authored structures rather than exact circuit replicas.
+
+The final version adds noise-driven buildings, window facades, snow textures and exposed rock. Users can adjust generation parameters, inspect intermediate stages, switch camera views and export images.
+
+### Example Results
+
+These examples use different circuits, seeds and parameters. Each screenshot shows the complete Overview interface. All scenes use scale 1.
+
+#### Ridges — sic, seed 1031
+
+![Ridges overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/ridges.png)
+
+#### City — silverstone, seed 1201
+
+![City overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/city.png)
+
+#### Snow — spa, seed 2027
+
+![Snow overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/snow.png)
+
+#### Dunes — sic, seed 5661
+
+![Dunes overview with controls and track map](/Users/codfish/Desktop/CIS5660/final/exports/images/dunes.png)
+
+#### Beach — silverstone, seed 1108
+
+![Beach overview with controls and track map](images/beach.png)
+
+### Run
+
+Requires Python 3 and a WebGL-enabled browser. From the repository root run:
+
+```sh
+python3 -m http.server 5660 --bind 127.0.0.1 --directory demo
+```
+
+Open [the local demo](http://127.0.0.1:5660/index.html). Set the seed and parameters, then click Generate circuit. Terrain selection regenerates immediately. Overview supports orbit and zoom; Follow lap shows the car animation.
+
+### Outcome and Scope Changes
+
+I completed the main goal of a reproducible, adjustable circuit and environment generator. Geometric validity remains approximate: sampled checks reject many invalid layouts but do not guarantee that every road triangle is overlap-free. Bounded retries use an explicitly reported oval fallback when necessary.
+
+I replaced the proposed radial-point layout method with authored circuit structures and seeded composition and deformation. This made corner sequences more structured. I prioritized track elevation and environment generation, using sampled validation and minimum-distance rejection sampling instead of full triangle-overlap checks and the complete Bridson sampler.
+
+### Main Challenges
+
+- **Variation and validity:** random changes can create crossings or tight turns. Checks, retries and corner rounding constrain the layouts.
+- **Object placement:** noise height can differ from the visible mesh. Querying triangle heights and normals keeps props on the rendered surface.
+- **Mesh transitions:** fine cells near roads must connect to coarser cells. Shared boundary vertices and transition triangulation avoid cracks and T-junctions.
+
+### Future Work
+
+I would add more layouts and give users more control over circuit shapes. Other priorities include speeding up validation, reducing mesh artifacts and improving the overall visual quality.

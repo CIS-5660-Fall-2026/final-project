@@ -1,11 +1,11 @@
 import * as T from './vendor/three.module.js';
 import { groundHeight, nearestTrack } from './track.js';
+import { createGradientNoise } from './noise.js';
 
-// Refine the road corridor while retaining a cheaper mesh at the coast.
-// Coarse cells split their shared edges to match a refined neighbour exactly.
+// Adaptive terrain
 export function buildTerrainSurface(track) {
   const footprint = Math.max(...track.points.map((p) => Math.hypot(p.x, p.z)));
-  // Keep the road inland at deep bays, and include the longest headlands in the mesh.
+
   const islandRadius = (footprint + 25) / (0.86 * track.landscape.coastBounds.min);
   const radius = islandRadius * Math.max(1.06, track.landscape.coastBounds.max * 0.96);
   const count = 128;
@@ -24,6 +24,8 @@ export function buildTerrainSurface(track) {
   const high = new T.Color(palette.high);
   const sand = new T.Color(palette.sand);
   const rock = new T.Color(palette.rock);
+  const snowRock = new T.Color(0x59636e);
+  const rockPatches = createGradientNoise(track.seed + ':exposed-rock');
 
   function coastEdgeAt(x, z) {
     const shape = track.landscape.coastFactor(Math.atan2(z, x));
@@ -39,7 +41,14 @@ export function buildTerrainSurface(track) {
       const x = -radius + (i + 0.5) * cellSize;
       const z = -radius + (j + 0.5) * cellSize;
       refined[j * count + i] =
-        nearestTrack({ x, z }, track).distance < track.width / 2 + 24 + cellSize * Math.SQRT1_2;
+        nearestTrack(
+          {
+            x,
+            z,
+          },
+          track
+        ).distance <
+        track.width / 2 + 24 + cellSize * Math.SQRT1_2;
     }
   }
 
@@ -53,15 +62,28 @@ export function buildTerrainSurface(track) {
     const x = Math.fround(-radius + (i / latticeSize) * radius * 2);
     const z = Math.fround(-radius + (j / latticeSize) * radius * 2);
     const edge = coastEdgeAt(x, z);
-    let y = edge > 0.94 ? -3 - (edge - 0.94) * 110 : groundHeight(x, z, track);
+    let y = edge > 0.94 ? -8 - (edge - 0.94) * 110 : groundHeight(x, z, track);
     if (edge > 0.86 && edge <= 0.94) {
-      y = T.MathUtils.lerp(y, -3, T.MathUtils.smoothstep(edge, 0.86, 0.94));
+      y = T.MathUtils.lerp(y, -8, T.MathUtils.smoothstep(edge, 0.86, 0.94));
     }
     const color = green
       .clone()
       .lerp(high, T.MathUtils.smoothstep(y, 10, Math.max(35, track.terrain * 2.2)))
       .lerp(sand, T.MathUtils.smoothstep(edge, 0.85, 0.94));
-    // Coordinate-based shading remains stable when mesh resolution changes.
+    if (track.terrainStyle === 'beach') {
+      color.lerp(sand, T.MathUtils.smoothstep(edge, 0.57, 0.83));
+    }
+    if (track.terrainStyle === 'snow') {
+      color.lerp(
+        high,
+        T.MathUtils.smoothstep(
+          y,
+          Math.max(14, track.terrain * 0.65),
+          Math.max(24, track.terrain * 1.25)
+        )
+      );
+    }
+
     color.multiplyScalar(0.97 + 0.03 * Math.sin(x * 0.43 + Math.cos(z * 0.37)));
     const index = positions.length / 3;
     positions.push(x, Math.fround(y), z);
@@ -118,9 +140,14 @@ export function buildTerrainSurface(track) {
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  const uv = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    uv.push(positions[i], positions[i + 2]);
+  }
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  // Color exposed steep faces as rock while retaining sand along the coast.
+
   const normals = geometry.getAttribute('normal');
   const colorAttribute = geometry.getAttribute('color');
   const shaded = new T.Color();
@@ -128,13 +155,24 @@ export function buildTerrainSurface(track) {
     const exposure = T.MathUtils.smoothstep(1 - normals.getY(i), 0.08, 0.5);
     const inland = 1 - T.MathUtils.smoothstep(coastEdges[i], 0.83, 0.93);
     shaded.fromBufferAttribute(colorAttribute, i).lerp(rock, exposure * inland * 0.9);
+    if (track.terrainStyle === 'snow') {
+      const x = positions[i * 3];
+      const y = positions[i * 3 + 1];
+      const z = positions[i * 3 + 2];
+      const field = rockPatches(x * 0.016 + y * 0.008, z * 0.016);
+      const steep = T.MathUtils.smoothstep(1 - normals.getY(i), 0.035, 0.28);
+      const patch = T.MathUtils.smoothstep(field, 0.02, 0.36);
+      const bare = Math.min(1, steep * (0.7 + patch * 0.45) + patch * 0.22) * inland;
+      const strata = 0.88 + 0.12 * Math.sin(y * 0.24 + field * 5);
+      shaded.lerp(snowRock.clone().multiplyScalar(strata), bare);
+    }
     colorAttribute.setXYZ(i, shaded.r, shaded.g, shaded.b);
   }
   const data = geometry.attributes.position.array;
   const triangles = geometry.index.array;
 
+  // Surface queries
   function sampleAt(x, z) {
-    // Only props inside the island use this query; clamp makes edge queries safe.
     const bound = Math.fround(radius);
     x = T.MathUtils.clamp(x, -bound, bound);
     z = T.MathUtils.clamp(z, -bound, bound);
@@ -160,7 +198,10 @@ export function buildTerrainSurface(track) {
           bz * cx - bx * cz,
           bx * cy - by * cx
         ).normalize();
-        return { height: data[a + 1] + u * by + v * cy, normal };
+        return {
+          height: data[a + 1] + u * by + v * cy,
+          normal,
+        };
       }
     }
     throw new Error('Terrain query fell outside the mesh cell.');

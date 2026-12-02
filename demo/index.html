@@ -4,114 +4,276 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Island Circuit — Procedural Track Lab</title>
-    <link rel="stylesheet" href="style.css?v=5" />
+    <link
+      rel="preload"
+      href="fonts/Rajdhani-Bold.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="fonts/Michroma-Regular.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css?v=14" />
   </head>
   <body>
     <aside>
       <div class="intro">
-        <h1>Procedural Island Circuit</h1>
+        <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path
+            d="M12 8h19c8 0 11 7 8 13l-3 6c-2 4-6 5-10 2l-4-3c-3-2-6-1-7 2l-2 6c-2 6-9 5-9-1V17c0-6 3-9 8-9Z"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+          <path d="M21 5v7" stroke="#e99a6c" stroke-width="4" />
+        </svg>
+        <h1>Procedural<br />Island Circuit</h1>
       </div>
-      <form id="controls">
-        <div class="section-label">01 <span>SHAPE YOUR CIRCUIT</span></div>
-        <label for="seed">World seed</label>
-        <div class="seed-row">
-          <input id="seed" value="2401" maxlength="40" autocomplete="off" /><button
-            type="button"
-            id="shuffle"
-            title="Random seed"
-            aria-label="Random seed"
-          >
-            ↻
-          </button>
-        </div>
-        <label for="style">Circuit character</label
-        ><select id="style">
-          <option value="shanghai">Shanghai-inspired · technical</option>
-          <option value="spa">Spa-inspired · flowing hills</option>
-          <option value="silverstone">Silverstone-inspired · fast esses</option>
-        </select>
-        <label for="infield">Infield depth <output id="infield-out">85</output></label
-        ><input type="range" id="infield" min="35" max="100" value="85" />
-        <label for="straight">Straight stretch <output id="straight-out">85</output></label
-        ><input type="range" id="straight" min="15" max="100" value="85" />
-        <label for="elevation">Track elevation <output id="elevation-out">18</output></label
-        ><input type="range" id="elevation" min="0" max="50" value="18" />
-        <label for="terrain">Terrain relief <output id="terrain-out">32</output></label
-        ><input type="range" id="terrain" min="0" max="65" value="32" />
-        <label for="terrainStyle">Terrain character</label>
-        <select id="terrainStyle">
-          <option value="hills">Rolling hills</option>
-          <option value="ridges" selected>Mountain ridges</option>
-          <option value="mesas">Terraced mesas</option>
-          <option value="caldera">Volcanic caldera</option>
-        </select>
-        <label for="frequency">Noise frequency <output id="frequency-out">0.0040</output></label
-        ><input type="range" id="frequency" min=".001" max=".012" step=".0005" value=".004" />
-        <label for="octaves">Noise octaves <output id="octaves-out">4</output></label
-        ><input type="range" id="octaves" min="1" max="6" value="4" />
-        <label for="persistence">Noise roughness <output id="persistence-out">0.50</output></label
-        ><input type="range" id="persistence" min=".25" max=".8" step=".05" value=".5" />
-        <label for="complexity">Curve complexity <output id="complexity-out">8</output></label
-        ><input type="range" id="complexity" min="1" max="10" value="8" />
-        <label for="width">Road width <output id="width-out">7 m</output></label
-        ><input type="range" id="width" min="5" max="10" step=".5" value="7" />
-        <label for="scale">Island scale <output id="scale-out">1.0×</output></label
-        ><input type="range" id="scale" min=".8" max="1.4" step=".1" value="1" />
-        <button class="primary" type="submit">Generate circuit <span>↗</span></button>
-      </form>
-      <div class="section-label camera-label">02 <span>EXPLORE THE ISLAND</span></div>
-      <div class="modes">
-        <button id="overview" class="active">↗ Overview</button><button id="plan">⌖ Layout</button
-        ><button id="follow">▹ Follow lap</button>
+      <div class="panel-content">
+        <form id="controls">
+          <section class="panel-module circuit-module" aria-labelledby="circuit-heading">
+            <h2 class="section-label" id="circuit-heading">
+              <span class="section-index">01</span><span>Circuit setup</span>
+            </h2>
+            <label for="seed">World seed</label>
+            <div class="seed-row">
+              <input id="seed" value="2401" maxlength="40" autocomplete="off" /><button
+                type="button"
+                id="shuffle"
+                title="Random seed"
+                aria-label="Random seed"
+              >
+                ↻
+              </button>
+            </div>
+            <label for="style">Circuit character</label>
+            <select id="style">
+              <option value="shanghai">sic</option>
+              <option value="spa">spa</option>
+              <option value="silverstone">silverstone</option>
+            </select>
+            <div class="range-control">
+              <label for="infield">
+                Infield depth
+                <output id="infield-out" for="infield">85</output>
+              </label>
+              <input type="range" id="infield" min="35" max="100" value="85" />
+              <div class="range-limits" aria-hidden="true">
+                <span>35</span>
+                <span>100</span>
+              </div>
+            </div>
+            <div class="range-control">
+              <label for="straight">
+                Straight stretch
+                <output id="straight-out" for="straight">85</output>
+              </label>
+              <input type="range" id="straight" min="15" max="100" value="85" />
+              <div class="range-limits" aria-hidden="true">
+                <span>15</span>
+                <span>100</span>
+              </div>
+            </div>
+            <div class="range-control">
+              <label for="complexity">
+                Curve complexity
+                <output id="complexity-out" for="complexity">8</output>
+              </label>
+              <input type="range" id="complexity" min="1" max="10" value="8" />
+              <div class="range-limits" aria-hidden="true">
+                <span>1</span>
+                <span>10</span>
+              </div>
+            </div>
+            <div class="range-control">
+              <label for="width">
+                Road width
+                <output id="width-out" for="width">14 m</output>
+              </label>
+              <input type="range" id="width" min="8" max="22" step=".5" value="14" />
+              <div class="range-limits" aria-hidden="true">
+                <span>8 m</span>
+                <span>22 m</span>
+              </div>
+            </div>
+          </section>
+          <section class="panel-module terrain-module" aria-labelledby="terrain-heading">
+            <h2 class="section-label" id="terrain-heading">
+              <span class="section-index">02</span><span>Island &amp; terrain</span>
+            </h2>
+            <label for="terrainStyle">Terrain character</label>
+            <select id="terrainStyle">
+              <option value="hills">Hills</option>
+              <option value="ridges" selected>Ridges</option>
+              <option value="mesas">Mesas</option>
+              <option value="caldera">Caldera</option>
+              <option value="dunes">Dunes</option>
+              <option value="canyon">Canyon</option>
+              <option value="city">City</option>
+              <option value="beach">Beach</option>
+              <option value="snow">Snow</option>
+            </select>
+            <div class="range-control">
+              <label for="elevation">
+                Track elevation
+                <output id="elevation-out" for="elevation">18</output>
+              </label>
+              <input type="range" id="elevation" min="0" max="50" value="18" />
+              <div class="range-limits" aria-hidden="true">
+                <span>0</span>
+                <span>50</span>
+              </div>
+            </div>
+            <div class="range-control">
+              <label for="terrain">
+                Terrain relief
+                <output id="terrain-out" for="terrain">32</output>
+              </label>
+              <input type="range" id="terrain" min="0" max="65" value="32" />
+              <div class="range-limits" aria-hidden="true">
+                <span>0</span>
+                <span>65</span>
+              </div>
+            </div>
+            <div class="range-control">
+              <label for="scale">
+                Island scale
+                <output id="scale-out" for="scale">1.0×</output>
+              </label>
+              <input type="range" id="scale" min=".8" max="1.4" step=".1" value="1" />
+              <div class="range-limits" aria-hidden="true">
+                <span>.8×</span>
+                <span>1.4×</span>
+              </div>
+            </div>
+            <details class="noise-controls">
+              <summary>Noise settings</summary>
+              <div class="range-control">
+                <label for="frequency">
+                  Noise frequency
+                  <output id="frequency-out" for="frequency">0.0040</output>
+                </label>
+                <input
+                  type="range"
+                  id="frequency"
+                  min=".001"
+                  max=".012"
+                  step=".0005"
+                  value=".004"
+                />
+                <div class="range-limits" aria-hidden="true">
+                  <span>0.001</span>
+                  <span>0.012</span>
+                </div>
+              </div>
+              <div class="range-control">
+                <label for="octaves">
+                  Noise octaves
+                  <output id="octaves-out" for="octaves">4</output>
+                </label>
+                <input type="range" id="octaves" min="1" max="6" value="4" />
+                <div class="range-limits" aria-hidden="true">
+                  <span>1</span>
+                  <span>6</span>
+                </div>
+              </div>
+              <div class="range-control">
+                <label for="persistence">
+                  Noise roughness
+                  <output id="persistence-out" for="persistence">0.50</output>
+                </label>
+                <input
+                  type="range"
+                  id="persistence"
+                  min=".25"
+                  max=".8"
+                  step=".05"
+                  value=".5"
+                />
+                <div class="range-limits" aria-hidden="true">
+                  <span>.25</span>
+                  <span>.8</span>
+                </div>
+              </div>
+            </details>
+          </section>
+        </form>
+        <section class="panel-module view-module" aria-labelledby="view-heading">
+          <h2 class="section-label" id="view-heading">
+            <span class="section-index">03</span><span>View &amp; display</span>
+          </h2>
+          <div class="modes">
+            <button id="overview" class="active">Overview</button>
+            <button id="plan">Layout</button>
+            <button id="follow">Follow lap</button>
+          </div>
+          <div class="switch-row">
+            <label for="debug">Show generation guides</label
+            ><input id="debug" type="checkbox" />
+          </div>
+          <div class="switch-row">
+            <label for="pause">Pause motion</label><input id="pause" type="checkbox" />
+          </div>
+          <div class="switch-row">
+            <label for="textures">Surface textures</label
+            ><input id="textures" type="checkbox" checked />
+          </div>
+          <label for="stage" class="stage-label">Generation stage</label>
+          <select id="stage">
+            <option value="complete">Complete scene</option>
+            <option value="layout">1 · Base layout</option>
+            <option value="deformation">2 · Seed deformation</option>
+            <option value="spline">3 · Spline sampling</option>
+            <option value="validation">4 · Validation</option>
+            <option value="mesh">5 · Road mesh</option>
+          </select>
+          <button id="show-examples" class="examples-button">Examples</button>
+        </section>
       </div>
-      <div class="switch-row">
-        <label for="debug">Show generation guides</label><input id="debug" type="checkbox" />
+      <div class="generate-row">
+        <button class="primary" type="submit" form="controls">
+          <span>Generate circuit</span>
+          <span aria-hidden="true">↗</span>
+        </button>
       </div>
-      <div class="switch-row">
-        <label for="pause">Pause motion</label><input id="pause" type="checkbox" />
-      </div>
-      <label for="stage" class="stage-label">Generation stage</label>
-      <select id="stage">
-        <option value="complete">Complete scene</option>
-        <option value="layout">1 · Base layout</option>
-        <option value="deformation">2 · Seed deformation</option>
-        <option value="spline">3 · Spline sampling</option>
-        <option value="validation">4 · Validation</option>
-        <option value="mesh">5 · Road mesh</option>
-      </select>
-      <button id="show-examples" class="examples-button">View five examples</button>
     </aside>
     <main>
-      <canvas id="scene" aria-label="Interactive three dimensional island racetrack"></canvas>
+      <canvas
+        id="scene"
+        aria-label="Interactive three dimensional island racetrack"
+      ></canvas>
       <div class="topbar">
-        <span class="pill"><span class="dot"></span> LIVE GENERATOR</span
-        ><span class="top-title">ISLAND CIRCUIT <span>/</span> <b id="seed-label">2401</b></span
-        ><button id="save" class="save">↓ Save view</button>
+        <span class="top-title">Seed <b id="seed-label">2401</b></span
+        ><button id="save" class="save">Save image</button>
       </div>
       <div class="view-title">
-        <span class="eyebrow">YOUR OWN LITTLE GRAND PRIX</span>
         <h2 id="world-name">Emerald coast</h2>
       </div>
       <div class="map-card">
-        <div class="map-heading">CIRCUIT MAP <span id="map-mode">OVERVIEW</span></div>
+        <div class="map-heading">Track map <span id="map-mode">OVERVIEW</span></div>
         <canvas id="map" width="420" height="280"></canvas>
         <div class="map-caption">
-          <span class="dot orange"></span> LIVE LAP POSITION <b id="lap">0%</b>
+          <span class="dot orange"></span> Lap <b id="lap">0%</b>
         </div>
       </div>
       <div class="bottom">
         <div class="metrics">
           <div>
-            <small>TRACK LENGTH</small><strong id="length">—<em>m</em></strong>
+            <small>Length</small><strong id="length">—<em>m</em></strong>
           </div>
           <div>
-            <small>MIN. TURN RADIUS</small><strong id="radius">—<em>m</em></strong>
+            <small>Min. radius</small><strong id="radius">—<em>m</em></strong>
           </div>
           <div>
-            <small>ELEVATION RANGE</small><strong id="relief">—<em>m</em></strong>
+            <small>Elevation</small><strong id="relief">—<em>m</em></strong>
           </div>
           <div>
-            <small>GENERATION</small><strong id="time">—<em>ms</em></strong>
+            <small>Build time</small><strong id="time">—<em>ms</em></strong>
           </div>
         </div>
         <div class="hint" id="hint">Drag to orbit · Scroll to zoom</div>
@@ -124,9 +286,12 @@
         <h2 id="examples-title">Generated circuits</h2>
         <button id="close-examples" aria-label="Close examples">Close</button>
       </div>
-      <p>Three Shanghai seeds share the same parameters. Select a circuit to explore it.</p>
+      <p>
+        Five curated scenes across three layouts and four terrain characters. Select a
+        circuit to explore it.
+      </p>
       <div id="examples-grid"></div>
     </dialog>
-    <script type="module" src="app.js?v=6"></script>
+    <script type="module" src="app.js?v=14"></script>
   </body>
 </html>
