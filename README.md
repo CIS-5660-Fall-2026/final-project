@@ -5,7 +5,7 @@
 
 Paperworld is an interactive origami pond built with Three.js and GLSL. The flowers unfold when the camera gets close to them. All of the geometry is made in code, so there are no imported models.
 
-[Live demo](https://ximingluo.com/final-project/) | [Design doc](docs/design_doc.md) | [Milestones](docs/milestones.md)
+[Live demo](https://ximingluo.com/final-project/) | [Slides](https://docs.google.com/presentation/d/1VQTsqKXS1vyUPtsla2Hy_Hz6V7xown3u/present?usp=sharing) | [Design doc](docs/design_doc.md) | [Milestones](docs/milestones.md)
 
 ![A paper crane flying over the pond at golden hour](assets/final_crane.gif)
 
